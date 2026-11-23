@@ -17,9 +17,11 @@ npm run pendientes   # lista todos los textos [[ESCRIBIR: ...]] que faltan
 
 | URL | Qué hace |
 | --- | --- |
-| `/?preview=1` | Abre todas las puertas y todas las fases |
-| `/?preview=1&now=2026-12-18T19:00` | Simula esa hora de Madrid (estados reales de cada puerta) |
-| `/?preview=1&vista=todas` | Las 24 puertas en lista, con todo su contenido y todas sus fases |
+| `/<ruta secreta>` | Las 24 puertas en lista, con todo su contenido |
+| `/<ruta secreta>?vista=rejilla` | La rejilla como la ve Emma, todo abierto |
+| `/<ruta secreta>?now=2026-12-18T19:00` | Simula esa fecha y hora de Madrid |
+
+La ruta secreta está en `src/content/config.ts` (`previewPath`). Cualquier otra ruta muestra el calendario de Emma.
 
 La vista previa muestra una banda dorada con el número de pendientes y un botón **Reiniciar** (vuelve a enseñar el sobre y olvida lo abierto). Guarda su estado aparte, así que no afecta a lo que se abra de verdad.
 
@@ -28,8 +30,8 @@ La vista previa muestra una banda dorada con el número de pendientes y un botó
 | Para | Enlace |
 | --- | --- |
 | Emma | https://24dias2026.vercel.app |
-| Revisar todo | https://24dias2026.vercel.app/?preview=1&vista=todas |
-| Ver como un día y hora concretos | https://24dias2026.vercel.app/?preview=1&now=2026-12-18T19:00 |
+| Revisar todo (solo tú) | https://24dias2026.vercel.app/sju6w4-gbkaf4-fn8ymp |
+| Ver como un día y hora concretos | https://24dias2026.vercel.app/sju6w4-gbkaf4-fn8ymp?now=2026-12-18T19:00 |
 
 Cada push a `main` se publica solo en Vercel. Si el build falla, sigue online la versión anterior.
 

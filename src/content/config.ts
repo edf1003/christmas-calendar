@@ -9,4 +9,6 @@ export const config = {
   timeZone: 'Europe/Madrid',
   /** Prefijo de las claves en localStorage. */
   storagePrefix: 'invernadero:',
+  /** Ruta secreta de revisión (solo para ti): https://24dias2026.vercel.app/<esto> */
+  previewPath: 'sju6w4-gbkaf4-fn8ymp',
 } as const;

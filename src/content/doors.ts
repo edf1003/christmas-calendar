@@ -440,8 +440,8 @@ export const doors: Door[] = [
         type: 'voucher',
         id: 'celebra-cena',
         group: 'celebra',
-        label: 'Una cena que cocino yo (y friego yo)',
-        whatsappText: 'Para mañana elijo: cena que cocinas tú y friegas tú',
+        label: 'Una cena por ahí (el sitio lo elijo yo)',
+        whatsappText: 'Para mañana elijo: una cena por ahí. Tú eliges el sitio',
       },
       {
         type: 'voucher',

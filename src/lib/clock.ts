@@ -24,11 +24,21 @@ export function toMadrid(date: Date): MadridNow {
   };
 }
 
-/** Parámetros de la URL: ?preview=1 abre todo; ?preview=1&now=2026-12-18T19:00 simula esa hora de Madrid. */
+/** Ruta secreta de revisión, p. ej. "/sju6w4-gbkaf4-fn8ymp". */
+export const previewRoute = `/${config.previewPath}`;
+
+/**
+ * La vista de revisión solo existe en la ruta secreta (config.previewPath):
+ *   /<ruta>                 → todas las puertas en lista
+ *   /<ruta>?vista=rejilla   → la rejilla como la ve Emma, todo abierto
+ *   ...&now=2026-12-18T19:00 → simula esa fecha y hora de Madrid
+ * Cualquier otra ruta es la de Emma.
+ */
 function readUrl() {
   if (typeof window === 'undefined') return { preview: false, simulated: null as MadridNow | null };
   const q = new URLSearchParams(window.location.search);
-  const preview = q.get('preview') === '1';
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const preview = path === previewRoute;
   const now = q.get('now');
   let simulated: MadridNow | null = null;
   const m = preview && now ? /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(now) : null;
@@ -46,9 +56,9 @@ function readUrl() {
 const url = readUrl();
 /** Vista previa activa. */
 export const isPreview = url.preview;
-/** Vista previa con todas las puertas desplegadas en una lista (?preview=1&vista=todas). */
+/** En la ruta de revisión, por defecto se ven todas las puertas en lista (salvo ?vista=rejilla). */
 export const isOverview =
-  url.preview && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('vista') === 'todas';
+  url.preview && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('vista') !== 'rejilla';
 /** En vista previa sin fecha simulada, todas las puertas y fases se ven abiertas. */
 export const forceAllOpen = url.preview && !url.simulated;
 export const simulatedNow = url.simulated;

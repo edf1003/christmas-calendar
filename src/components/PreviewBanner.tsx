@@ -1,6 +1,6 @@
 import { config } from '../content/config';
 import { doors } from '../content/doors';
-import { forceAllOpen, isOverview, simulatedNow } from '../lib/clock';
+import { forceAllOpen, isOverview, previewRoute, simulatedNow } from '../lib/clock';
 import { clearAllStored } from '../lib/storage';
 
 const pendingCount = (JSON.stringify(doors) + JSON.stringify(config)).match(/\[\[ESCRIBIR:/g)?.length ?? 0;
@@ -13,23 +13,28 @@ function describe() {
   return `simulando ${n.day}/${n.month} ${hh}:${mm}`;
 }
 
-/** Banda visible solo con ?preview=1. Usa su propio almacenamiento. */
-export function PreviewBanner() {
-  const reset = () => clearAllStored();
+/** Enlace a la otra vista de revisión, conservando la fecha simulada si la hay. */
+function otherView() {
+  const q = new URLSearchParams(window.location.search);
+  if (isOverview) q.set('vista', 'rejilla');
+  else q.delete('vista');
+  const s = q.toString();
+  return s ? `${previewRoute}?${s}` : previewRoute;
+}
 
+/** Banda visible solo en la ruta secreta de revisión. Usa su propio almacenamiento. */
+export function PreviewBanner() {
   return (
     <div className="preview-banner" role="status">
       <span>
-        Vista previa · {describe()}
+        Revisión · {describe()}
         {pendingCount > 0 && ` · ${pendingCount} pendientes`}
       </span>
       <span className="preview-actions">
-        <a href={isOverview ? '?preview=1' : '?preview=1&vista=todas'}>{isOverview ? 'Rejilla' : 'Ver todas'}</a>
-        {!isOverview && (
-          <button type="button" onClick={reset}>
-            Reiniciar
-          </button>
-        )}
+        <a href={otherView()}>{isOverview ? 'Rejilla' : 'Ver todas'}</a>
+        <button type="button" onClick={() => clearAllStored()}>
+          Reiniciar
+        </button>
       </span>
     </div>
   );

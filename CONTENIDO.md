@@ -2,7 +2,7 @@
 
 Todos los textos están en `src/content/doors.ts` (puertas) y `src/content/experiencias.ts` (juegos). Esta guía es lo que te queda por preparar.
 
-- Para revisarlo todo: `/?preview=1&vista=todas`
+- Para revisarlo todo: `/sju6w4-gbkaf4-fn8ymp` (ruta secreta, en `config.ts`)
 - Para ver qué falta: `npm run pendientes`
 - Formato de texto: `**negrita**`, `*cursiva*`, `==resaltado en dorado==`, línea en blanco = párrafo nuevo.
 
