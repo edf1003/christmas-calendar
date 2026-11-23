@@ -10,10 +10,19 @@ type Lazy = LazyExoticComponent<ComponentType<ExperienceProps>>;
 
 /**
  * Cada experiencia se carga con React.lazy solo cuando se abre su puerta.
- * Para añadir una: crear src/experiences/<Nombre>.tsx con export default y registrarla aquí, p. ej.
- *   'flor-de-texto': lazy(() => import('./FlorDeTexto')),
+ * Para añadir una: crear src/experiences/<Nombre>.tsx con export default y registrarla aquí.
+ * Las que no están aquí muestran «Esta sorpresa todavía se está preparando».
  */
 export const experiences: Partial<Record<ExperienceName, Lazy>> = {
+  'flor-de-texto': lazy(() => import('./FlorDeTexto')),
+  wordle: lazy(() => import('./Wordle')),
+  'cuenta-atras': lazy(() => import('./CuentaAtras')),
+  'cartas-viaje': lazy(() => import('./CartasViaje')),
+  'modo-estudio': lazy(() => import('./ModoEstudio')),
+  'abrelo-cuando': lazy(() => import('./AbreloCuando')),
+  'quien-es-mas': lazy(() => import('./QuienEsMas')),
+  luces: lazy(() => import('./Luces')),
+  'rasca-y-gana': lazy(() => import('./RascaYGana')),
   ramo: lazy(() => import('./Ramo')),
 };
 
@@ -21,20 +30,12 @@ export const experienceTitles: Record<ExperienceName, string> = {
   jardin: 'Jardín',
   'flor-de-texto': 'Flor de texto',
   wordle: 'Wordle de nuestra historia',
-  'cuenta-atras': 'Cuenta atrás a Burgos',
-  'ruta-tesoro': 'Ruta del tesoro por Burgos',
-  fotomaton: 'Fotomatón',
+  'cuenta-atras': 'Cuenta atrás',
+  'cartas-viaje': 'Cartas para el viaje',
   'modo-estudio': 'Modo estudio',
   'abrelo-cuando': 'Ábrelo cuando…',
-  mercado: 'Estudio de mercado',
-  'oferta-demanda': 'Oferta y demanda',
-  eurovision: 'Eurovisión',
-  dafo: 'DAFO',
-  'cuatro-p': 'Las cuatro P',
-  negocia: 'Negocia conmigo',
   luces: 'Luces de Navidad',
-  'treinta-y-una-flores': '31 flores',
-  balance: 'Balance',
-  wrapped: 'Nuestro primer mes',
+  'rasca-y-gana': 'Rasca y gana',
+  'quien-es-mas': '¿Quién es más probable que…?',
   ramo: 'El ramo',
 };

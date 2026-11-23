@@ -1153,3 +1153,1032 @@ button {
     width: 420px;
   }
 }
+
+/* ───────── Carrusel de fotos ───────── */
+
+.gallery-viewport {
+  position: relative;
+}
+
+.gallery-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 16px;
+  overscroll-behavior-x: contain;
+}
+
+.gallery-track::-webkit-scrollbar {
+  display: none;
+}
+
+.gallery-slide {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  scroll-snap-align: center;
+  background: var(--bg-deep);
+}
+
+.gallery-slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.gallery-slide figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 16px 14px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
+  font-size: 14px;
+}
+
+.gallery-slide figcaption p {
+  margin: 0;
+}
+
+.gallery-missing {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 0;
+  text-align: center;
+}
+
+.gallery-arrow {
+  position: absolute;
+  top: 50%;
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(18, 10, 20, 0.6);
+  cursor: pointer;
+}
+
+.gallery-arrow svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gallery-arrow.is-prev { left: 10px; }
+.gallery-arrow.is-next { right: 10px; }
+
+@media (hover: hover) {
+  .gallery-arrow { display: grid; }
+}
+
+.gallery-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.gallery-dots button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gallery-dots button::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(245, 234, 216, 0.25);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.gallery-dots button.is-active::before {
+  background: var(--gold);
+  transform: scale(1.25);
+}
+
+/* ───────── Experiencia: flor de texto ───────── */
+
+.flor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.flor-canvas {
+  display: block;
+  width: 100%;
+  height: min(78vw, 380px);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 50%, rgba(231, 196, 119, 0.07), transparent 65%);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.flor-frase {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  text-align: center;
+}
+
+.flor-pista {
+  margin: 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* ───────── Experiencia: cartas para el viaje ───────── */
+
+.cartas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.cartas-mesa {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  perspective: 900px;
+}
+
+.cartas-mazo {
+  position: absolute;
+  inset: 8px -6px -8px 6px;
+  border-radius: 20px;
+  background: var(--tone-1);
+  border: 1px solid var(--line);
+  transform: rotate(2.5deg);
+}
+
+.carta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 230px;
+  padding: 20px 20px 16px;
+  border: 1px solid rgba(231, 196, 119, 0.35);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(231, 196, 119, 0.16), transparent 60%),
+    linear-gradient(160deg, #4a2338, #2c1a33);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.carta-tipo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.carta-texto {
+  margin: 16px 0;
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.carta-num {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ───────── Experiencia: modo estudio ───────── */
+
+.estudio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+.estudio-reloj {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+
+.estudio-anillo {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.estudio-anillo circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.estudio-anillo-fondo {
+  stroke: rgba(245, 234, 216, 0.1);
+}
+
+.estudio-anillo-progreso {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear;
+}
+
+.estudio-reloj[data-phase='break'] .estudio-anillo-progreso {
+  stroke: var(--sage);
+}
+
+.estudio-flor {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.5s;
+}
+
+.estudio-flor .mini-flower {
+  transition: width 0.5s linear, height 0.5s linear;
+  animation: flower-spin 40s linear infinite;
+}
+
+.estudio-tiempo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.estudio-fase {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.estudio-tiempo strong {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 48px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudio-mensaje {
+  margin: 0;
+  color: var(--rose);
+}
+
+.estudio-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.estudio-coleccion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.estudio-flores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 300px;
+}
+
+.estudio-nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ───────── Resaltado de frases importantes (==así==) ───────── */
+
+mark.hl {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, transparent 8%, rgba(231, 196, 119, 0.22) 8%);
+  color: var(--gold);
+  font-weight: 700;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ───────── Ficha (días de examen) ───────── */
+
+.ficha {
+  padding: 16px 18px;
+  border: 1px solid rgba(231, 196, 119, 0.3);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(231, 196, 119, 0.1), rgba(231, 196, 119, 0.02));
+}
+
+.ficha-titulo {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.ficha-filas {
+  margin: 0;
+}
+
+.ficha-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ficha-fila:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ficha-fila dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.ficha-fila dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  text-align: right;
+}
+
+.ficha-fila:last-child dd {
+  color: var(--gold);
+}
+
+.ficha-nota p {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--rose);
+}
+
+/* ───────── Vales de "elige uno" ───────── */
+
+.voucher.is-other {
+  opacity: 0.45;
+  border-style: dotted;
+}
+
+/* ───────── Baraja ───────── */
+
+.cartas-pie {
+  margin: 0;
+  font-size: 13px;
+  color: var(--faint);
+  text-align: center;
+}
+
+/* ───────── Experiencia: Wordle ───────── */
+
+.wordle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.wordle-tablero {
+  display: grid;
+  gap: 6px;
+}
+
+.wordle-fila {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.wordle-fila.is-shake {
+  animation: shake 0.4s;
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.wordle-celda {
+  display: grid;
+  place-items: center;
+  width: min(13vw, 52px);
+  height: min(13vw, 52px);
+  border: 2px solid rgba(245, 234, 216, 0.15);
+  border-radius: 10px;
+  font-family: var(--serif);
+  font-size: min(7vw, 26px);
+  font-weight: 600;
+  text-transform: uppercase;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.wordle-celda[data-filled] {
+  border-color: rgba(245, 234, 216, 0.4);
+}
+
+.wordle-celda[data-mark='ok'],
+.wordle-tecla[data-mark='ok'] {
+  background: #5a9a5f;
+  border-color: #5a9a5f;
+  color: #fff;
+}
+
+.wordle-celda[data-mark='near'],
+.wordle-tecla[data-mark='near'] {
+  background: #c9a13b;
+  border-color: #c9a13b;
+  color: #1a0f1c;
+}
+
+.wordle-celda[data-mark='no'],
+.wordle-tecla[data-mark='no'] {
+  background: #3a2c3a;
+  border-color: #3a2c3a;
+  color: var(--faint);
+}
+
+.wordle-teclado {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.wordle-teclas {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.wordle-tecla {
+  flex: 1;
+  max-width: 40px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(245, 234, 216, 0.12);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wordle-tecla.is-wide {
+  flex: 1.6;
+  max-width: 64px;
+  font-size: 12px;
+}
+
+.wordle-final {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(231, 196, 119, 0.1);
+  text-align: center;
+}
+
+.wordle-final p {
+  margin: 0;
+}
+
+.wordle-titulo {
+  margin-bottom: 6px !important;
+  font-family: var(--serif);
+  font-size: 26px;
+  color: var(--gold);
+}
+
+/* ───────── Experiencia: cuenta atrás ───────── */
+
+.cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.cuenta-flor {
+  display: grid;
+  place-items: center;
+  height: 170px;
+}
+
+.cuenta-flor .mini-flower {
+  animation: flower-spin 30s linear infinite;
+}
+
+.cuenta-titulo {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.cuenta-llegada {
+  font-family: var(--serif);
+  font-size: 24px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cuenta-tiempo {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+}
+
+.cuenta-tiempo span {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.cuenta-tiempo strong {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta-tiempo small {
+  color: var(--muted);
+}
+
+/* ───────── Experiencia: Ábrelo cuando… ───────── */
+
+.sobres {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sobres-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sobre {
+  position: relative;
+  overflow: hidden;
+  min-height: 104px;
+  padding: 44px 12px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e9d9bd, #d8c3a0);
+  color: #3a1f33;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sobre-solapa {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  background: linear-gradient(180deg, #d9c39d, #c9ad82);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.sobre[data-open] .sobre-solapa {
+  clip-path: polygon(0 0, 100% 0, 50% 0);
+}
+
+.sobre[data-active] {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.sobre-texto {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.sobre-texto small {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+}
+
+.sobre-carta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fbf5ea;
+  color: #3a1f33;
+}
+
+.sobre-carta p {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sobre-carta-titulo {
+  font-family: var(--serif);
+  font-size: 20px !important;
+}
+
+.sobre-carta .btn-ghost {
+  background: rgba(58, 31, 51, 0.1);
+  color: #3a1f33;
+}
+
+/* ───────── Modo estudio en pausa ───────── */
+
+.estudio-reloj[data-paused] .estudio-anillo-progreso {
+  stroke: var(--faint);
+}
+
+/* ───────── Flor que se abre (cuenta atrás y modo estudio) ───────── */
+
+.flor-abre {
+  overflow: visible;
+}
+
+/* El centro de la flor es el origen (0, 0) del SVG, así que giran y respiran sobre sí mismas */
+.flor-abre .flor-giro-lento {
+  animation: flower-spin 70s linear infinite;
+}
+
+.flor-abre .flor-giro-inverso {
+  animation: flower-spin 50s linear infinite reverse;
+}
+
+.flor-abre .flor-respira {
+  animation: flor-respira 4.5s ease-in-out infinite;
+}
+
+@keyframes flor-respira {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+.flor-abre .flor-halo {
+  animation: flor-halo 4.5s ease-in-out infinite;
+  transition: opacity 1s;
+}
+
+@keyframes flor-halo {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.06); }
+}
+
+.flor-abre .flor-destello {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flor-destello 2.6s ease-in-out infinite;
+}
+
+@keyframes flor-destello {
+  0%, 100% { opacity: 0.1; scale: 0.6; }
+  50% { opacity: 1; scale: 1.1; }
+}
+
+.flor-abre path,
+.flor-abre circle {
+  transition: transform 0.6s ease-out;
+}
+
+.cuenta-flor {
+  height: 230px;
+}
+
+.estudio-flor {
+  opacity: 1;
+}
+
+/* Flor de la cuenta atrás más grande, sin salirse en móviles estrechos */
+.cuenta-flor {
+  height: auto;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 1;
+}
+
+.cuenta-flor .flor-abre {
+  width: 100%;
+  height: 100%;
+}
+
+.luces-frame {
+  height: min(72dvh, 560px);
+}
+
+/* ───────── Día 13: sobres de verdad y cartas de papel ───────── */
+
+.sobres-grid {
+  gap: 16px 12px;
+  padding-top: 10px; /* espacio para la carta que asoma */
+}
+
+.sobre {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 1.4;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  overflow: visible;
+  perspective: 600px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.sobre:active {
+  transform: scale(0.97);
+}
+
+.sobre[data-active] {
+  box-shadow: none;
+}
+
+.sobre[data-active] .sobre-fondo {
+  box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.sobre-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #e2cfae, #cdb48b);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+
+.sobre-papel {
+  position: absolute;
+  z-index: 1;
+  left: 9%;
+  right: 9%;
+  top: 8%;
+  bottom: 12%;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 9px, rgba(58, 31, 51, 0.12) 9px 10px),
+    #fbf5ea;
+  transition: transform 0.5s 0.25s ease-out;
+}
+
+.sobre[data-open] .sobre-papel {
+  transform: translateY(-34%);
+}
+
+.sobre-bolsillo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 8px;
+  background: linear-gradient(170deg, #ecdcbf, #d6bf98);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+}
+
+.sobre .sobre-solapa {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 58%;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #dcc49b, #c6a97c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 0.5s ease-in-out, z-index 0s 0.25s;
+}
+
+.sobre[data-open] .sobre-solapa {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: rotateX(180deg);
+  z-index: 0;
+}
+
+.sobre-lacre {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 58%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c94a5c, var(--wax) 55%, #6e1b29);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.sobre-frente {
+  position: absolute;
+  z-index: 5;
+  left: 6px;
+  right: 6px;
+  bottom: 9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.15;
+  color: #3a1f33;
+  text-align: center;
+}
+
+.sobre-frente small {
+  margin-bottom: 2px;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a6a2e;
+}
+
+.carta-papel {
+  position: relative;
+  padding: 22px 22px 16px 46px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 33px, rgba(201, 74, 92, 0.35) 33px 34px, transparent 34px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(58, 31, 51, 0.1) 27px 28px),
+    #fbf5ea;
+  background-position: 0 0, 0 16px, 0 0;
+  color: #3a1f33;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.carta-papel p {
+  margin: 0;
+}
+
+.carta-papel-titulo {
+  margin-bottom: 8px !important;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 28px;
+}
+
+.carta-papel-texto {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.carta-papel-firma {
+  margin-top: 8px !important;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  text-align: right;
+}
+
+.carta-papel-guardar {
+  display: block;
+  margin: 10px 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(58, 31, 51, 0.1);
+  color: #3a1f33;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ───────── Día 12: rasca y gana ───────── */
+
+.rasca {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rasca-tarjeta {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  border: 1px solid rgba(231, 196, 119, 0.5);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.rasca-premio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(231, 196, 119, 0.18), transparent 60%),
+    linear-gradient(160deg, #4a2338, #2c1a33);
+  text-align: center;
+}
+
+.rasca-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.rasca-icono {
+  font-size: 54px;
+  line-height: 1.1;
+}
+
+.rasca-premio strong {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 30px;
+}
+
+.rasca-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  transition: opacity 0.6s;
+}
+
+.rasca-capa.is-gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rasca-nota {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Ajustes: solapa y lacre más arriba para no pisar el texto; sin selección al rascar */
+.sobre .sobre-solapa { height: 46%; }
+.sobre-bolsillo { clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 100%, 0 100%); }
+.sobre-lacre { top: 44%; width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+.sobre-frente { bottom: 8%; }
+
+.rasca-tarjeta {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sobres-grid { padding-top: 40px; row-gap: 44px; }

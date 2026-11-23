@@ -3,28 +3,24 @@ export type ExperienceName =
   | 'flor-de-texto'
   | 'wordle'
   | 'cuenta-atras'
-  | 'ruta-tesoro'
-  | 'fotomaton'
+  | 'cartas-viaje'
   | 'modo-estudio'
   | 'abrelo-cuando'
-  | 'mercado'
-  | 'oferta-demanda'
-  | 'eurovision'
-  | 'dafo'
-  | 'cuatro-p'
-  | 'negocia'
   | 'luces'
-  | 'treinta-y-una-flores'
-  | 'balance'
-  | 'wrapped'
+  | 'quien-es-mas'
+  | 'rasca-y-gana'
   | 'ramo';
 
 export type Block =
   | { type: 'text'; md: string }
   | { type: 'photo'; src: string; caption?: string }
+  | { type: 'gallery'; photos: { src: string; caption?: string }[] }
   | { type: 'voice'; src: string; label?: string }
   | { type: 'embed'; provider: 'spotify' | 'youtube'; id: string }
-  | { type: 'voucher'; id: string; label: string; whatsappText: string }
+  /** Vale canjeable. Con `group`, solo se puede canjear uno de los vales del mismo grupo. */
+  | { type: 'voucher'; id: string; label: string; whatsappText: string; group?: string }
+  /** Tarjeta sencilla con título y filas (dato · valor). */
+  | { type: 'ficha'; title: string; rows: [string, string][]; note?: string }
   | { type: 'experience'; name: ExperienceName };
 
 export type DoorSize = 's' | 'm' | 'l' | 'xl';

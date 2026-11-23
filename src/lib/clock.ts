@@ -53,6 +53,19 @@ export const isOverview =
 export const forceAllOpen = url.preview && !url.simulated;
 export const simulatedNow = url.simulated;
 
+const loadedAt = Date.now();
+
+/**
+ * Milisegundos "ahora" para relojes en tiempo real (cuenta atrás…).
+ * En vista previa con &now= parte de la hora simulada (Madrid en diciembre = UTC+1) y avanza normal.
+ */
+export function nowMs(): number {
+  if (!simulatedNow) return Date.now();
+  const { year, month, day, minutes } = simulatedNow;
+  const base = Date.UTC(year, month - 1, day, Math.floor(minutes / 60) - 1, minutes % 60);
+  return base + (Date.now() - loadedAt);
+}
+
 export function currentMadrid(): MadridNow {
   return simulatedNow ?? toMadrid(new Date());
 }

@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react';
  * Markdown mínimo y seguro (sin HTML): párrafos, saltos de línea, **negrita**, *cursiva*
  * y los marcadores de texto pendiente (ESCRIBIR entre dobles corchetes), que se ven resaltados.
  */
-const token = /(\*\*[^*]+\*\*|\*[^*]+\*|\[\[ESCRIBIR:[^\]]*\]\])/g;
+const token = /(==[^=]+==|\*\*[^*]+\*\*|\*[^*]+\*|\[\[ESCRIBIR:[^\]]*\]\])/g;
 
 function inline(text: string, keyBase: string): ReactNode[] {
   return text.split(token).map((part, i) => {
@@ -16,6 +16,8 @@ function inline(text: string, keyBase: string): ReactNode[] {
         </span>
       );
     }
+    // ==así== resalta una frase importante en dorado
+    if (part.startsWith('==') && part.endsWith('==') && part.length > 4) return <mark key={key} className="hl">{part.slice(2, -2)}</mark>;
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) return <em key={key}>{part.slice(1, -1)}</em>;
     return <Fragment key={key}>{part}</Fragment>;

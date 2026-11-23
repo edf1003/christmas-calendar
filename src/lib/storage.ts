@@ -41,6 +41,20 @@ export function clearStored(key: string) {
   listeners.get(key)?.forEach((l) => l());
 }
 
+/** Borra todo lo guardado con el prefijo actual (en vista previa, solo lo de la vista previa). */
+export function clearAllStored() {
+  const keys = new Set(cache.keys());
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(prefix)) keys.add(k.slice(prefix.length));
+    }
+  } catch {
+    /* sin almacenamiento */
+  }
+  keys.forEach((k) => clearStored(k));
+}
+
 /** Estado persistido en localStorage y compartido entre todos los componentes que usan la misma clave. */
 export function useStored<T>(key: string, fallback: T) {
   const subscribe = useCallback(

@@ -1,7 +1,7 @@
 import { config } from '../content/config';
 import { doors } from '../content/doors';
 import { forceAllOpen, isOverview, simulatedNow } from '../lib/clock';
-import { clearStored } from '../lib/storage';
+import { clearAllStored } from '../lib/storage';
 
 const pendingCount = (JSON.stringify(doors) + JSON.stringify(config)).match(/\[\[ESCRIBIR:/g)?.length ?? 0;
 
@@ -15,11 +15,7 @@ function describe() {
 
 /** Banda visible solo con ?preview=1. Usa su propio almacenamiento. */
 export function PreviewBanner() {
-  const reset = () => {
-    clearStored('sobre');
-    clearStored('abiertas');
-    clearStored('vales');
-  };
+  const reset = () => clearAllStored();
 
   return (
     <div className="preview-banner" role="status">
