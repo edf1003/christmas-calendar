@@ -65,16 +65,10 @@ export const doors: Door[] = [
           Hoy a las 18:45 entrenamos juntos, y con Audi pagando la cuenta.
 
           **Pregunta para después del entreno:**
-          ¿Qué es algo pequeño que te hace ilusión y que casi nadie sabe?
+          ¿Qué te apetece cenar?
 
-          Yo también la contesto. Prometido.
+          Yo invito.
         `),
-      },
-      {
-        type: 'voucher',
-        id: 'abrazo-1',
-        label: 'Vale por el primer abrazo de diciembre (válido aunque salgamos sudando del entreno)',
-        whatsappText: 'Canjeo el vale: el primer abrazo de diciembre',
       },
     ],
   },
@@ -238,16 +232,10 @@ export const doors: Door[] = [
     day: 11,
     size: 's',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Estudio de mercado de hoy',
-        rows: [
-          ['Pregunta', '¿Aprueba Emma?'],
-          ['Encuestados', '1 (yo)'],
-          ['Resultado', 'Sí, 100 %'],
-        ],
-      },
-      { type: 'text', md: 'Investigación Comercial, a las 10:00. **Tú puedes.**' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '10:00', asignatura: 'Investigación Comercial' }] },
+      { type: 'experience', name: 'encuesta' },
+      { type: 'text', md: '**Tú puedes.**' },
     ],
   },
 
@@ -279,16 +267,10 @@ export const doors: Door[] = [
     day: 14,
     size: 's',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Oferta y demanda',
-        rows: [
-          ['Ánimos que tengo para ti', 'Infinitos'],
-          ['Los que necesitas', 'Los que quieras'],
-          ['Precio', 'Gratis'],
-        ],
-      },
-      { type: 'text', md: 'Economía, a las 10:00. **Tú a lo tuyo.**' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '10:00', asignatura: 'Fundamentos de Economía' }] },
+      { type: 'experience', name: 'ticket' },
+      { type: 'text', md: 'Todo pagado. **Tú a lo tuyo.**' },
     ],
   },
 
@@ -297,16 +279,10 @@ export const doors: Door[] = [
     day: 15,
     size: 's',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Votación del jurado europeo',
-        rows: [
-          ['8 puntos', 'Burgos'],
-          ['10 puntos', 'Londres'],
-          ['12 puntos', 'Emma'],
-        ],
-      },
-      { type: 'text', md: 'Políticas de la UE, a las 10:00. Los doce puntos ya los tienes. **Ahora, el examen.**' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '10:00', asignatura: 'Sector Exterior y Políticas de la UE' }] },
+      { type: 'experience', name: 'parlamento' },
+      { type: 'text', md: 'Ley aprobada. **Ahora, el examen.**' },
     ],
   },
 
@@ -315,17 +291,10 @@ export const doors: Door[] = [
     day: 16,
     size: 'l',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Tu DAFO de hoy',
-        rows: [
-          ['Fortalezas', 'No te rindes'],
-          ['Debilidades', 'Las horas de sueño'],
-          ['Amenazas', 'El examen de hoy (por poco tiempo)'],
-          ['Oportunidades', 'Todo lo que viene después del 21'],
-        ],
-      },
-      { type: 'text', md: 'Dirección Estratégica, a las 12:30. Desayuna, repasa el esquema y entra tranquila.' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '12:30', asignatura: 'Dirección Estratégica' }] },
+      { type: 'experience', name: 'dafo' },
+      { type: 'text', md: 'Desayuna, repasa el esquema y **entra tranquila.**' },
     ],
   },
 
@@ -334,17 +303,10 @@ export const doors: Door[] = [
     day: 17,
     size: 's',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Las cuatro P',
-        rows: [
-          ['Producto', 'Tú'],
-          ['Precio', 'No estás en venta'],
-          ['Plaza', 'Donde estés tú'],
-          ['Promoción', 'No hace falta: ya me convenciste'],
-        ],
-      },
-      { type: 'text', md: 'Marketing, a las 13:00. **Mañana se acaba la semana.**' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '13:00', asignatura: 'Fundamentos y Estrategias de Marketing' }] },
+      { type: 'experience', name: 'anuncio' },
+      { type: 'text', md: 'Este te lo vendes sola. **Mañana se acaba la semana.**' },
     ],
   },
 
@@ -353,11 +315,17 @@ export const doors: Door[] = [
     day: 18,
     size: 'm',
     blocks: [
+      { type: 'experience', name: 'progreso-examenes' },
+      {
+        type: 'examen',
+        items: [
+          { hora: '10:00', asignatura: 'Habilidades Directivas' },
+          { hora: '12:30', asignatura: 'Comportamiento Social en los Negocios' },
+        ],
+      },
       {
         type: 'text',
         md: md(`
-          Hoy, dos: Habilidades Directivas a las 10:00 y Comportamiento Social a las 12:30.
-
           Cuando salgas, se acabó la semana. Y esta noche, **las luces de Torrejón**.
 
           Antes de las de verdad, estas. Tócalas.
@@ -409,17 +377,10 @@ export const doors: Door[] = [
     day: 21,
     size: 's',
     blocks: [
-      {
-        type: 'ficha',
-        title: 'Balance de diciembre',
-        rows: [
-          ['Exámenes hechos', '8'],
-          ['Exámenes pendientes', '0'],
-          ['Vacaciones', 'Todas'],
-        ],
-        note: 'Y cuadra.',
-      },
-      { type: 'text', md: 'Contabilidad, a las 10:00. **El último.** Cuando salgas, se acabó.' },
+      { type: 'experience', name: 'progreso-examenes' },
+      { type: 'examen', items: [{ hora: '10:00', asignatura: 'Fundamentos de Contabilidad y Finanzas' }] },
+      { type: 'experience', name: 'factura' },
+      { type: 'text', md: '**El último.** Cuando salgas, se acabó.' },
     ],
   },
 

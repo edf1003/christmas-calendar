@@ -9,6 +9,13 @@ export type ExperienceName =
   | 'luces'
   | 'quien-es-mas'
   | 'rasca-y-gana'
+  | 'progreso-examenes'
+  | 'encuesta'
+  | 'ticket'
+  | 'parlamento'
+  | 'dafo'
+  | 'anuncio'
+  | 'factura'
   | 'ramo';
 
 export type Block =
@@ -19,6 +26,8 @@ export type Block =
   | { type: 'embed'; provider: 'spotify' | 'youtube'; id: string }
   /** Vale canjeable. Con `group`, solo se puede canjear uno de los vales del mismo grupo. */
   | { type: 'voucher'; id: string; label: string; whatsappText: string; group?: string }
+  /** Cabecera de los días de examen: hora y asignatura (uno o varios). */
+  | { type: 'examen'; items: { hora: string; asignatura: string }[] }
   /** Tarjeta sencilla con título y filas (dato · valor). */
   | { type: 'ficha'; title: string; rows: [string, string][]; note?: string }
   | { type: 'experience'; name: ExperienceName };

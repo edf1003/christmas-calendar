@@ -61,6 +61,99 @@ export const modoEstudio = {
   ],
 };
 
+// ─── Días de examen · barra de progreso ───
+// Los 8 exámenes en orden. El 18 tiene dos.
+export const examenes = [
+  { dia: 11, asignatura: 'Investigación Comercial' },
+  { dia: 14, asignatura: 'Economía' },
+  { dia: 15, asignatura: 'Políticas de la UE' },
+  { dia: 16, asignatura: 'Dirección Estratégica' },
+  { dia: 17, asignatura: 'Marketing' },
+  { dia: 18, asignatura: 'Habilidades Directivas' },
+  { dia: 18, asignatura: 'Comportamiento Social' },
+  { dia: 21, asignatura: 'Contabilidad' },
+];
+
+/** Mensaje de la barra según el día. */
+export const progresoMensajes: Record<number, string> = {
+  11: 'Empieza la cuenta',
+  14: 'Uno menos. A por el segundo',
+  15: 'Ya casi en el ecuador',
+  16: 'Ecuador superado',
+  17: 'Quedan menos de los que llevas',
+  18: 'Doble hoy, y se acaba la semana',
+  21: 'El último',
+};
+
+// ─── Día 11 · Encuesta (Investigación Comercial) ───
+export const encuesta = {
+  titulo: 'Encuesta de hoy',
+  pregunta: '¿Aprueba Emma?',
+  opciones: [
+    { texto: 'Sí', valor: 100 },
+    { texto: 'No', valor: 0 },
+    { texto: 'NS/NC', valor: 0 },
+  ],
+  pie: 'Encuestados: 1 (yo). Margen de error: 0 %.',
+};
+
+// ─── Día 14 · Ticket de compra (Economía) ───
+export const ticket = {
+  tienda: 'SUPERMERCADO DEL ÁNIMO',
+  fecha: '14/12/2026 · 08:00',
+  lineas: [
+    { concepto: 'Café doble', cantidad: '1', precio: '0,00' },
+    { concepto: 'Abrazos', cantidad: '3', precio: '0,00' },
+    { concepto: 'Ánimos', cantidad: '∞', precio: '0,00' },
+    { concepto: 'Paciencia', cantidad: 'a granel', precio: '0,00' },
+    { concepto: 'Fe en ti', cantidad: 'toda', precio: '0,00' },
+  ],
+  total: '0,00 €',
+  pie: 'IVA incluido · Oferta y demanda en equilibrio · Gracias por su visita',
+};
+
+// ─── Día 15 · Votación en el Parlamento Europeo (Sector Exterior y Políticas de la UE) ───
+export const parlamento = {
+  titulo: 'Parlamento Europeo · Sesión plenaria',
+  propuesta: 'Reglamento (UE) 2026/1215 relativo al aprobado de Emma en Sector Exterior y Políticas de la UE',
+  escanos: 720,
+  resultado: 'Aprobado por unanimidad',
+  sello: 'DOUE · 15.12.2026',
+};
+
+// ─── Día 16 · DAFO en cartas (Dirección Estratégica) ───
+export const dafo = [
+  { letra: 'F', nombre: 'Fortalezas', texto: 'No te rindes' },
+  { letra: 'D', nombre: 'Debilidades', texto: 'Las horas de sueño' },
+  { letra: 'A', nombre: 'Amenazas', texto: 'El examen de hoy (por poco tiempo)' },
+  { letra: 'O', nombre: 'Oportunidades', texto: 'Todo lo que viene después del 21' },
+];
+
+// ─── Día 17 · Valla publicitaria (Marketing) ───
+export const anuncio = {
+  sello: '¡NUEVO!',
+  producto: 'Emma',
+  claim: 'Ahora con un 100 % más de aprobados',
+  letraPequena: 'Edición limitada. Unidades disponibles: 1.',
+  boton: 'La quiero',
+  agotado: 'Agotado: ya tiene dueño.',
+};
+
+// ─── Día 21 · Factura con sello (Contabilidad) ───
+export const factura = {
+  numero: 'Factura n.º 8/8',
+  cliente: 'Emma',
+  concepto: 'Exámenes de diciembre',
+  lineas: [
+    { concepto: 'Exámenes', importe: '8' },
+    { concepto: 'Horas de biblioteca', importe: 'muchas' },
+    { concepto: 'Cafés', importe: 'incontables' },
+  ],
+  total: 'Todo',
+  sello: 'PAGADO',
+  pista: 'Toca la factura para sellarla',
+};
+
 // ─── Día 12 · Rasca y gana ───
 export const rascaYGana = {
   rasca: 'Rasca aquí',

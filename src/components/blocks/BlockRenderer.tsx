@@ -1,6 +1,7 @@
 import type { Block } from '../../content/types';
 import { Markdown } from '../../lib/markdown';
 import { EmbedBlock } from './EmbedBlock';
+import { ExamenBlock } from './ExamenBlock';
 import { ExperienceBlock } from './ExperienceBlock';
 import { FichaBlock } from './FichaBlock';
 import { GalleryBlock } from './GalleryBlock';
@@ -26,6 +27,8 @@ export function BlockRenderer({ block, day }: { block: Block; day: number }) {
       return <EmbedBlock provider={block.provider} id={block.id} />;
     case 'voucher':
       return <VoucherBlock id={block.id} label={block.label} whatsappText={block.whatsappText} group={block.group} />;
+    case 'examen':
+      return <ExamenBlock items={block.items} />;
     case 'ficha':
       return <FichaBlock title={block.title} rows={block.rows} note={block.note} />;
     case 'experience':

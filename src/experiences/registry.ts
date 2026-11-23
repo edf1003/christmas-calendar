@@ -23,6 +23,13 @@ export const experiences: Partial<Record<ExperienceName, Lazy>> = {
   'quien-es-mas': lazy(() => import('./QuienEsMas')),
   luces: lazy(() => import('./Luces')),
   'rasca-y-gana': lazy(() => import('./RascaYGana')),
+  'progreso-examenes': lazy(() => import('./examenes/Progreso')),
+  encuesta: lazy(() => import('./examenes/Encuesta')),
+  ticket: lazy(() => import('./examenes/Ticket')),
+  parlamento: lazy(() => import('./examenes/Parlamento')),
+  dafo: lazy(() => import('./examenes/Dafo')),
+  anuncio: lazy(() => import('./examenes/Anuncio')),
+  factura: lazy(() => import('./examenes/Factura')),
   ramo: lazy(() => import('./Ramo')),
 };
 
@@ -36,6 +43,13 @@ export const experienceTitles: Record<ExperienceName, string> = {
   'abrelo-cuando': 'Ábrelo cuando…',
   luces: 'Luces de Navidad',
   'rasca-y-gana': 'Rasca y gana',
+  'progreso-examenes': 'Exámenes',
+  encuesta: 'Encuesta',
+  ticket: 'Ticket',
+  parlamento: 'Parlamento Europeo',
+  dafo: 'DAFO',
+  anuncio: 'Anuncio',
+  factura: 'Factura',
   'quien-es-mas': '¿Quién es más probable que…?',
   ramo: 'El ramo',
 };
