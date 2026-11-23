@@ -25,7 +25,9 @@
   const FLOWER_SIZE = 0.15;        // largo de pétalo en unidades del ramo (alto ≈ 1)
   const HALF_OPEN_SHARE = 0.3;     // parte de las flores que se quedan a medio abrir
 
-  const FONT_SIZE = 8;             // px por carácter
+  const FONT_SIZE = 8;             // px por carácter en pantallas grandes
+  const FONT_MIN = 4;              // px mínimos en móvil (más caracteres = más detalle)
+  const FONT_DIVISOR = 95;         // tamaño = lado corto de la pantalla / esto (entre FONT_MIN y FONT_SIZE)
   const LINE_HEIGHT = 1.0;         // alto de celda / tamaño de fuente
   const FONT_FAMILY = 'ui-monospace, "JetBrains Mono", Menlo, Consolas, "Courier New", monospace';
   const FILL = 0.92;               // parte de la pantalla que ocupa el ramo (incluye margen para el giro)
@@ -349,6 +351,7 @@
     }
     const spin = rmax * (1 + PERSPECTIVE * 0.5);
     out.box = { minX: Math.min(minX, -spin), maxX: Math.max(maxX, spin), minY, maxY };
+    out.box0 = { minX, maxX, minY, maxY }; // sin margen de giro
     out.rmax = rmax || 1;
     out.bloomEnd = Math.max(...flowers.map((f) => f.start + BUD_SWELL + BLOOM_PAUSE + f.delay + BLOOM_TIME));
     return out;
@@ -407,6 +410,9 @@
 
   const canvas = document.getElementById('ramo');
   const ctx = canvas.getContext('2d', { alpha: false });
+  let fontSize = FONT_SIZE;
+  // Incrustado (puerta 24): deja que el dedo siga desplazando la página
+  if (window.self !== window.top) canvas.style.touchAction = 'pan-y';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const SHADES = 8;
@@ -434,10 +440,11 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
+    fontSize = clamp(Math.min(W, H) / FONT_DIVISOR, FONT_MIN, FONT_SIZE);
+    ctx.font = `${fontSize}px ${FONT_FAMILY}`;
     ctx.textBaseline = 'top';
-    cw = ctx.measureText('M').width || FONT_SIZE * 0.6;
-    ch = FONT_SIZE * LINE_HEIGHT;
+    cw = ctx.measureText("M").width || fontSize * 0.6;
+    ch = fontSize * LINE_HEIGHT;
     cols = Math.ceil(W / cw);
     rows = Math.ceil(H / ch);
     inten = new Float32Array(cols * rows);
@@ -449,7 +456,10 @@
     // Una pasada gruesa para medir y la definitiva con el paso de una celda
     const coarse = build(0.012);
     const c = coarse.box;
-    scale = Math.min((W * FILL) / (c.maxX - c.minX), (H * FILL) / (c.maxY - c.minY));
+    // En vertical se ajusta al ancho real del ramo (no al de su giro) para que ocupe la pantalla
+    const portrait = H > W;
+    const bw = portrait ? (coarse.box0.maxX - coarse.box0.minX) * 1.04 : c.maxX - c.minX;
+    scale = Math.min((W * FILL) / bw, (H * FILL) / (c.maxY - c.minY));
     parts = build((Math.min(cw, ch) / scale) * 0.55);
     const b = parts.box;
     ox = W / 2 - ((b.minX + b.maxX) / 2) * scale;

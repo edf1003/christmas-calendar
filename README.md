@@ -23,6 +23,23 @@ npm run pendientes   # lista todos los textos [[ESCRIBIR: ...]] que faltan
 
 La vista previa muestra una banda dorada con el número de pendientes y un botón **Reiniciar** (vuelve a enseñar el sobre y olvida lo abierto). Guarda su estado aparte, así que no afecta a lo que se abra de verdad.
 
+## En producción
+
+| Para | Enlace |
+| --- | --- |
+| Emma | https://24dias2026.vercel.app |
+| Revisar todo | https://24dias2026.vercel.app/?preview=1&vista=todas |
+| Ver como un día y hora concretos | https://24dias2026.vercel.app/?preview=1&now=2026-12-18T19:00 |
+
+Cada push a `main` se publica solo en Vercel. Si el build falla, sigue online la versión anterior.
+
+### Editar desde el móvil
+
+1. En Safari, entra en github.com con la cuenta `edf1003` y abre el repo `christmas-calendar`.
+2. Texto: abre `src/content/doors.ts` → lápiz (Edit) → cambia lo que quieras → **Commit changes**.
+3. Fotos y audios: abre `public/media` → **Add file → Upload files** → elige de Fotos o Archivos → **Commit changes**. Comprueba que la foto acaba en `.jpg` (no `.heic`).
+4. Espera 1–2 minutos y recarga el enlace de revisión.
+
 ## Dónde se edita cada cosa
 
 | Archivo | Contenido |

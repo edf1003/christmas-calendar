@@ -1021,3 +1021,135 @@ button {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* ───────── Responsive: casillas que escalan con su tamaño ───────── */
+
+.tile-day {
+  font-size: clamp(18px, calc(var(--cell) * 0.3), 30px);
+}
+
+.tile-m .tile-day,
+.tile-l .tile-day {
+  font-size: clamp(22px, calc(var(--cell) * 0.34), 36px);
+}
+
+.tile-xl .tile-day {
+  font-size: clamp(36px, calc(var(--cell) * 0.56), 64px);
+}
+
+.tile-s .mini-flower { width: calc(var(--cell) * 0.46); height: calc(var(--cell) * 0.46); }
+.tile-m .mini-flower,
+.tile-l .mini-flower { width: calc(var(--cell) * 0.66); height: calc(var(--cell) * 0.66); }
+.tile-xl .mini-flower { width: calc(var(--cell) * 1.15); height: calc(var(--cell) * 1.15); }
+
+.tile-bow {
+  width: calc(var(--cell) * 0.82);
+  height: calc(var(--cell) * 0.52);
+}
+
+@media (hover: hover) {
+  .tile:not([data-state='locked']):hover {
+    border-color: rgba(231, 196, 119, 0.45);
+  }
+}
+
+/* Tablet y móvil en horizontal: rejilla de 6 × 6 que cabe en el alto de la pantalla */
+@media (min-width: 640px) {
+  .calendar {
+    max-width: 860px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .calendar-header {
+    text-align: center;
+  }
+
+  .grid {
+    --gap: 10px;
+    --cell: max(56px, min(calc((min(100vw, 860px) - 64px - 5 * var(--gap)) / 6), calc((100dvh - 250px - 5 * var(--gap)) / 6)));
+    grid-template-columns: repeat(6, var(--cell));
+    justify-content: center;
+  }
+}
+
+/* Ordenador: título a la izquierda, rejilla a la derecha, todo en una pantalla */
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+  .calendar {
+    max-width: 1280px;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(240px, 360px) auto;
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: clamp(40px, 5vw, 88px);
+    justify-content: center;
+    padding: 40px 48px;
+  }
+
+  .calendar-header {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+    text-align: left;
+  }
+
+  .calendar-title {
+    font-size: clamp(40px, 3.6vw, 60px);
+  }
+
+  .calendar-subtitle {
+    font-size: 18px;
+  }
+
+  .grid {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    --gap: 12px;
+    --cell: max(64px, min(calc((100dvh - 80px - 5 * var(--gap)) / 6), calc((100vw - 96px - 360px - 88px - 5 * var(--gap)) / 6), 132px));
+  }
+
+  .calendar-footer {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+    margin-top: 18px;
+    text-align: left;
+  }
+}
+
+/* Ordenador: la hoja de puerta pasa a ser una ventana centrada */
+@media (min-width: 900px) {
+  .sheet {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: min(560px, calc(100vw - 64px));
+    height: fit-content;
+    max-height: 86dvh;
+    margin: auto;
+    border-radius: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sheet-handle {
+    display: none;
+  }
+
+  .sheet-header {
+    cursor: default;
+    padding-top: 22px;
+  }
+
+  .sheet-body {
+    padding-bottom: 28px;
+  }
+}
+
+/* Sobre un poco mayor en pantallas grandes */
+@media (min-width: 900px) {
+  .envelope {
+    width: 420px;
+  }
+}
