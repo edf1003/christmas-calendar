@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ramo de lirios</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="ramo" role="img" aria-label="Ramo de lirios dibujado con caracteres"></canvas>
+<script>
+(() => {
+  'use strict';
+
+  /* ───────────────────────── Ajustes ───────────────────────── */
+
+  const SEED = 1224;               // misma semilla → mismo ramo
+  const STEMS = 16;                // número de tallos (12–18)
+  const SIDE_FLOWERS = 5;          // tallos con una segunda flor en rama lateral (16 + 5 = 21 flores)
+  const FAN = 0.6;                 // apertura del abanico (radianes a cada lado)
+  const FLOWER_SIZE = 0.15;        // largo de pétalo en unidades del ramo (alto ≈ 1)
+  const HALF_OPEN_SHARE = 0.3;     // parte de las flores que se quedan a medio abrir
+
+  const FONT_SIZE = 8;             // px por carácter
+  const LINE_HEIGHT = 1.0;         // alto de celda / tamaño de fuente
+  const FONT_FAMILY = 'ui-monospace, "JetBrains Mono", Menlo, Consolas, "Courier New", monospace';
+  const FILL = 0.92;               // parte de la pantalla que ocupa el ramo (incluye margen para el giro)
+
+  // Secuencia de entrada (segundos)
+  const STEM_GROW = 2.4;           // lo que tarda cada tallo en crecer
+  const STEM_STAGGER = 0.6;        // desfase máximo entre tallos
+  const BUD_SWELL = 0.7;           // el capullo se hincha
+  const BLOOM_PAUSE = 0.5;         // pausa con los capullos cerrados
+  const BLOOM_TIME = 1.8;          // lo que tarda cada flor en abrirse
+  const BLOOM_STAGGER = 1.4;       // desfase máximo entre flores
+
+  const WIND_SPEED = 0.9;          // velocidad de la brisa
+  const WIND_STRENGTH = 1.0;       // amplitud de la brisa
+  const MOUSE_RADIUS = 120;        // px de alcance del cursor
+  const MOUSE_PUSH = 28;           // px que se apartan los tallos
+
+  // Giro sobre el eje vertical, cuando todas las flores están abiertas
+  const ROT_PERIOD = 24;           // segundos por vuelta completa
+  const ROT_RAMP = 2.5;            // segundos que tarda en coger velocidad
+  const DEPTH = 0.85;              // profundidad del ramo (0 = plano)
+  const PERSPECTIVE = 0.22;        // lo de delante se ve algo mayor
+  const DEPTH_SHADE = 0.35;        // lo de detrás se ve más oscuro
+
+  // Fondo: estelas que caen despacio
+  const STREAK_DENSITY = 0.14;     // estelas por columna de caracteres
+  const STREAK_SPEED = [35, 120];  // px por segundo (mín, máx)
+  const STREAK_LENGTH = [4, 16];   // largo en caracteres (mín, máx)
+  const STREAK_DRIFT = 18;         // px/s de deriva lateral con la brisa
+  const STREAK_COLORS = ['#141a2a', '#1f2840', '#2c3a5a', '#3d4f76', '#556a94', '#7b8fbb', '#adbfe3', '#eef3ff'];
+  const STREAK_TAIL = "'.:|";      // de la cola (tenue) a la cabeza
+
+  const RAMP = '.,:;-=+*#%@';      // de más ligero a más denso
+  const GREENS = ['#0b2e14', '#134a1f', '#1d6a2b', '#2e8b3a', '#4caf50', '#7cc96a', '#a8e07c', '#cdf59a'];
+  // Paletas de las flores, 8 tonos de oscuro a claro cada una (la primera también tiñe el lazo)
+  const PALETTES = [
+    ['#3a0710', '#560c19', '#701222', '#8a172c', '#a31e36', '#bb2d44', '#d4485c', '#e8707f'], // burdeos
+    ['#3d2e05', '#5c4508', '#7d5f0c', '#a07c12', '#c49a1c', '#e0b92e', '#f2d35a', '#fde98f'], // amarillo
+    ['#0b1640', '#13235f', '#1c3380', '#2746a3', '#3a5fc4', '#5a7fdc', '#83a3ec', '#b3c8f7'], // azul
+    ['#2e2c2a', '#4a4744', '#6b6764', '#8f8b86', '#b3afa9', '#d1cdc7', '#e9e6e0', '#fbfaf6'], // blanco
+    ['#3d0c26', '#5e133b', '#80194f', '#a32266', '#c2347e', '#d95597', '#ea80b4', '#f6b0d2'], // rosa
+    ['#3d1605', '#5e2208', '#80300c', '#a34211', '#c4571a', '#e0712c', '#f0934f', '#fbbb85'], // naranja
+    ['#24103d', '#36185c', '#4a217d', '#5f2c9e', '#7640bd', '#9160d4', '#ae88e6', '#cfb6f4'], // violeta
+  ];
+  const GLOW = '#eaffdf';          // brillo blanco verdoso
+
+  /* ───────────────────────── Utilidades ───────────────────────── */
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+  // Bézier cúbica y su derivada
+  function bez(s, t) {
+    const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    return [a * s.p0[0] + b * s.p1[0] + c * s.p2[0] + d * s.p3[0],
+            a * s.p0[1] + b * s.p1[1] + c * s.p2[1] + d * s.p3[1]];
+  }
+  function bezD(s, t) {
+    const u = 1 - t;
+    const k0 = 3 * u * u, k1 = 6 * u * t, k2 = 3 * t * t;
+    return [k0 * (s.p1[0] - s.p0[0]) + k1 * (s.p2[0] - s.p1[0]) + k2 * (s.p3[0] - s.p2[0]),
+            k0 * (s.p1[1] - s.p0[1]) + k1 * (s.p2[1] - s.p1[1]) + k2 * (s.p3[1] - s.p2[1])];
+  }
+  // Ángulo respecto a la vertical (0 = hacia arriba, positivo = inclinado a la derecha)
+  function angleAt(s, t) {
+    const d = bezD(s, t);
+    return Math.atan2(d[0], -d[1]);
+  }
+
+  /* ───────────────────────── Geometría del ramo ─────────────────────────
+     Coordenadas "mundo": la base está en (0, 0) y hacia arriba la y es negativa. */
+
+  const KIND = { STEM: 0, LEAF: 1, PETAL: 2, STAMEN: 3, TIE: 4, ANTHER: 5, PEDICEL: 6 };
+
+  function makeStems() {
+    const r = mulberry32(SEED);
+    const stems = [];
+    for (let i = 0; i < STEMS; i++) {
+      const u = STEMS === 1 ? 0 : (i / (STEMS - 1)) * 2 - 1;
+      const a = u * FAN + (r() - 0.5) * 0.12;
+      const L = 0.8 + 0.3 * Math.pow(1 - Math.abs(u), 0.7) + (r() - 0.5) * 0.18;
+      const baseX = (r() - 0.5) * 0.035;
+      const bend = (r() - 0.5) * 0.18;
+      const delay = r() * STEM_STAGGER;
+      stems.push({
+        p0: [baseX, 0],
+        p1: [baseX + Math.sin(a) * L * 0.1, -L * 0.33],
+        p2: [Math.sin(a) * L * 0.55 + bend, -Math.cos(a) * L * 0.68],
+        p3: [Math.sin(a) * L * 0.92 + bend * 0.4, -Math.cos(a) * L * 0.95],
+        len: L,
+        delay,
+        done: delay + STEM_GROW,
+        amp: (0.026 + r() * 0.028) * WIND_STRENGTH,
+        freq: 0.6 + r() * 0.55,
+        phase: r() * Math.PI * 2,
+        seed: Math.floor(r() * 1e9),
+        side: false,
+        // Cada tallo vive en un plano vertical inclinado: z = kz · x (ángulo áureo para repartirlos)
+        kz: Math.sin(i * 2.39996) * DEPTH,
+      });
+    }
+    // Reparte las flores laterales entre tallos alternos
+    const order = stems.map((_, i) => i).sort((a, b) => (a % 2) - (b % 2) || a - b);
+    for (let j = 0; j < Math.min(SIDE_FLOWERS, STEMS); j++) stems[order[j]].side = true;
+    return stems;
+  }
+
+  const stems = makeStems();
+
+  // Siluetas (ancho relativo a lo largo de 0..1)
+  const leafShape = (u) => Math.pow(Math.sin(Math.PI * u), 0.75) * (1 - 0.4 * u);
+  const petalShape = (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 0.7) * (1 - 0.15 * u);
+
+  function stemChar(slope) {
+    const a = Math.abs(slope);
+    if (a < 0.12) return '|';
+    if (a < 0.35) return slope > 0 ? ')' : '(';
+    return slope > 0 ? '/' : '\\';
+  }
+
+  /** Genera todas las partículas con una separación "step" en unidades de mundo. */
+  function build(step) {
+    const P = { x: [], y: [], s: [], t: [], a: [], u: [], v: [], d: [], k: [], c: [], l: [], r: [], p: [] };
+    const flowers = [];
+    const petals = [];
+    const rr = mulberry32(SEED ^ 0x5bd1e995);
+
+    // x, y: posición fija · s: tallo · t: peso de balanceo · a: punto de anclaje en el tallo
+    // u, v: coordenadas dentro de la hoja o pétalo · p: índice de pétalo (o -1)
+    const push = (x, y, s, t, a, u, v, d, k, ch, light, p) => {
+      P.x.push(x); P.y.push(y); P.s.push(s); P.t.push(t); P.a.push(a); P.u.push(u); P.v.push(v);
+      P.d.push(d); P.k.push(k); P.c.push(ch ? ch.charCodeAt(0) : 0); P.l.push(light); P.r.push(rr()); P.p.push(p);
+    };
+
+    // Hoja rellena a lo largo de una dirección
+    function leaf(ax, ay, phi, L, W, bend, s, t0, tSpan) {
+      const nu = Math.max(2, Math.ceil(L / step));
+      const sin = Math.sin(phi), cos = Math.cos(phi);
+      for (let iu = 0; iu <= nu; iu++) {
+        const u = iu / nu, w = leafShape(u), hw = W * w;
+        const along = u * L, off = bend * u * u;
+        const nv = Math.max(1, Math.ceil((2 * hw) / step));
+        for (let iv = 0; iv < nv; iv++) {
+          const v = nv === 1 ? 0 : -1 + (2 * iv) / (nv - 1);
+          const across = v * hw + off;
+          let d = (1 - Math.pow(Math.abs(v), 1.6) * 0.75) * (0.45 + 0.55 * w);
+          if (Math.abs(v) < 1 / nv) d += 0.12; // nervio central
+          push(ax + sin * along + cos * across, ay - cos * along + sin * across,
+               s, t0 + u * tSpan, t0, u, v, d, KIND.LEAF, null, Math.max(0, -v) * 0.3, -1);
+        }
+      }
+    }
+
+    /* Flor en 3D: los pétalos salen en corona alrededor del eje de la flor.
+       Cada pétalo tiene una dirección radial (r) y otra tangencial (t) para su anchura;
+       al abrirse se inclina respecto al eje (tilt) y la punta se curva hacia atrás (recurve). */
+    function flower(x, y, th, s, swayT, start, size, r) {
+      const fi = flowers.length;
+      const target = r() < HALF_OPEN_SHARE ? 0.5 + r() * 0.2 : 0.92 + r() * 0.08;
+      const kz = stems[s].kz;
+
+      // Eje de la flor (continuación del tallo, dentro de su plano z = kz · x)
+      let ax = Math.sin(th), ay = -Math.cos(th), az = kz * Math.sin(th);
+      const am = Math.hypot(ax, ay, az);
+      ax /= am; ay /= am; az /= am;
+      // Base ortonormal perpendicular al eje: e1 = a × ẑ, e2 = a × e1
+      let e1x = ay, e1y = -ax;
+      const m1 = Math.hypot(e1x, e1y) || 1;
+      e1x /= m1; e1y /= m1;
+      const e1z = 0;
+      const e2x = ay * e1z - az * e1y, e2y = az * e1x - ax * e1z, e2z = ax * e1y - ay * e1x;
+
+      flowers.push({ x, y, z: kz * x, ax, ay, az, s, swayT, start, target, delay: r() * BLOOM_STAGGER, pal: (fi * 3) % PALETTES.length });
+      const spin = r() * Math.PI * 2;
+
+      const add = (beta, L, W, tilt, recurve, kind, layer) => {
+        const pi = petals.length;
+        const cb = Math.cos(beta), sb = Math.sin(beta);
+        petals.push({
+          f: fi, L, W, tilt, recurve, kind,
+          rx: e1x * cb + e2x * sb, ry: e1y * cb + e2y * sb, rz: e1z * cb + e2z * sb,
+          tx: -e1x * sb + e2x * cb, ty: -e1y * sb + e2y * cb, tz: -e1z * sb + e2z * cb,
+        });
+        if (kind === KIND.STAMEN) {
+          const ns = Math.ceil(L / step);
+          for (let i = 0; i <= ns; i++) push(x, y, s, swayT, 1, i / ns, 0, 0.55, KIND.STAMEN, null, 0, pi);
+          push(x, y, s, swayT, 1, 1, 0, 0.95, KIND.ANTHER, null, 0, pi);
+          push(x, y, s, swayT, 1, 1, 0.6, 0.85, KIND.ANTHER, null, 0, pi);
+          return;
+        }
+        const nu = Math.max(3, Math.ceil(L / step));
+        for (let iu = 0; iu <= nu; iu++) {
+          const u = iu / nu, w = petalShape(u);
+          const nv = Math.max(1, Math.ceil((2 * W * w) / (step * 0.9)));
+          for (let iv = 0; iv < nv; iv++) {
+            const v = nv === 1 ? 0 : -1 + (2 * iv) / (nv - 1);
+            // centro del pétalo denso y brillante, bordes y base más oscuros para que se lea la forma
+            const d = (0.3 + 0.7 * (1 - v * v)) * (0.45 + 0.55 * w) * (0.7 + 0.3 * u) + layer * 0.1;
+            push(x, y, s, swayT, 1, u, v, d, KIND.PETAL, null, Math.max(0, -v) * 0.22, pi);
+          }
+        }
+      };
+
+      // 6 tépalos exteriores en corona, 3 interiores entre ellos y 5 estambres
+      for (let j = 0; j < 6; j++) {
+        const L = size * (0.9 + r() * 0.2);
+        add(spin + (j * Math.PI) / 3 + (r() - 0.5) * 0.15, L, L * 0.2, 1.0 + r() * 0.15, 1.1, KIND.PETAL, 0);
+      }
+      for (let j = 0; j < 3; j++) {
+        const L = size * (0.68 + r() * 0.1);
+        add(spin + Math.PI / 6 + (j * 2 * Math.PI) / 3, L, L * 0.22, 0.6, 0.7, KIND.PETAL, 1);
+      }
+      for (let k = 0; k < 5; k++) {
+        add(spin + (k * 2 * Math.PI) / 5, size * (0.7 + r() * 0.15), 0, 0.32, 0.1, KIND.STAMEN, 0);
+      }
+    }
+
+    stems.forEach((st, si) => {
+      const r = mulberry32(st.seed);
+
+      // Tallo
+      const n = Math.max(8, Math.ceil((st.len * 1.05) / step));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const [x, y] = bez(st, t);
+        const [dx, dy] = bezD(st, t);
+        const ch = stemChar(dx / -dy);
+        push(x, y, si, t, t, 0, 0, 0.62 + 0.2 * (1 - t), KIND.STEM, ch, 0, -1);
+        if (t < 0.3) {
+          const nx = -dy, ny = dx, m = Math.hypot(nx, ny) || 1;
+          push(x + (nx / m) * step * 1.2, y + (ny / m) * step * 1.2, si, t, t, 0, 0, 0.4, KIND.STEM, ch, 0, -1);
+        }
+      }
+
+      // Hojas largas y estrechas, más grandes abajo
+      const leaves = 2 + Math.floor(r() * 2);
+      let side = r() < 0.5 ? -1 : 1;
+      for (let j = 0; j < leaves; j++) {
+        const t0 = 0.2 + (j / leaves) * 0.5 + r() * 0.1;
+        const f = 0.55 + 0.45 * (1 - t0);
+        const L = (0.2 + r() * 0.12) * f;
+        const W = L * (0.065 + r() * 0.03);
+        const phi = angleAt(st, t0) + side * (0.22 + r() * 0.3);
+        const [ax, ay] = bez(st, t0);
+        leaf(ax, ay, phi, L, W, side * (0.1 + r() * 0.2) * L, si, t0, L / st.len);
+        side = -side;
+      }
+
+      // Flor principal en la punta
+      const [tx, ty] = bez(st, 1);
+      flower(tx, ty, angleAt(st, 1), si, 1, st.done, FLOWER_SIZE * (0.9 + r() * 0.2), r);
+
+      // Flor lateral en una ramita
+      if (st.side) {
+        const t0 = 0.8;
+        const sideDir = r() < 0.5 ? -1 : 1;
+        const phi = angleAt(st, t0) + sideDir * (0.55 + r() * 0.25);
+        const pl = 0.09 + r() * 0.04;
+        const [ax, ay] = bez(st, t0);
+        const np = Math.ceil(pl / step);
+        const ch = stemChar(Math.tan(phi));
+        for (let i = 0; i <= np; i++) {
+          const u = i / np;
+          push(ax + Math.sin(phi) * pl * u, ay - Math.cos(phi) * pl * u, si, t0 + u * 0.12, t0, u, 0, 0.6, KIND.PEDICEL, ch, 0, -1);
+        }
+        const fx = ax + Math.sin(phi) * pl, fy = ay - Math.cos(phi) * pl;
+        flower(fx, fy, phi, si, t0 + 0.12, st.done + 0.25, FLOWER_SIZE * (0.75 + r() * 0.15), r);
+      }
+    });
+
+    // Lazo burdeos que ata los tallos
+    const tieT = 0.12;
+    const xs = stems.map((s) => bez(s, tieT)[0]);
+    const ys = stems.map((s) => bez(s, tieT)[1]);
+    const x0 = Math.min(...xs) - step * 2, x1 = Math.max(...xs) + step * 2;
+    const yc = ys.reduce((a, b) => a + b, 0) / ys.length;
+    for (let y = yc - 0.014; y <= yc + 0.014; y += step) {
+      for (let x = x0; x <= x1; x += step) {
+        push(x, y, -1, 0, 0, 0, 0, 0.62 + 0.25 * Math.sin(x * 260 + y * 120), KIND.TIE, null, y < yc ? 0.15 : 0, -1);
+      }
+    }
+
+    const N = P.x.length;
+    const out = {
+      n: N,
+      X: Float32Array.from(P.x), Y: Float32Array.from(P.y), T: Float32Array.from(P.t),
+      A: Float32Array.from(P.a), U: Float32Array.from(P.u), V: Float32Array.from(P.v),
+      D: Float32Array.from(P.d), L: Float32Array.from(P.l), R: Float32Array.from(P.r),
+      S: Int16Array.from(P.s), K: Uint8Array.from(P.k), C: Uint16Array.from(P.c), PI: Int16Array.from(P.p),
+      PAL: Uint8Array.from(P.p, (p) => (p >= 0 ? flowers[petals[p].f].pal : 0)),
+      flowers, petals,
+    };
+
+    // Caja envolvente con las flores en su estado final y con espacio para el giro
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, rmax = 0;
+    const st = petalState(out, Infinity, 0);
+    for (let i = 0; i < N; i++) {
+      const s = out.S[i];
+      let x = out.X[i], y = out.Y[i], z = s >= 0 ? stems[s].kz * x : 0;
+      if (out.PI[i] >= 0) {
+        petalPoint(out, st, out.PI[i], out.U[i], out.V[i], P3);
+        x = P3[0]; y = P3[1]; z = P3[2];
+      }
+      const rad = Math.hypot(x, z);
+      if (rad > rmax) rmax = rad;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    const spin = rmax * (1 + PERSPECTIVE * 0.5);
+    out.box = { minX: Math.min(minX, -spin), maxX: Math.max(maxX, spin), minY, maxY };
+    out.rmax = rmax || 1;
+    out.bloomEnd = Math.max(...flowers.map((f) => f.start + BUD_SWELL + BLOOM_PAUSE + f.delay + BLOOM_TIME));
+    return out;
+  }
+
+  /* ───────────────────────── Apertura de las flores ───────────────────────── */
+
+  /** Estado de cada flor (tamaño y apertura) y de cada pétalo (ángulo, largo, ancho) en un instante. */
+  function petalState(parts, time, motion) {
+    const fl = parts.flowers, pe = parts.petals;
+    const fScale = new Float32Array(fl.length), fOpen = new Float32Array(fl.length);
+    for (let i = 0; i < fl.length; i++) {
+      const f = fl[i];
+      const swell = easeOut(clamp((time - f.start) / BUD_SWELL, 0, 1));
+      const bloom = easeInOut(clamp((time - f.start - BUD_SWELL - BLOOM_PAUSE - f.delay) / BLOOM_TIME, 0, 1));
+      // un leve "respirar" cuando ya están abiertas
+      const breathe = motion ? 0.03 * Math.sin(time * 0.9 + i) * bloom : 0;
+      fScale[i] = swell;
+      fOpen[i] = clamp(bloom * f.target + breathe, 0, 1);
+    }
+    const n = pe.length;
+    const len = new Float32Array(n), wid = new Float32Array(n);
+    const tilt = new Float32Array(n), rec = new Float32Array(n), vis = new Uint8Array(n);
+    for (let j = 0; j < n; j++) {
+      const p = pe[j], o = fOpen[p.f], sc = fScale[p.f];
+      if (p.kind === KIND.STAMEN) {
+        const so = clamp((o - 0.45) / 0.45, 0, 1);
+        len[j] = p.L * so * sc; vis[j] = so > 0.02 ? 1 : 0;
+      } else {
+        len[j] = p.L * lerp(0.78, 1, o) * sc; vis[j] = sc > 0.02 ? 1 : 0;
+      }
+      wid[j] = p.W * lerp(0.45, 1, o) * sc;
+      // cerrado: pétalos pegados al eje (capullo); abierto: inclinados hacia fuera y con la punta curvada
+      tilt[j] = lerp(0.05, p.tilt, o);
+      rec[j] = p.recurve * Math.pow(o, 1.6);
+    }
+    return { len, wid, tilt, rec, vis, fScale, fOpen };
+  }
+
+  const P3 = new Float32Array(3);
+
+  /** Posición 3D de un punto (u, v) de un pétalo; la escribe en out = [x, y, z]. */
+  function petalPoint(parts, st, pi, u, v, out) {
+    const p = parts.petals[pi], f = parts.flowers[p.f];
+    // ángulo de la cuerda desde la base hasta u (la curvatura crece con u²)
+    const tl = st.tilt[pi] + (st.rec[pi] * u * u) / 3;
+    const c = Math.cos(tl), s = Math.sin(tl);
+    const along = u * st.len[pi];
+    const across = v * st.wid[pi] * petalShape(u);
+    out[0] = f.x + (f.ax * c + p.rx * s) * along + p.tx * across;
+    out[1] = f.y + (f.ay * c + p.ry * s) * along + p.ty * across;
+    out[2] = f.z + (f.az * c + p.rz * s) * along + p.tz * across;
+  }
+
+  /* ───────────────────────── Lienzo ───────────────────────── */
+
+  const canvas = document.getElementById('ramo');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const SHADES = 8;
+  const COLORS = [...GREENS, ...PALETTES.flat(), GLOW];
+  const B_PAL = GREENS.length, B_GLOW = COLORS.length - 1;
+  const buckets = COLORS.map(() => []);
+  const charCache = [];
+  const chr = (code) => charCache[code] || (charCache[code] = String.fromCharCode(code));
+  const RAMP_CODES = Array.from(RAMP, (c) => c.charCodeAt(0));
+
+  let W = 0, H = 0, cw = 0, ch = 0, cols = 0, rows = 0;
+  let scale = 1, ox = 0, oy = 0;
+  let parts = null;
+  let inten, kindBuf, codeBuf, palBuf;
+  const touched = [];
+
+  const amp = new Float32Array(STEMS), grown = new Float32Array(STEMS);
+  const pushX = new Float32Array(STEMS), pushY = new Float32Array(STEMS);
+  const mouse = { x: 0, y: 0, active: false };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
+    ctx.textBaseline = 'top';
+    cw = ctx.measureText('M').width || FONT_SIZE * 0.6;
+    ch = FONT_SIZE * LINE_HEIGHT;
+    cols = Math.ceil(W / cw);
+    rows = Math.ceil(H / ch);
+    inten = new Float32Array(cols * rows);
+    kindBuf = new Uint8Array(cols * rows);
+    palBuf = new Uint8Array(cols * rows);
+    codeBuf = new Uint16Array(cols * rows);
+    touched.length = 0;
+
+    // Una pasada gruesa para medir y la definitiva con el paso de una celda
+    const coarse = build(0.012);
+    const c = coarse.box;
+    scale = Math.min((W * FILL) / (c.maxX - c.minX), (H * FILL) / (c.maxY - c.minY));
+    parts = build((Math.min(cw, ch) / scale) * 0.55);
+    const b = parts.box;
+    ox = W / 2 - ((b.minX + b.maxX) / 2) * scale;
+    oy = H / 2 - ((b.minY + b.maxY) / 2) * scale;
+    initStreaks();
+  }
+
+  /* ───────────────────────── Fondo: estelas ───────────────────────── */
+
+  let streaks = [];
+  const streakBuckets = STREAK_COLORS.map(() => []);
+  const srand = mulberry32(SEED ^ 0x9e3779b9);
+
+  function spawnStreak(s, anywhere) {
+    s.x = srand() * W;
+    s.len = STREAK_LENGTH[0] + Math.floor(srand() * (STREAK_LENGTH[1] - STREAK_LENGTH[0] + 1));
+    s.y = anywhere ? srand() * (H + s.len * ch) : -srand() * H * 0.4;
+    s.speed = lerp(STREAK_SPEED[0], STREAK_SPEED[1], Math.pow(srand(), 1.6));
+    // las lentas son más tenues: parecen más lejanas
+    s.bright = 0.5 + 0.5 * ((s.speed - STREAK_SPEED[0]) / (STREAK_SPEED[1] - STREAK_SPEED[0]));
+    s.sparkle = srand() < 0.25;
+  }
+
+  function initStreaks() {
+    const n = reduced ? 0 : Math.round(cols * STREAK_DENSITY);
+    streaks = Array.from({ length: n }, () => {
+      const s = {};
+      spawnStreak(s, true);
+      return s;
+    });
+  }
+
+  /** Mueve las estelas y agrupa sus celdas por color, sin pisar el ramo. */
+  function updateStreaks(dt, time, wind) {
+    for (const b of streakBuckets) b.length = 0;
+    const tailMax = STREAK_TAIL.length - 1;
+    const top = STREAK_COLORS.length - 1;
+    for (const s of streaks) {
+      s.y += s.speed * dt;
+      s.x += wind * STREAK_DRIFT * dt * (0.5 + s.bright);
+      if (s.y - s.len * ch > H || s.x < -20 || s.x > W + 20) spawnStreak(s, false);
+
+      const cx = (s.x / cw) | 0;
+      if (cx < 0 || cx >= cols) continue;
+      const head = (s.y / ch) | 0;
+      for (let k = 0; k < s.len; k++) {
+        const cy = head - k;
+        if (cy < 0 || cy >= rows) continue;
+        const idx = cy * cols + cx;
+        if (inten[idx] > 0) continue; // el ramo va delante
+        const f = 1 - k / s.len; // 1 en la cabeza, 0 al final de la cola
+        let shade = Math.round(f * f * s.bright * top);
+        let code;
+        if (k === 0) {
+          // cabeza: algunas centellean
+          const tw = s.sparkle ? 0.5 + 0.5 * Math.sin(time * 9 + s.x) : 1;
+          shade = Math.max(1, Math.round(top * s.bright * tw));
+          code = s.sparkle && tw > 0.6 ? 42 /* * */ : 43 /* + */;
+        } else {
+          code = STREAK_TAIL.charCodeAt(Math.min(tailMax, Math.floor(f * (tailMax + 1))));
+        }
+        if (shade <= 0) continue;
+        streakBuckets[shade].push(idx, code);
+      }
+    }
+  }
+
+  function drawStreaks() {
+    for (let b = 1; b < streakBuckets.length; b++) {
+      const list = streakBuckets[b];
+      if (!list.length) continue;
+      ctx.fillStyle = STREAK_COLORS[b];
+      for (let j = 0; j < list.length; j += 2) {
+        const idx = list[j];
+        ctx.fillText(chr(list[j + 1]), (idx % cols) * cw, ((idx / cols) | 0) * ch);
+      }
+    }
+  }
+
+  /* ───────────────────────── Pintado ───────────────────────── */
+
+  let lastTime = -1;
+
+  function render(time) {
+    for (let i = 0; i < touched.length; i++) inten[touched[i]] = 0;
+    touched.length = 0;
+    for (const b of buckets) b.length = 0;
+
+    const motion = reduced ? 0 : 1;
+    if (reduced) time = 1e6;
+
+    // Giro: arranca desde parado cuando la última flor termina de abrirse
+    const tau = time - parts.bloomEnd;
+    const psi = motion && tau > 0 ? ((2 * Math.PI) / ROT_PERIOD) * (tau - ROT_RAMP + ROT_RAMP * Math.exp(-tau / ROT_RAMP)) : 0;
+    const cr = Math.cos(psi), sr = Math.sin(psi);
+
+    // Crecimiento, brisa y empuje del cursor por tallo
+    const gust = Math.sin(time * 0.35) * 0.4;
+    for (let s = 0; s < STEMS; s++) {
+      const st = stems[s];
+      grown[s] = easeOut(clamp((time - st.delay) / STEM_GROW, 0, 1));
+      const w = time * WIND_SPEED * st.freq + st.phase;
+      amp[s] = motion * st.amp * (Math.sin(w) + 0.25 * Math.sin(w * 2.3 + st.phase) + gust);
+
+      let tx = 0, ty = 0;
+      if (mouse.active && motion) {
+        const p = bez(st, 0.75);
+        const bz = st.kz * p[0];
+        const bx = (p[0] * cr - bz * sr) * (1 + (p[0] * sr + bz * cr) * PERSPECTIVE);
+        const sx = ox + (bx + amp[s] * 0.56) * scale, sy = oy + p[1] * scale;
+        const dx = sx - mouse.x, dy = sy - mouse.y;
+        const d = Math.hypot(dx, dy), R = MOUSE_RADIUS * 1.6;
+        if (d < R && d > 0.001) {
+          const f = Math.pow(1 - d / R, 2) * MOUSE_PUSH;
+          tx = (dx / d) * f;
+          ty = (dy / d) * f * 0.5;
+        }
+      }
+      pushX[s] += (tx - pushX[s]) * 0.12;
+      pushY[s] += (ty - pushY[s]) * 0.12;
+    }
+
+    const pst = petalState(parts, time, motion);
+    const { n, X, Y, T, A, U, V, D, L, R, S, K, C, PI, PAL, rmax } = parts;
+    const mR2 = MOUSE_RADIUS * MOUSE_RADIUS;
+    const rampMax = RAMP_CODES.length - 1;
+    const tieVisible = time > 0.5;
+
+    for (let i = 0; i < n; i++) {
+      const k = K[i], s = S[i];
+      let x, y, z = NaN, writing = false;
+
+      // ¿Se ve ya esta partícula? (crecimiento de abajo arriba)
+      if (k === KIND.STEM) {
+        const g = grown[s];
+        if (T[i] > g) continue;
+        writing = g < 1 && g - T[i] < 0.035;
+        x = X[i]; y = Y[i];
+      } else if (k === KIND.LEAF || k === KIND.PEDICEL) {
+        const span = k === KIND.LEAF ? 0.18 : 0.2;
+        const unfurl = (grown[s] - A[i]) / span;
+        if (unfurl <= 0 || U[i] > unfurl) continue;
+        writing = unfurl < 1 && unfurl - U[i] < 0.08;
+        x = X[i]; y = Y[i];
+      } else if (k === KIND.TIE) {
+        if (!tieVisible) continue;
+        x = X[i]; y = Y[i];
+      } else {
+        const pi = PI[i];
+        if (!pst.vis[pi]) continue;
+        petalPoint(parts, pst, pi, U[i], V[i], P3);
+        x = P3[0]; y = P3[1]; z = P3[2];
+      }
+
+      // 3D: tallos y hojas en su plano (z = kz · x), flores con su propio volumen; giro alrededor del eje vertical
+      let depth = 0;
+      if (s >= 0) {
+        if (z !== z) z = stems[s].kz * x; // NaN → no es pétalo
+        depth = x * sr + z * cr;
+        x = (x * cr - z * sr) * (1 + depth * PERSPECTIVE);
+      }
+
+      let px, py;
+      if (s >= 0) {
+        const t = T[i], w = t * t;
+        x += amp[s] * w;
+        y += Math.abs(amp[s]) * w * 0.12;
+        const wp = t * Math.sqrt(t);
+        px = ox + x * scale + pushX[s] * wp;
+        py = oy + y * scale + pushY[s] * wp;
+      } else {
+        px = ox + x * scale;
+        py = oy + y * scale;
+      }
+
+      const cx = (px / cw) | 0, cy = (py / ch) | 0;
+      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
+
+      // Brillo: densidad × shimmer + lado iluminado + cursor
+      let I = D[i] * (0.8 + 0.2 * motion * Math.sin(time * 1.6 + px * 0.045 + py * 0.06 + R[i] * 6.283)) + L[i];
+      if (depth) I *= 1 + DEPTH_SHADE * clamp(depth / rmax, -1, 1);
+      if (mouse.active) {
+        const dx = px - mouse.x, dy = py - mouse.y, d2 = dx * dx + dy * dy;
+        if (d2 < mR2) I += (1 - Math.sqrt(d2) / MOUSE_RADIUS) * 0.45;
+      }
+      if (writing) I = 1;
+      if (I > 1) I = 1;
+
+      const idx = cy * cols + cx;
+      if (I <= inten[idx]) continue;
+      if (inten[idx] === 0) touched.push(idx);
+      inten[idx] = I;
+      kindBuf[idx] = writing ? 255 : k;
+      palBuf[idx] = PAL[i];
+
+      if (writing) {
+        codeBuf[idx] = RAMP_CODES[(Math.random() * RAMP_CODES.length) | 0];
+      } else if (C[i]) {
+        codeBuf[idx] = C[i];
+      } else {
+        let r = Math.min(rampMax, (I * RAMP_CODES.length) | 0);
+        if (motion && Math.sin(time * 2.3 + R[i] * 40 + cx * 0.7) > 0.9) r = clamp(r + (R[i] > 0.5 ? 1 : -1), 0, rampMax);
+        codeBuf[idx] = RAMP_CODES[r];
+      }
+    }
+
+    // Color por celda, agrupado para minimizar cambios de estilo
+    for (let j = 0; j < touched.length; j++) {
+      const idx = touched[j];
+      const I = inten[idx];
+      const k = kindBuf[idx];
+      let b;
+      if (k === 255 || k === KIND.ANTHER) b = B_GLOW;
+      else if (k === KIND.STEM || k === KIND.PEDICEL) b = 3 + Math.min(3, (I * 4) | 0);
+      else if (k === KIND.LEAF) b = I > 0.94 ? B_GLOW : Math.min(GREENS.length - 1, (I * GREENS.length) | 0);
+      else if (k === KIND.STAMEN) b = 5 + Math.min(2, (I * 3) | 0);
+      else b = B_PAL + palBuf[idx] * SHADES + Math.min(SHADES - 1, (I * SHADES) | 0);
+      buckets[b].push(idx);
+    }
+
+    // Fondo de estelas (después de saber qué celdas ocupa el ramo)
+    const dt = lastTime < 0 ? 0 : Math.min(0.05, time - lastTime);
+    lastTime = time;
+    if (streaks.length) updateStreaks(dt, time, gust + Math.sin(time * 0.6) * 0.3);
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    if (streaks.length) drawStreaks();
+    for (let b = 0; b < buckets.length; b++) {
+      const list = buckets[b];
+      if (!list.length) continue;
+      ctx.fillStyle = COLORS[b];
+      for (let j = 0; j < list.length; j++) {
+        const idx = list[j];
+        ctx.fillText(chr(codeBuf[idx]), (idx % cols) * cw, ((idx / cols) | 0) * ch);
+      }
+    }
+  }
+
+  /* ───────────────────────── Bucle y eventos ───────────────────────── */
+
+  const start = performance.now();
+  let pending = false;
+
+  function frame(now) {
+    render((now - start) / 1000);
+    if (!reduced) requestAnimationFrame(frame);
+  }
+
+  function onResize() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      resize();
+      if (reduced) render(0);
+    });
+  }
+
+  const setMouse = (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  };
+  window.addEventListener('pointermove', setMouse, { passive: true });
+  window.addEventListener('pointerdown', setMouse, { passive: true });
+  window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') mouse.active = false; });
+  window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) mouse.active = false; });
+  window.addEventListener('blur', () => (mouse.active = false));
+  window.addEventListener('resize', onResize);
+
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

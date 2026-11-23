@@ -1,0 +1,124 @@
+import { config } from '../content/config';
+import type { Block, Door } from '../content/types';
+
+/** Fecha y hora "de pared" en Madrid. */
+export type MadridNow = { year: number; month: number; day: number; minutes: number };
+
+const parts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: config.timeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function toMadrid(date: Date): MadridNow {
+  const p = Object.fromEntries(parts.formatToParts(date).map((x) => [x.type, x.value]));
+  return {
+    year: Number(p.year),
+    month: Number(p.month),
+    day: Number(p.day),
+    minutes: Number(p.hour) * 60 + Number(p.minute),
+  };
+}
+
+/** Parámetros de la URL: ?preview=1 abre todo; ?preview=1&now=2026-12-18T19:00 simula esa hora de Madrid. */
+function readUrl() {
+  if (typeof window === 'undefined') return { preview: false, simulated: null as MadridNow | null };
+  const q = new URLSearchParams(window.location.search);
+  const preview = q.get('preview') === '1';
+  const now = q.get('now');
+  let simulated: MadridNow | null = null;
+  const m = preview && now ? /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(now) : null;
+  if (m) {
+    simulated = {
+      year: +m[1],
+      month: +m[2],
+      day: +m[3],
+      minutes: (m[4] ? +m[4] : 0) * 60 + (m[5] ? +m[5] : 0),
+    };
+  }
+  return { preview, simulated };
+}
+
+const url = readUrl();
+/** Vista previa activa. */
+export const isPreview = url.preview;
+/** Vista previa con todas las puertas desplegadas en una lista (?preview=1&vista=todas). */
+export const isOverview =
+  url.preview && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('vista') === 'todas';
+/** En vista previa sin fecha simulada, todas las puertas y fases se ven abiertas. */
+export const forceAllOpen = url.preview && !url.simulated;
+export const simulatedNow = url.simulated;
+
+export function currentMadrid(): MadridNow {
+  return simulatedNow ?? toMadrid(new Date());
+}
+
+/** Comparación por día: negativo si a < b. */
+function compareDay(a: MadridNow, y: number, m: number, d: number) {
+  return a.year - y || a.month - m || a.day - d;
+}
+
+export type DoorState = 'locked' | 'today' | 'available';
+
+export function doorState(day: number, now: MadridNow): DoorState {
+  if (forceAllOpen) return 'available';
+  const c = compareDay(now, config.year, 12, day);
+  if (c < 0) return 'locked';
+  if (c === 0) return 'today';
+  return 'available';
+}
+
+function parseTime(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+
+export type VisibleContent = {
+  blocks: Block[];
+  /** Hora de la próxima fase de hoy, si queda alguna. */
+  nextPhaseAt: string | null;
+};
+
+/**
+ * El día de la puerta se ve solo la fase actual; cuando el día ya pasó, se ven todas.
+ */
+export function visibleContent(door: Door, now: MadridNow): VisibleContent {
+  const phases = [...(door.phases ?? [])].sort((a, b) => parseTime(a.fromTime) - parseTime(b.fromTime));
+  if (!phases.length) return { blocks: door.blocks, nextPhaseAt: null };
+
+  if (doorState(door.day, now) !== 'today') {
+    return { blocks: [...door.blocks, ...phases.flatMap((p) => p.blocks)], nextPhaseAt: null };
+  }
+
+  const current = phases.filter((p) => parseTime(p.fromTime) <= now.minutes).pop();
+  const next = phases.find((p) => parseTime(p.fromTime) > now.minutes);
+  return {
+    blocks: [...door.blocks, ...(current?.blocks ?? [])],
+    nextPhaseAt: next?.fromTime ?? null,
+  };
+}
+
+/** Milisegundos hasta el próximo cambio de minuto, para refrescar estados sin intervalos rápidos. */
+export function msToNextMinute() {
+  return 60_000 - (Date.now() % 60_000) + 50;
+}
+
+const months = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+export function formatDecember(day: number) {
+  return `${day} de ${months[11]}`;
+}
+
+/** Días que faltan desde hoy hasta el día de diciembre indicado (0 si es hoy o ya pasó). */
+export function daysUntil(day: number, now: MadridNow) {
+  const a = Date.UTC(now.year, now.month - 1, now.day);
+  const b = Date.UTC(config.year, 11, day);
+  return Math.max(0, Math.round((b - a) / 86_400_000));
+}

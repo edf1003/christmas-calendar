@@ -1,0 +1,60 @@
+# Invernadero
+
+Un calendario de Adviento que florece: 24 puertas del 1 al 24 de diciembre de 2026. Cada puerta abierta añade una flor al jardín; el día 24 el jardín entero es un ramo.
+
+Web estática (Vite + React 18 + TypeScript). Sin backend, sin cuentas, sin analítica.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev          # http://localhost:5173 (también accesible desde el móvil en la misma red)
+npm run build        # comprueba tipos y genera dist/
+npm run pendientes   # lista todos los textos [[ESCRIBIR: ...]] que faltan
+```
+
+## Vista previa
+
+| URL | Qué hace |
+| --- | --- |
+| `/?preview=1` | Abre todas las puertas y todas las fases |
+| `/?preview=1&now=2026-12-18T19:00` | Simula esa hora de Madrid (estados reales de cada puerta) |
+| `/?preview=1&vista=todas` | Las 24 puertas en lista, con todo su contenido y todas sus fases |
+
+La vista previa muestra una banda dorada con el número de pendientes y un botón **Reiniciar** (vuelve a enseñar el sobre y olvida lo abierto). Guarda su estado aparte, así que no afecta a lo que se abra de verdad.
+
+## Dónde se edita cada cosa
+
+| Archivo | Contenido |
+| --- | --- |
+| `src/content/config.ts` | Su nombre, el tuyo y tu número de WhatsApp |
+| `src/content/doors.ts` | Las 24 puertas: orden de la rejilla, tamaño y bloques |
+| `src/content/types.ts` | Tipos de bloque disponibles |
+| `public/media/` | Fotos y notas de voz (se referencian como `/media/archivo.jpg`) |
+| `src/experiences/registry.ts` | Registro de experiencias interactivas (carga diferida) |
+
+Tipos de bloque:
+
+```ts
+{ type: 'text', md: 'Párrafo con **negrita** y *cursiva*' }
+{ type: 'photo', src: '/media/foto.jpg', caption: 'Pie' }
+{ type: 'voice', src: '/media/voz.m4a', label: 'Título' }
+{ type: 'embed', provider: 'spotify', id: 'playlist/XXXX' }   // o 'youtube' con el id del vídeo
+{ type: 'voucher', id: 'unico', label: 'Vale por…', whatsappText: 'Canjeo el vale…' }
+{ type: 'experience', name: 'flor-de-texto' }
+```
+
+Una puerta puede tener `phases`: el mismo día solo se ve la fase de la hora actual, y cuando el día ya ha pasado se ven todas (ejemplo: la puerta 18).
+
+Los tamaños `s` (1×1), `m` (2×1), `l` (1×2) y `xl` (2×2) están elegidos para que la rejilla de 4 columnas quede sin huecos. Si cambias alguno, que el total de celdas siga siendo múltiplo de 4 y revísalo en la vista previa.
+
+## Cómo funcionan las fechas
+
+La puerta N se abre cuando la fecha en Madrid es igual o posterior al N de diciembre. Se calcula con el reloj del dispositivo. Lo abierto, el sobre y los vales canjeados se guardan en `localStorage` con el prefijo `invernadero:`.
+
+## Hitos
+
+- [x] **1.** Proyecto, fechas, vista previa, sobre, rejilla, hoja de puerta, tipos de bloque y las 24 puertas con contenido provisional
+- [ ] **2.** Flor de texto y Jardín
+- [ ] **3.** Resto de experiencias y piezas de examen
+- [ ] **4.** Despliegue en Vercel y repaso en el móvil
