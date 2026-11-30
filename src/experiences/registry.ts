@@ -31,6 +31,7 @@ export const experiences: Partial<Record<ExperienceName, Lazy>> = {
   anuncio: lazy(() => import('./examenes/Anuncio')),
   factura: lazy(() => import('./examenes/Factura')),
   ramo: lazy(() => import('./Ramo')),
+  postal: lazy(() => import('./Postal')),
 };
 
 export const experienceTitles: Record<ExperienceName, string> = {
@@ -52,4 +53,5 @@ export const experienceTitles: Record<ExperienceName, string> = {
   factura: 'Factura',
   'quien-es-mas': '¿Quién es más probable que…?',
   ramo: 'El ramo',
+  postal: 'Postal desde Burgos',
 };

@@ -95,7 +95,7 @@ export function doorState(day: number, now: MadridNow): DoorState {
   return 'available';
 }
 
-function parseTime(hhmm: string) {
+export function parseTime(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + (m || 0);
 }

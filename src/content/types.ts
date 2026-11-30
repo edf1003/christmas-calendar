@@ -1,3 +1,5 @@
+import type { IconoSorpresa } from './sorpresas';
+
 export type ExperienceName =
   | 'jardin'
   | 'flor-de-texto'
@@ -16,7 +18,8 @@ export type ExperienceName =
   | 'dafo'
   | 'anuncio'
   | 'factura'
-  | 'ramo';
+  | 'ramo'
+  | 'postal';
 
 export type Block =
   | { type: 'text'; md: string }
@@ -30,7 +33,11 @@ export type Block =
   | { type: 'examen'; items: { hora: string; asignatura: string }[] }
   /** Tarjeta sencilla con título y filas (dato · valor). */
   | { type: 'ficha'; title: string; rows: [string, string][]; note?: string }
-  | { type: 'experience'; name: ExperienceName };
+  | { type: 'experience'; name: ExperienceName }
+  /** Candado con combinación: el contenido de dentro solo se ve al acertar el código. */
+  | { type: 'candado'; id: string; code: string; prompt: string; hint?: string; blocks: Block[] }
+  /** Sorpresa de la noche (ver src/content/sorpresas.ts): se abre a partir de una hora. */
+  | { type: 'sorpresa'; hora: string; titulo: string; texto: string; icono: IconoSorpresa };
 
 export type DoorSize = 's' | 'm' | 'l' | 'xl';
 

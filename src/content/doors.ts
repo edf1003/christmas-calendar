@@ -1,3 +1,4 @@
+import { sorpresasNoche } from './sorpresas';
 import type { Door } from './types';
 
 /**
@@ -19,13 +20,13 @@ const md = (s: string) =>
 /*
  * AGENDA DE DICIEMBRE (para tener a mano al editar)
  *   2: entrenamiento juntos (Audi) a las 18:45.
- *   6: viaje a casa (Burgos) por la tarde · 7 y 8 en Burgos.
+ *   5-6: finde, viaje a casa (Burgos), aún sin saber si sábado o domingo · 7 y 8 en Burgos.
  *   Exámenes: 11 (10:00), 14 (10:00), 15 (10:00), 16 (12:30), 17 (13:00), 18 (10:00 y 12:30), 21 (10:00).
- *   18 por la tarde: luces de Torrejón · 20: primer mes.
+ *   4 (viernes): cena, la recojo yo (vale del día 3) · 18 por la tarde: luces de Torrejón (entradas compradas) · 20: primer mes.
  *   22: Kike trabaja y por la tarde viaje a Burgos por Navidad · 23: el plan del vale elegido · 24: de día juntos.
  *   Regla: los días de examen la puerta se lee en menos de 30 segundos y no pide nada.
  *
- * FORMATO DE TEXTO: **negrita**, *cursiva*, ==resaltado en dorado==, línea en blanco = párrafo nuevo.
+ * FORMATO DE TEXTO: **negrita**, *cursiva*, ==resaltado en dorado==, !!resaltado en rojo!!, línea en blanco = párrafo nuevo.
  */
 
 export const doors: Door[] = [
@@ -48,6 +49,8 @@ export const doors: Door[] = [
           Empezamos.
 
           *Kike*
+
+          *P. D.: esta noche te llevo una cosita.*
         `),
       },
       { type: 'photo', src: '/media/01-nosotros.jpg' },
@@ -65,7 +68,7 @@ export const doors: Door[] = [
           Hoy a las 18:45 entrenamos juntos, y con Audi pagando la cuenta.
 
           **Pregunta para después del entreno:**
-          ¿Qué te apetece cenar?
+          ¿Qué te apetece merendar?
 
           Yo invito.
         `),
@@ -73,17 +76,34 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Jueves 3 · libre · Flor de texto ───
-  // La frase de los pétalos se cambia en src/content/experiencias.ts (florDeTexto.frase)
+  // ─── Jueves 3 · libre · Candado: el código es nuestro número de la suerte (4) ───
   {
     day: 3,
     size: 's',
     blocks: [
       {
         type: 'text',
-        md: 'Esta flor está hecha con las letras de una frase. La tienes debajo. Toca la pantalla donde quieras y brotarán más.',
+        md: 'Hoy la puerta viene con candado. La combinación ya la sabes: **nuestro número de la suerte.**',
       },
-      { type: 'experience', name: 'flor-de-texto' },
+      {
+        type: 'candado',
+        id: 'dia-3',
+        code: '4',
+        prompt: 'Nuestro número de la suerte',
+        hint: 'Pista: es de una sola cifra, y es el de los dos.',
+        blocks: [
+          {
+            type: 'text',
+            md: md(`
+              **Mañana, viernes, te invito a cenar.**
+
+              Está todo preparado: la reserva hecha y yo pasando a recogerte. Tú no tienes que preocuparte de nada.
+
+              Solo de una cosa: ponte !!tus mejores tacones!!.
+            `),
+          },
+        ],
+      },
     ],
   },
 
@@ -100,7 +120,7 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Sábado 5 · víspera del viaje a casa ───
+  // ─── Sábado 5 · finde de viaje a casa (aún sin día fijo) · Postal con playlist ───
   {
     day: 5,
     size: 's',
@@ -108,16 +128,15 @@ export const doors: Door[] = [
       {
         type: 'text',
         md: md(`
-          Mañana volvemos a casa por un rato.
-
-          Haz la mochila sin prisa, que hay tiempo. Lo demás ya lo llevo yo.
+          Este finde volvemos a casa por un rato. Te ha llegado correo.
         `),
       },
-      { type: 'experience', name: 'cuenta-atras' },
+      // El texto y la playlist de la postal se cambian en src/content/experiencias.ts (postal)
+      { type: 'experience', name: 'postal' },
     ],
   },
 
-  // ─── Domingo 6 · viaje a Burgos por la tarde · Cartas para el viaje ───
+  // ─── Domingo 6 · finde de viaje a casa · Cartas para el viaje ───
   {
     day: 6,
     size: 'l',
@@ -125,9 +144,9 @@ export const doors: Door[] = [
       {
         type: 'text',
         md: md(`
-          Hoy volvemos a casa.
+          Este finde toca viaje a casa.
 
-          Para el camino: una baraja de preguntas. Saca una carta, contestamos los dos, y si una no te gusta, pasas a la siguiente.
+          Para el camino, o para la sobremesa si ya estamos allí: una baraja de preguntas. Saca una carta, contestamos los dos, y si una no te gusta, pasas a la siguiente.
 
           Sin trampas: hay que contestar de verdad.
         `),
@@ -189,9 +208,11 @@ export const doors: Door[] = [
         md: md(`
           Un regalo que dura todo diciembre.
 
-          Cuando te sientes a estudiar, pulsa **Empezar**: son 25 minutos y la flor crece mientras estudias. Al terminar se queda en tu colección y tienes 5 minutos de descanso.
+          Cuando te sientes a estudiar, pulsa **Empezar**: son 25 minutos y la flor crece mientras estudias.
 
-          Puedes pausarla cuando quieras. Vuelve a esta puerta cada día de estudio hasta el 21.
+          Y cada vez que acabes uno, ==te espera algo mío== para el descanso: una foto, un mensaje… Cuantos más hagas, más abres.
+
+          Vuelve a esta puerta cada día de estudio hasta el 21.
         `),
       },
       { type: 'experience', name: 'modo-estudio' },
@@ -327,6 +348,8 @@ export const doors: Door[] = [
         type: 'text',
         md: md(`
           Cuando salgas, se acabó la semana. Y esta noche, **las luces de Torrejón**.
+
+          ==Ya tengo las entradas==, así que no tienes excusa.
 
           Antes de las de verdad, estas. Tócalas.
         `),
@@ -475,5 +498,11 @@ export const doors: Door[] = [
     ],
   },
 ];
+
+// Las sorpresas de la noche (src/content/sorpresas.ts) se añaden al final de su puerta.
+for (const door of doors) {
+  const s = sorpresasNoche[door.day];
+  if (s) door.blocks = [...door.blocks, { type: 'sorpresa', ...s }];
+}
 
 export const doorByDay = new Map(doors.map((d) => [d.day, d]));

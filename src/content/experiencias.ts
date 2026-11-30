@@ -15,7 +15,7 @@ export const wordle = {
   /** Exactamente 5 letras, sin tildes. */
   palabra: 'MIMOS',
   /** Lo que aparece al terminar (aciertes o no). */
-  recuerdo: 'Los que te debo hoy y todos los que vengan. Te los cobras el domingo, en el viaje.',
+  recuerdo: 'Todos los que te debo y todos los que vengan. Te los cobras este finde, en el viaje.',
 };
 
 // ─── Día 5 · Cuenta atrás para volver a casa ───
@@ -24,6 +24,18 @@ export const cuentaAtras = {
   objetivo: '2026-12-06T16:00',
   titulo: 'Para volver a casa por Navidad quedan',
   alLlegar: 'Vuelve a casa, vuelve, por Navidad.',
+};
+
+// ─── Día 5 · Postal desde Burgos (con la playlist del viaje detrás) ───
+export const postal = {
+  saludo: 'Saludos desde',
+  lugar: 'Burgos',
+  /** Texto escrito por detrás. */
+  texto:
+    'Este finde volvemos a casa. Para el camino te he hecho una lista corta: pocas canciones, pero todas con algo nuestro. Dale al play cuando salgamos, y si alguna no te gusta, me lo dices después de cantarla.',
+  firma: 'Kike',
+  /** La playlist de Spotify (lo que va después de open.spotify.com/ en el enlace). */
+  playlist: 'playlist/2fQYZ7OsTcJgYKReEXDfy6',
 };
 
 // ─── Día 6 · Cartas para el viaje ───
@@ -59,6 +71,24 @@ export const modoEstudio = {
     'Esa flor es tuya. Descansa cinco minutos.',
     'Otra. El jardín va creciendo.',
   ],
+  /**
+   * Lo que se desbloquea al terminar cada tema, en este orden (después vuelve a empezar).
+   * Puedes repetir fotos: están en public/media. Añade o cambia lo que quieras.
+   */
+  premios: [
+    { texto: 'Primer tema hecho. Estoy orgulloso de ti, y solo llevas veinticinco minutos.' },
+    { foto: '/media/01-nosotros.jpg', texto: 'Para que te acuerdes de lo que te espera al salir.' },
+    { texto: 'Bebe agua, estira la espalda y mira algo que esté lejos. Cinco minutos, ni uno más.' },
+    { foto: '/media/londres-1.jpg', texto: 'Esto otra vez, pronto. Andorra nos espera.' },
+    { texto: 'Si hoy cuesta, no pasa nada. Un tema más y lo dejas, que también cuenta.' },
+    { foto: '/media/20-oxford-street.jpg', texto: 'Aquí empezó todo. Y mira dónde estamos.' },
+    { texto: 'Llevas un buen rato. Te debo un abrazo largo; me lo apunto y te lo cobro yo.' },
+    { texto: 'Pregunta seria: ¿has comido algo? Pues ve, que te espero aquí.' },
+    { foto: '/media/01-nosotros.jpg', texto: 'Repito foto porque me gusta mucho. Y tú también.' },
+    { texto: 'Cada flor de abajo es un rato que te has ganado. Mira cuántas llevas.' },
+    { texto: 'Ya queda menos para el 21. Y después, todo lo demás.' },
+    { foto: '/media/londres-1.jpg', texto: 'Respira. Lo estás haciendo muy bien.' },
+  ] as { texto: string; foto?: string }[],
 };
 
 // ─── Días de examen · barra de progreso ───
