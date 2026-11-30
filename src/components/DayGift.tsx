@@ -66,6 +66,11 @@ export function DayGift({ door, now, rect, tileColor, mode, onOpened, onClosed }
   const stageRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const colors = useMemo(() => giftColors(tileColor, door.day), [tileColor, door.day]);
+  // La capa empieza debajo de la banda de revisión (si la hay): la casilla se mide desde ahí.
+  const localRect = useMemo(() => {
+    const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--preview-h')) || 0;
+    return { ...rect, y: rect.y - offset };
+  }, [rect]);
   const armed = mode === 'reopen' || taps >= TAPS_TO_OPEN;
   const waitingTap = phase === 'opening' && mode === 'new' && taps < TAPS_TO_OPEN;
 
@@ -179,7 +184,7 @@ export function DayGift({ door, now, rect, tileColor, mode, onOpened, onClosed }
             day={door.day}
             size={door.size}
             tileColor={tileColor}
-            rect={rect}
+            rect={localRect}
             mode={mode}
             taps={taps}
             armed={armed}

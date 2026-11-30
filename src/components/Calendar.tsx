@@ -11,9 +11,11 @@ type Props = {
   opened: number[];
   onOpen: (door: Door, el: HTMLElement) => void;
   onLocked: (door: Door) => void;
+  /** Vuelve al regalo de bienvenida (con la animación al revés). */
+  onClose: () => void;
 };
 
-export function Calendar({ now, opened, onOpen, onLocked }: Props) {
+export function Calendar({ now, opened, onOpen, onLocked, onClose }: Props) {
   const untilFirst = daysUntil(1, now);
   const firstLocked = doorState(1, now) === 'locked';
   const flowers = opened.length;
@@ -25,6 +27,11 @@ export function Calendar({ now, opened, onOpen, onLocked }: Props) {
 
   return (
     <motion.main className="calendar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
+      <button type="button" className="icon-btn calendar-cerrar" onClick={onClose} aria-label="Cerrar y volver al regalo">
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <motion.header
         className="calendar-header"
         initial={{ opacity: 0, y: 16 }}

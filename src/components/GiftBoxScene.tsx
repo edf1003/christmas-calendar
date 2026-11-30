@@ -10,11 +10,17 @@ import { buildBowGeometry, buildBoxGeometry, makeSpec } from './gift3d/parametri
 import { Sparks } from './gift3d/Sparks';
 import { makeEnvelopeLiner, makeLetter, makePaperGrain, makeWrappingPaper } from './gift3d/textures';
 
-export type BoxStage = 'closed' | 'shaking' | 'opening';
+/** 'closing' = la apertura al revés: la carta se pliega, vuelve al sobre, a la caja y se cierra la tapa. */
+export type BoxStage = 'closed' | 'shaking' | 'opening' | 'closing';
 
 /** Duraciones (segundos) que también usa GiftBox para encadenar las fases. */
 export const SHAKE_DURATION = 0.48;
 export const OPEN_DURATION = 7.25;
+/** La vuelta va algo más rápida que la apertura y empieza con un instante de pausa en la carta. */
+const CLOSE_SPEED = 1.35;
+const CLOSE_HOLD = 0.4;
+export const CLOSE_DURATION = OPEN_DURATION / CLOSE_SPEED + CLOSE_HOLD;
+const CAMERA_HOME = new THREE.Vector3(0, 1.45, 3.15);
 
 /* ─────────────── Medidas de la caja (unidades ≈ 28 cm) ─────────────── */
 
@@ -351,9 +357,18 @@ function GiftDirector({ stage, shakeLevel }: { stage: BoxStage; shakeLevel: numb
         camStart.current.pos.copy(state.camera.position);
         camStart.current.target.copy(ORBIT_TARGET);
       }
+      if (stage === 'closing') {
+        // al volver, la cámara acaba donde empieza la escena del regalo cerrado
+        camStart.current.pos.copy(CAMERA_HOME);
+        camStart.current.target.copy(ORBIT_TARGET);
+      }
     }
-    const t = now - c.t0;
-    const opening = stage === 'opening';
+    const closing = stage === 'closing';
+    // al cerrar, el mismo reloj de la apertura corre hacia atrás
+    const t = closing
+      ? Math.max(0, OPEN_DURATION - Math.max(0, now - c.t0 - CLOSE_HOLD) * CLOSE_SPEED)
+      : now - c.t0;
+    const opening = stage === 'opening' || closing;
 
     const cam = state.camera as THREE.PerspectiveCamera;
     const zoom = frameZoom(state.size.width, state.size.height, t, opening);
@@ -417,7 +432,7 @@ function GiftDirector({ stage, shakeLevel }: { stage: BoxStage; shakeLevel: numb
     if (tissueB.current.morphTargetInfluences) tissueB.current.morphTargetInfluences[0] = Math.max(0, fluffB);
     innerLight.current.intensity = opening ? 0.7 * outCubic(seg(t, 0.35, 1.3)) * (1 - 0.65 * seg(t, 3.6, 4.6)) : 0;
 
-    if (opening && !c.burst && t > 0.42) {
+    if (stage === 'opening' && !c.burst && t > 0.42) {
       c.burst = true;
       sparks.emit(tmp.v.set(0, H, 0), 80, {
         radius: [0.45, 0.04, 0.32],
@@ -461,7 +476,7 @@ function GiftDirector({ stage, shakeLevel }: { stage: BoxStage; shakeLevel: numb
       cam.lookAt(tmp.target);
     }
 
-    if (opening && t > 2.8 && t < 4.0) {
+    if (stage === 'opening' && t > 2.8 && t < 4.0) {
       c.trail += dt * 45;
       const n = Math.floor(c.trail);
       if (n > 0) {
@@ -473,7 +488,7 @@ function GiftDirector({ stage, shakeLevel }: { stage: BoxStage; shakeLevel: numb
     /* ── lacre que salta, solapa que se abre, carta que sale y se despliega ── */
     const pop = opening ? Math.sin(seg(t, 4.2, 4.5) * Math.PI) : 0;
     seal.current.scale.setScalar(1 + 0.28 * pop);
-    if (opening && !c.pop && t > 4.36) {
+    if (stage === 'opening' && !c.pop && t > 4.36) {
       c.pop = true;
       seal.current.getWorldPosition(tmp.v);
       sparks.emit(tmp.v, 30, { radius: [0.03, 0.03, 0.03], speed: 0.6, up: 0.25, life: [0.6, 1.3], size: [0.015, 0.035] });
@@ -601,7 +616,7 @@ export function GiftBoxScene({ stage, shakeLevel = 1 }: { stage: BoxStage; shake
 
       <ContactShadows position={[0, -0.002, 0]} opacity={0.65} scale={2.3} blur={2.2} far={0.7} resolution={512} color="#1a0a14" />
 
-      {stage !== 'opening' && (
+      {stage !== 'opening' && stage !== 'closing' && (
         <OrbitControls
           target={ORBIT_TARGET.toArray()}
           enablePan={false}

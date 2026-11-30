@@ -5,11 +5,14 @@ import { config } from '../content/config';
 import { introLetter } from '../content/introLetter';
 import { plain } from '../lib/markdown';
 import { FloatingHearts } from './FloatingHearts';
-import { GiftBoxScene, OPEN_DURATION, SHAKE_DURATION } from './GiftBoxScene';
+import { CLOSE_DURATION, GiftBoxScene, OPEN_DURATION, SHAKE_DURATION } from './GiftBoxScene';
 import { GreenhouseAtmosphere } from './GreenhouseAtmosphere';
 
-/** closed → shaking → opening (animación 3D) → read (la carta 3D queda delante para leerla). */
-type Phase = 'closed' | 'shaking' | 'opening' | 'read';
+/**
+ * closed → shaking → opening (animación 3D) → read (la carta 3D queda delante para leerla).
+ * Al volver desde el calendario se empieza en 'closing': la apertura al revés hasta 'closed'.
+ */
+type Phase = 'closed' | 'shaking' | 'opening' | 'read' | 'closing';
 
 /** Un toque corto cuenta como "pulsar"; si se mueve más que esto, es que estaba girando la vista. */
 const TAP_MAX_DRIFT = 8;
@@ -18,8 +21,8 @@ const TAP_MAX_DRIFT = 8;
 const TAPS_TO_OPEN = 3;
 const HINTS = ['Toca para abrir el regalo', '¡Otra vez!', 'Una más…'];
 
-export function GiftBox({ onOpen }: { onOpen: () => void }) {
-  const [phase, setPhase] = useState<Phase>('closed');
+export function GiftBox({ onOpen, returning = false }: { onOpen: () => void; returning?: boolean }) {
+  const [phase, setPhase] = useState<Phase>(returning ? 'closing' : 'closed');
   const [taps, setTaps] = useState(0);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -58,6 +61,10 @@ export function GiftBox({ onOpen }: { onOpen: () => void }) {
     }
     if (phase === 'opening') {
       const t = window.setTimeout(() => setPhase('read'), OPEN_DURATION * 1000);
+      return () => window.clearTimeout(t);
+    }
+    if (phase === 'closing') {
+      const t = window.setTimeout(() => setPhase('closed'), CLOSE_DURATION * 1000);
       return () => window.clearTimeout(t);
     }
   }, [phase, taps]);

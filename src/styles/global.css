@@ -231,6 +231,17 @@ button {
   margin-bottom: 22px;
 }
 
+/* Cerrar el calendario: vuelve al regalo de bienvenida con la animación al revés */
+.calendar-cerrar {
+  position: fixed;
+  z-index: 5;
+  top: calc(var(--preview-h, 0px) + var(--safe-top) + 14px);
+  right: var(--gutter);
+  background: rgba(20, 9, 22, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 .calendar-title {
   margin: 6px 0 4px;
   font-family: var(--serif);
@@ -2164,6 +2175,8 @@ mark.hl {
 .daygift {
   position: fixed;
   inset: 0;
+  /* en la ruta de revisión empieza debajo de la banda amarilla */
+  top: var(--preview-h, 0px);
   z-index: 45;
 }
 
@@ -2226,36 +2239,33 @@ mark.hl {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: calc(var(--safe-top) + 18px) var(--gutter) calc(var(--safe-bottom) + 18px);
 }
 
+/* El contenido va directamente sobre el terciopelo, sin tarjeta que lo envuelva. */
 .giftinside-card {
+  /* margen lateral del contenido de cada día */
+  --giftinside-x: clamp(26px, 7vw, 44px);
   position: relative;
   width: min(100%, var(--maxw));
-  max-height: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 26px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 40%), rgba(20, 9, 22, 0.55);
-  box-shadow:
-    0 30px 80px -20px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(231, 196, 119, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .giftinside-card .sheet-header {
   cursor: auto;
   touch-action: auto;
-  padding-top: 20px;
+  padding: calc(var(--safe-top) + 16px) var(--giftinside-x) 8px;
 }
 
 .giftinside-card .sheet-body {
-  padding-bottom: 26px;
+  flex: 1;
+  padding: 10px var(--giftinside-x) calc(var(--safe-bottom) + 36px);
+  /* el texto se desvanece al pasar por debajo de la cabecera */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px);
 }
 
 /* ───────── Rojo suela de tacón (!!así!!) ───────── */
@@ -3265,5 +3275,13 @@ mark.hl-red {
 
   .postal-direccion {
     margin: 0;
+  }
+}
+
+/* En ordenador, algo más separado de la esquina */
+@media (min-width: 1024px) {
+  .calendar-cerrar {
+    top: calc(var(--preview-h, 0px) + 20px);
+    right: 24px;
   }
 }

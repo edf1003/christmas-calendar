@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { config } from '../content/config';
 import { doors } from '../content/doors';
 import { forceAllOpen, isOverview, previewRoute, simulatedNow } from '../lib/clock';
@@ -24,8 +25,24 @@ function otherView() {
 
 /** Banda visible solo en la ruta secreta de revisión. Usa su propio almacenamiento. */
 export function PreviewBanner() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Publica su alto en --preview-h para que las capas a pantalla completa (el regalo de
+  // cada día) empiecen debajo y no la tapen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty('--preview-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--preview-h');
+    };
+  }, []);
+
   return (
-    <div className="preview-banner" role="status">
+    <div ref={ref} className="preview-banner" role="status">
       <span>
         Revisión · {describe()}
         {pendingCount > 0 && ` · ${pendingCount} pendientes`}

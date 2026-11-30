@@ -11,13 +11,19 @@ import type { Door } from './content/types';
 import { burst, grandFinale, originOf } from './lib/celebrate';
 import { formatDecember, isOverview, isPreview } from './lib/clock';
 import { Overview } from './components/Overview';
-import { useStoredSet } from './lib/storage';
+import { useStored, useStoredSet } from './lib/storage';
 import { useNow } from './lib/useNow';
 
 export default function App() {
   const now = useNow();
-  // El regalo de bienvenida se ve cada vez que se entra a la web, no solo la primera vez.
-  const [introSeen, setIntroSeen] = useState(false);
+  // El regalo de bienvenida se ve la primera vez; después se entra directo al calendario.
+  // Desde el calendario, "Cerrar" vuelve a él con la animación al revés.
+  const [introSeen, setIntroSeen] = useStored<boolean>('intro-visto', false);
+  const [returning, setReturning] = useState(false);
+  const backToGift = useCallback(() => {
+    setReturning(true);
+    setIntroSeen(false);
+  }, [setIntroSeen]);
   const opened = useStoredSet<number>('abiertas');
   const [current, setCurrent] = useState<Door | null>(null);
   const [toast, setToast] = useState<ToastMsg | null>(null);
@@ -74,9 +80,9 @@ export default function App() {
         {isOverview ? (
           <Overview key="overview" onOpen={openDoor} />
         ) : introSeen ? (
-          <Calendar key="calendar" now={now} opened={opened.list} onOpen={openDoor} onLocked={lockedDoor} />
+          <Calendar key="calendar" now={now} opened={opened.list} onOpen={openDoor} onLocked={lockedDoor} onClose={backToGift} />
         ) : (
-          <GiftBox key="giftbox" onOpen={() => setIntroSeen(true)} />
+          <GiftBox key="giftbox" returning={returning} onOpen={() => setIntroSeen(true)} />
         )}
       </AnimatePresence>
       <AnimatePresence>
