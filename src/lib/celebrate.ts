@@ -12,6 +12,10 @@ const heart = confetti.shapeFromPath({
   path: 'M12 21s-7.5-4.6-9.6-9.2C.8 8.3 2.9 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.7 0 5.8 3.8 4.2 7.3C19.5 16.4 12 21 12 21z',
 });
 
+const petal = confetti.shapeFromPath({
+  path: 'M12 2C6 6 4 13 12 22C20 13 18 6 12 2Z',
+});
+
 type Origin = { x: number; y: number };
 
 /** Centro de un elemento en coordenadas normalizadas (0–1) de la pantalla. */
@@ -43,6 +47,12 @@ export function hearts(origin: Origin) {
     shapes: [heart],
     colors: heartColors,
   });
+}
+
+/** Lluvia de pétalos: cuando el sobre se abre del todo. */
+export function bloom(origin: Origin) {
+  confetti({ ...base, origin, particleCount: 46, spread: 130, startVelocity: 30, gravity: 0.5, scalar: 1.3, ticks: 280, shapes: [petal], colors: palette });
+  confetti({ ...base, origin, particleCount: 16, spread: 100, startVelocity: 22, gravity: 0.45, scalar: 1.7, ticks: 300, shapes: [heart], colors: heartColors });
 }
 
 /** Gran final del día 24: unos segundos de confeti y corazones desde los dos lados. */

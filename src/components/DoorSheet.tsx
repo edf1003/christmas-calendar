@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { config } from '../content/config';
 import type { Door } from '../content/types';
 import { formatDecember, visibleContent, type MadridNow } from '../lib/clock';
@@ -17,8 +17,6 @@ export function DoorSheet({ door, now, onClose }: Props) {
 function Sheet({ door, now, onClose }: { door: Door; now: MadridNow; onClose: () => void }) {
   const drag = useDragControls();
   const closeBtn = useRef<HTMLButtonElement>(null);
-  const { blocks, nextPhaseAt } = visibleContent(door, now);
-  const weekday = weekdays[new Date(Date.UTC(config.year, 11, door.day)).getUTCDay()];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -60,31 +58,57 @@ function Sheet({ door, now, onClose }: { door: Door; now: MadridNow; onClose: ()
         dragElastic={{ top: 0, bottom: 0.7 }}
         onDragEnd={onDragEnd}
       >
-        <header className="sheet-header" onPointerDown={(e) => drag.start(e)}>
-          <span className="sheet-handle" aria-hidden />
-          <div>
-            <p className="kicker">{weekday}</p>
-            <h2 id="sheet-title" className="sheet-title">
-              {formatDecember(door.day)}
-            </h2>
-          </div>
-          <button ref={closeBtn} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </header>
-
-        {(door.day === 20 || door.day === 24) && <FloatingHearts count={door.day === 24 ? 16 : 10} seed={door.day} />}
-        <div className="sheet-body">
-          {blocks.length ? (
-            blocks.map((b, i) => <BlockRenderer key={i} block={b} day={door.day} />)
-          ) : (
-            <p className="sheet-empty">Esta sorpresa todavía se está preparando.</p>
-          )}
-          {nextPhaseAt && <p className="sheet-next">A las {nextPhaseAt} esta puerta trae algo más.</p>}
-        </div>
+        <DoorContent
+          door={door}
+          now={now}
+          onClose={onClose}
+          closeRef={closeBtn}
+          onHeaderPointerDown={(e) => drag.start(e)}
+        />
       </motion.section>
+    </>
+  );
+}
+
+type ContentProps = {
+  door: Door;
+  now: MadridNow;
+  onClose: () => void;
+  closeRef?: RefObject<HTMLButtonElement>;
+  /** Solo en la hoja: arrastrar la cabecera hacia abajo la cierra. */
+  onHeaderPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void;
+};
+
+/** Cabecera (día y fecha + cerrar) y bloques del día. Lo usan la hoja y el interior del regalo 3D. */
+export function DoorContent({ door, now, onClose, closeRef, onHeaderPointerDown }: ContentProps) {
+  const { blocks, nextPhaseAt } = visibleContent(door, now);
+  const weekday = weekdays[new Date(Date.UTC(config.year, 11, door.day)).getUTCDay()];
+  return (
+    <>
+      <header className="sheet-header" onPointerDown={onHeaderPointerDown} data-draggable={onHeaderPointerDown ? true : undefined}>
+        {onHeaderPointerDown && <span className="sheet-handle" aria-hidden />}
+        <div>
+          <p className="kicker">{weekday}</p>
+          <h2 id="sheet-title" className="sheet-title">
+            {formatDecember(door.day)}
+          </h2>
+        </div>
+        <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+
+      {(door.day === 20 || door.day === 24) && <FloatingHearts count={door.day === 24 ? 16 : 10} seed={door.day} />}
+      <div className="sheet-body">
+        {blocks.length ? (
+          blocks.map((b, i) => <BlockRenderer key={i} block={b} day={door.day} />)
+        ) : (
+          <p className="sheet-empty">Esta sorpresa todavía se está preparando.</p>
+        )}
+        {nextPhaseAt && <p className="sheet-next">A las {nextPhaseAt} esta puerta trae algo más.</p>}
+      </div>
     </>
   );
 }

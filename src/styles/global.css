@@ -93,126 +93,130 @@ button {
   font-style: normal;
 }
 
-/* ───────── Sobre ───────── */
+/* ───────── Caja de regalo ───────── */
 
-.envelope-screen {
+.gift-screen {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: calc(var(--safe-top) + 40px) var(--gutter) calc(var(--safe-bottom) + 40px);
   text-align: center;
 }
 
-.envelope-title {
-  margin: 0 0 56px;
+/* Lienzo 3D a pantalla completa: la animación usa todo el ancho y alto, sin márgenes. */
+.gift-screen > .gift-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+  outline: none;
+}
+
+.gift-screen[data-phase='closed'] > .gift-stage {
+  cursor: grab;
+}
+
+.gift-screen[data-phase='closed'] > .gift-stage:active {
+  cursor: grabbing;
+}
+
+.gift-stage canvas {
+  display: block;
+}
+
+.gift-screen > .gift-heading,
+.gift-screen > .gift-hint,
+.gift-screen > .gift-next {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 0 var(--gutter);
+}
+
+.gift-screen {
+  /* alto del "encuadre" de la caja cerrada (mismo cálculo que frameZoom en GiftBoxScene) */
+  --gift-card-h: min(min(92vw, 420px) * 1.2, 60dvh);
+}
+
+@media (min-width: 900px) {
+  .gift-screen {
+    --gift-card-h: min(min(92vw, 460px) * 1.2, 60dvh);
+  }
+}
+
+/* Título justo encima del lazo y pista justo debajo de la caja, pegados al regalo. */
+.gift-heading {
+  bottom: calc(50% + var(--gift-card-h) * 0.32 + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.gift-title {
+  margin: 0;
   font-family: var(--serif);
   font-weight: 400;
   font-size: clamp(32px, 9vw, 44px);
   line-height: 1.1;
 }
 
-.envelope {
-  position: relative;
-  width: min(84vw, 340px);
-  aspect-ratio: 1.45;
-  perspective: 900px;
-}
-
-.envelope-back,
-.envelope-pocket,
-.envelope-flap {
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-}
-
-.envelope-back {
-  z-index: 1;
-  background: linear-gradient(180deg, #e9d9bd, #d8c3a0);
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
-}
-
-.envelope-letter {
-  position: absolute;
-  z-index: 2;
-  left: 8%;
-  right: 8%;
-  top: 8%;
-  bottom: 10%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  border-radius: 6px;
-  background: #fbf5ea;
-  color: #3a1f33;
-}
-
-.envelope-letter span {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold-deep);
-}
-
-.envelope-letter strong {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 26px;
-}
-
-.envelope-pocket {
-  z-index: 3;
-  background: linear-gradient(160deg, #e2cfae, #cdb48b);
-  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
-}
-
-.envelope-flap {
-  z-index: 4;
-  background: linear-gradient(180deg, #d9c39d, #c9ad82);
-  clip-path: polygon(0 0, 100% 0, 50% 58%);
-  transform-origin: top center;
-  transition: z-index 0s 0.55s;
-}
-
-.envelope[data-opening] .envelope-flap {
-  z-index: 0;
-}
-
-.seal {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 58%;
-  width: 72px;
-  height: 72px;
-  margin: -36px 0 0 -36px;
-  border: 0;
-  border-radius: 50%;
-  padding: 14px;
-  cursor: pointer;
-  background: radial-gradient(circle at 35% 30%, #c94a5c, var(--wax) 55%, #6e1b29);
-  box-shadow:
-    inset 0 -4px 8px rgba(0, 0, 0, 0.35),
-    inset 0 3px 6px rgba(255, 255, 255, 0.18),
-    0 6px 14px rgba(0, 0, 0, 0.45);
-}
-
-.seal svg {
-  width: 100%;
-  height: 100%;
-  fill: rgba(255, 220, 200, 0.55);
-}
-
-.envelope-hint {
-  margin: 48px 0 0;
+.gift-hint {
+  top: calc(50% + var(--gift-card-h) * 0.36 + 18px);
+  margin: 0;
   color: var(--muted);
   font-size: 15px;
+  pointer-events: none;
 }
+
+.gift-next {
+  bottom: calc(var(--safe-bottom) + clamp(18px, 3.5dvh, 36px));
+  display: flex;
+  justify-content: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────── Nevada a pantalla completa (al agitar del todo) ───────── */
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.snowfall-flake {
+  position: absolute;
+  top: -6%;
+  border-radius: 50%;
+  background: #fff;
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes snow-fall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(var(--sdrift), 112vh); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+
 
 /* ───────── Calendario ───────── */
 
@@ -281,11 +285,12 @@ button {
 .tile-l { grid-column: span 1; grid-row: span 2; }
 .tile-xl { grid-column: span 2; grid-row: span 2; }
 
-.tone-0 { background: var(--tone-0); }
-.tone-1 { background: var(--tone-1); }
-.tone-2 { background: var(--tone-2); }
-.tone-3 { background: var(--tone-3); }
-.tone-4 { background: var(--tone-4); }
+.tone-0 { --tile-tone: var(--tone-0); }
+.tone-1 { --tile-tone: var(--tone-1); }
+.tone-2 { --tile-tone: var(--tone-2); }
+.tone-3 { --tile-tone: var(--tone-3); }
+.tone-4 { --tile-tone: var(--tone-4); }
+.tile[class*='tone-'] { background: var(--tile-tone); }
 
 .tile-day {
   position: relative;
@@ -329,19 +334,36 @@ button {
 }
 
 .tile[data-state='today'] {
-  border-color: rgba(231, 196, 119, 0.55);
-  animation: pulse 2.6s ease-in-out infinite;
+  position: relative;
+  z-index: 2;
+  border-color: rgba(231, 196, 119, 0.85);
+  background: linear-gradient(160deg, rgba(231, 196, 119, 0.16), transparent 60%), var(--tile-tone);
+  animation: pulse-today 2.2s ease-in-out infinite;
 }
 
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(231, 196, 119, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
-  50% { box-shadow: 0 0 0 6px rgba(231, 196, 119, 0), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.tile[data-state='today'] .tile-day {
+  color: var(--gold);
+}
+
+@keyframes pulse-today {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(231, 196, 119, 0.5), 0 0 16px 1px rgba(231, 196, 119, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(231, 196, 119, 0), 0 0 26px 6px rgba(231, 196, 119, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: scale(1.02);
+  }
 }
 
 .tile-today {
   position: absolute;
-  left: 11px;
-  bottom: 10px;
+  left: 9px;
+  bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(231, 196, 119, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(231, 196, 119, 0.55);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -349,22 +371,62 @@ button {
   color: var(--gold);
 }
 
-.tile-flower {
+@media (prefers-reduced-motion: reduce) {
+  .tile[data-state='today'] {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(231, 196, 119, 0.5);
+  }
+}
+
+/*
+ * Cada casilla es un regalo (docs/regalos-3d.md):
+ * sin abrir = envuelto con cinta y lazo; abierta = caja abierta vista desde arriba.
+ */
+.tile:not([data-opened]):not([data-final])::before,
+.tile:not([data-opened]):not([data-final])::after {
+  content: '';
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  display: grid;
-  place-items: center;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold), var(--gold-deep));
+  opacity: 0.5;
+  pointer-events: none;
 }
 
-.tile-s .tile-flower {
-  right: 4px;
-  bottom: 4px;
+.tile:not([data-opened]):not([data-final])::before {
+  left: 62%;
+  top: 0;
+  bottom: 0;
+  width: 7px;
 }
 
-.tile-xl .tile-flower {
-  right: 14px;
-  bottom: 14px;
+.tile:not([data-opened]):not([data-final])::after {
+  top: 40%;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: linear-gradient(180deg, var(--gold-deep), var(--gold), var(--gold-deep));
+}
+
+.tile[data-state='locked']:not([data-opened]):not([data-final])::before,
+.tile[data-state='locked']:not([data-opened]):not([data-final])::after {
+  opacity: 0.22;
+}
+
+.tile-bow.is-small {
+  left: calc(62% + 3.5px);
+  top: calc(40% + 3.5px);
+  width: 30px;
+  height: 19px;
+  opacity: 0.75;
+}
+
+.tile-m .tile-bow.is-small,
+.tile-l .tile-bow.is-small {
+  width: 40px;
+  height: 25px;
+}
+
+.tile[data-state='locked'] .tile-bow.is-small {
+  opacity: 0.35;
 }
 
 /* La 24: dorada y con lazo */
@@ -415,6 +477,35 @@ button {
 
 .tile[data-final][data-state='locked'] .tile-day {
   opacity: 0.7;
+}
+
+/* Abierta: borde de papel, interior de terciopelo con luz cálida en el fondo */
+.tile[data-opened],
+.tile[data-final][data-opened],
+.tile[data-state='today'][data-opened] {
+  background:
+    radial-gradient(110% 95% at 50% 40%, color-mix(in srgb, var(--tile-tone) 82%, #ffcf8a), color-mix(in srgb, var(--tile-tone) 55%, #040106) 78%);
+  border-color: rgba(231, 196, 119, 0.28);
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--tile-tone) 78%, #ffffff),
+    inset 0 0 0 6px rgba(231, 196, 119, 0.4),
+    inset 0 14px 22px rgba(0, 0, 0, 0.55),
+    inset 0 -6px 14px rgba(255, 214, 150, 0.08);
+  animation: none;
+}
+
+.tile[data-final] {
+  --tile-tone: #5a2a3a;
+}
+
+.tile[data-final][data-opened]::before,
+.tile[data-final][data-opened]::after {
+  display: none;
+}
+
+.tile[data-opened] .tile-day {
+  color: var(--gold);
+  padding: 3px 0 0 3px;
 }
 
 /* ───────── Hoja de puerta ───────── */
@@ -781,16 +872,109 @@ button {
 
 /* ───────── Corazones flotantes ───────── */
 
-.envelope-screen {
+.gift-screen {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
-.envelope-screen > :not(.floating-hearts),
+.gift-screen::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  background: radial-gradient(55% 45% at 50% 40%, rgba(231, 196, 119, 0.22), transparent 70%);
+  opacity: 0.5;
+  transition: opacity 1.3s ease, transform 1.6s ease;
+  pointer-events: none;
+}
+
+.gift-screen[data-phase='opening']::before,
+.gift-screen[data-phase='note']::before {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.gift-screen > :not(.floating-hearts):not(.greenhouse-atmo):not(.gift-stage):not(.gift-heading):not(.gift-hint):not(.gift-next):not(.sr-only),
 .sheet-header,
 .sheet-body {
   position: relative;
   z-index: 1;
+}
+
+/* ───────── Invernadero de noche: cristalera, farolillos y estrellas ───────── */
+
+.greenhouse-atmo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.greenhouse-atmo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(12deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 88px);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 72%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 72%);
+}
+
+.greenhouse-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.greenhouse-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #f5ead8;
+  opacity: 0.15;
+  animation-name: star-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+
+.greenhouse-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--safe-top);
+  width: 100%;
+}
+
+.greenhouse-garland svg {
+  display: block;
+  overflow: visible;
+}
+
+.greenhouse-bulb {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation-name: bulb-flicker;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bulb-flicker {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greenhouse-star,
+  .greenhouse-bulb {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 .floating-hearts {
@@ -987,16 +1171,24 @@ button {
   color: var(--sage);
 }
 
-/* Flores de las casillas abiertas: giro lento y continuo */
+/* Flores de las casillas abiertas: se mecen como al aire, no giran como un molinillo */
 .tile-flower {
-  animation-name: flower-spin;
-  animation-timing-function: linear;
+  animation-name: flower-sway;
+  animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+  transform-origin: 50% 82%;
   will-change: transform;
 }
 
-@keyframes flower-spin {
-  to { transform: rotate(360deg); }
+@keyframes flower-sway {
+  0%, 100% { transform: rotate(-7deg) translateY(0); }
+  50% { transform: rotate(7deg) translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-flower {
+    animation: none;
+  }
 }
 
 /* ───────── Experiencia: ramo de lirios ───────── */
@@ -1147,12 +1339,6 @@ button {
   }
 }
 
-/* Sobre un poco mayor en pantallas grandes */
-@media (min-width: 900px) {
-  .envelope {
-    width: 420px;
-  }
-}
 
 /* ───────── Carrusel de fotos ───────── */
 
@@ -1847,15 +2033,6 @@ mark.hl {
   overflow: visible;
 }
 
-/* El centro de la flor es el origen (0, 0) del SVG, así que giran y respiran sobre sí mismas */
-.flor-abre .flor-giro-lento {
-  animation: flower-spin 70s linear infinite;
-}
-
-.flor-abre .flor-giro-inverso {
-  animation: flower-spin 50s linear infinite reverse;
-}
-
 .flor-abre .flor-respira {
   animation: flor-respira 4.5s ease-in-out infinite;
 }
@@ -1863,6 +2040,24 @@ mark.hl {
 @keyframes flor-respira {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
+}
+
+/* Se mece como al viento desde la base del tallo, no gira como un molinillo */
+.flor-abre .flor-mece {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+  animation: flor-mece 6s ease-in-out infinite;
+}
+
+@keyframes flor-mece {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flor-abre .flor-mece {
+    animation: none;
+  }
 }
 
 .flor-abre .flor-halo {
@@ -2182,3 +2377,102 @@ mark.hl {
   -webkit-touch-callout: none;
 }
 .sobres-grid { padding-top: 40px; row-gap: 44px; }
+
+/* ───────── Regalo 3D de cada día (docs/regalos-3d.md) ───────── */
+
+.daygift {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+}
+
+.daygift[data-phase='opening'] .daygift-stage {
+  cursor: pointer;
+}
+
+.daygift-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 55% at 50% 48%, rgba(80, 36, 62, 0.72), rgba(14, 6, 16, 0.9));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.daygift-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.daygift-stage:focus {
+  outline: none;
+}
+
+.daygift-stage canvas {
+  display: block;
+}
+
+.daygift-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 28px);
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* El fondo de terciopelo de la caja, a pantalla completa, con el contenido dentro. */
+.giftinside-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.giftinside-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 40% at 50% 30%, rgba(255, 214, 150, 0.12), transparent 70%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px);
+  mix-blend-mode: screen;
+}
+
+.giftinside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 18px) var(--gutter) calc(var(--safe-bottom) + 18px);
+}
+
+.giftinside-card {
+  position: relative;
+  width: min(100%, var(--maxw));
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 40%), rgba(20, 9, 22, 0.55);
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(231, 196, 119, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.giftinside-card .sheet-header {
+  cursor: auto;
+  touch-action: auto;
+  padding-top: 20px;
+}
+
+.giftinside-card .sheet-body {
+  padding-bottom: 26px;
+}

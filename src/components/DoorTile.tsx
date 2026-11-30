@@ -1,7 +1,6 @@
 import { motion, useAnimate } from 'framer-motion';
 import type { Door } from '../content/types';
 import type { DoorState } from '../lib/clock';
-import { MiniFlower } from './MiniFlower';
 
 type Props = {
   door: Door;
@@ -39,25 +38,12 @@ export function DoorTile({ door, state, opened, index, onOpen, onLocked }: Props
       data-final={door.day === 24 || undefined}
       onClick={tap}
       aria-label={label}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.03 * index, duration: 0.4, ease: 'easeOut' }}
+      initial={{ opacity: 0, y: 16, scale: 0.92 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ delay: 0.2 + 0.035 * index, duration: 0.45, ease: [0.16, 0.9, 0.3, 1] }}
       whileTap={locked ? undefined : { scale: 0.96 }}
     >
       <span className="tile-day">{door.day}</span>
-
-      {opened && !locked && (
-        <span
-          className="tile-flower"
-          style={{
-            // Cada flor gira a su ritmo: entre 14 y 30 s por vuelta, alternando el sentido.
-            animationDuration: `${14 + ((door.day * 7) % 17)}s`,
-            animationDirection: door.day % 2 ? 'normal' : 'reverse',
-          }}
-        >
-          <MiniFlower day={door.day} size={door.size === 'xl' ? 88 : door.size === 's' ? 36 : 52} />
-        </span>
-      )}
 
       {locked && (
         <svg className="tile-lock" viewBox="0 0 24 24" aria-hidden>
@@ -68,8 +54,8 @@ export function DoorTile({ door, state, opened, index, onOpen, onLocked }: Props
 
       {state === 'today' && !opened && <span className="tile-today">Hoy</span>}
 
-      {door.day === 24 && (
-        <svg className="tile-bow" viewBox="0 0 64 40" aria-hidden>
+      {!opened && (
+        <svg className={`tile-bow${door.day === 24 ? '' : ' is-small'}`} viewBox="0 0 64 40" aria-hidden>
           <path d="M32 20C22 4 6 6 8 18s18 8 24 2z" />
           <path d="M32 20C42 4 58 6 56 18s-18 8-24 2z" />
           <path d="M30 22l-8 16 6-2 4 4 2-16zM34 22l8 16-6-2-4 4-2-16z" />
