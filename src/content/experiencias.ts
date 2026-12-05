@@ -38,27 +38,21 @@ export const postal = {
   playlist: 'playlist/2fQYZ7OsTcJgYKReEXDfy6',
 };
 
-// ─── Día 6 · Cartas para el viaje ───
+// ─── Día 7 · Las preguntitas de la noche ───
 // Se barajan cada vez. Una carta, contestáis los dos.
 export const cartasViaje = [
-  { tipo: '¿Qué prefieres?', texto: '¿Viaje a la playa o a la montaña?' },
-  { tipo: '¿Qué prefieres?', texto: '¿Desayuno largo o cena larga?' },
-  { tipo: '¿Qué prefieres?', texto: '¿Un año viviendo en Londres o un verano recorriendo España en furgoneta?' },
-  { tipo: '¿Qué prefieres?', texto: '¿No volver a ver una peli nueva o no volver a escuchar una canción nueva?' },
-  { tipo: '¿Qué prefieres?', texto: '¿Saber siempre la hora exacta sin mirar o no perderte nunca?' },
-  { tipo: '¿Qué prefieres?', texto: '¿Navidad con nieve o Navidad en la playa?' },
-  { tipo: 'Para contarnos', texto: '¿Qué querías ser de pequeña? ¿Y yo, qué crees que quería ser?' },
-  { tipo: 'Para contarnos', texto: 'El mejor viaje que has hecho y por qué.' },
-  { tipo: 'Para contarnos', texto: '¿Qué canción pondrías ahora mismo en este viaje?' },
-  { tipo: 'Para contarnos', texto: 'Un plato que te comerías todos los días de tu vida.' },
-  { tipo: 'Para contarnos', texto: '¿Qué es lo primero que pensaste de mí? Sin filtro.' },
-  { tipo: 'Para contarnos', texto: 'Algo que se te da bien y que casi nadie sabe.' },
-  { tipo: 'Para contarnos', texto: 'Tu momento favorito de este último mes.' },
-  { tipo: 'Planes', texto: 'Tres cosas que tenemos que hacer sí o sí en Andorra.' },
-  { tipo: 'Planes', texto: 'Un plan para la última noche del año.' },
-  { tipo: 'Planes', texto: 'Una peli para ver juntos cuando acaben tus exámenes.' },
-  { tipo: 'Planes', texto: '¿Qué haríamos con un día entero sin móviles?' },
-  { tipo: 'Planes', texto: 'Si mañana nos tocara un viaje a cualquier sitio, ¿dónde iríamos?' },
+  { tipo: 'De ti', texto: '¿Qué recuerdo de cuando eras pequeña te sigue sacando una sonrisa?' },
+  { tipo: 'De ti', texto: '¿Qué es algo de ti que casi nadie entiende?' },
+  { tipo: 'De ti', texto: '¿Cuándo fue la última vez que lloraste de alegría?' },
+  { tipo: 'De ti', texto: '¿Qué necesitas cuando tienes un mal día y no sabes pedirlo?' },
+  { tipo: 'De ti', texto: '¿De qué estás más orgullosa, aunque no lo digas?' },
+  { tipo: 'De ti', texto: '¿Qué sueño te da vergüenza decir en voz alta?' },
+  { tipo: 'De nosotros', texto: 'Tu momento favorito de este último mes.' },
+  { tipo: 'De nosotros', texto: '¿Cuándo te has sentido más cuidada conmigo?' },
+  { tipo: 'De nosotros', texto: '¿Qué quieres que no cambie nunca entre nosotros?' },
+  { tipo: 'De nosotros', texto: '¿Cómo nos imaginas dentro de un año?' },
+  { tipo: 'De nosotros', texto: 'Pregúntame lo que quieras. Hoy contesto a todo.' },
+  { tipo: 'De nosotros', texto: 'Dime algo que todavía no te hayas atrevido a decirme.' },
 ];
 
 // ─── Día 9 · Modo estudio ───

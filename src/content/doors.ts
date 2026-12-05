@@ -151,7 +151,7 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Lunes 7 · en Burgos · Cartas para el viaje ───
+  // ─── Lunes 7 · en Burgos · Las preguntitas de la noche ───
   {
     day: 7,
     size: 's',
@@ -159,11 +159,15 @@ export const doors: Door[] = [
       {
         type: 'text',
         md: md(`
-          Este finde toca viaje a casa.
+          Esta puerta se abre mejor de noche.
 
-          Para el camino, o para la sobremesa si ya estamos allí: una baraja de preguntas. Saca una carta, contestamos los dos, y si una no te gusta, pasas a la siguiente.
+          Ya has conocido a mis padres. ==Y yo quiero seguir conociéndote a ti.==
 
-          Sin trampas: hay que contestar de verdad.
+          Así que, cuando todo esté en calma, vamos a jugar a las preguntitas. Saca una carta y contestamos los dos.
+
+          Una sola regla: lo que se cuente esta noche, con la verdad por delante.
+
+          *¿Te atreves?*
         `),
       },
       { type: 'experience', name: 'cartas-viaje' },
