@@ -136,10 +136,25 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Domingo 6 · finde de viaje a casa · Cartas para el viaje ───
+  // ─── Domingo 6 · finde de viaje a casa · Fotos de Londres y el próximo viaje ───
   {
     day: 6,
     size: 'l',
+    blocks: [
+      { type: 'text', md: 'Qué ganas de organizar nuestro próximo viaje.' },
+      {
+        type: 'gallery',
+        // Para añadir más fotos al carrusel: súbelas a public/media y añade una línea por foto
+        photos: [{ src: '/media/londres-1.jpg' }],
+      },
+      { type: 'text', md: '*Andorra, eres la siguiente.*' },
+    ],
+  },
+
+  // ─── Lunes 7 · en Burgos · Cartas para el viaje ───
+  {
+    day: 7,
+    size: 's',
     blocks: [
       {
         type: 'text',
@@ -152,21 +167,6 @@ export const doors: Door[] = [
         `),
       },
       { type: 'experience', name: 'cartas-viaje' },
-    ],
-  },
-
-  // ─── Lunes 7 · en Burgos · Fotos de Londres y el próximo viaje ───
-  {
-    day: 7,
-    size: 's',
-    blocks: [
-      { type: 'text', md: 'Qué ganas de organizar nuestro próximo viaje.' },
-      {
-        type: 'gallery',
-        // Para añadir más fotos al carrusel: súbelas a public/media y añade una línea por foto
-        photos: [{ src: '/media/londres-1.jpg' }],
-      },
-      { type: 'text', md: '*Andorra, eres la siguiente.*' },
     ],
   },
 
