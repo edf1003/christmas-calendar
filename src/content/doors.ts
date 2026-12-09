@@ -223,7 +223,7 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Jueves 10 · víspera del primer examen ───
+  // ─── Jueves 10 · víspera del primer examen · ánimo para estudiar + vale de descanso ───
   {
     day: 10,
     size: 'm',
@@ -231,23 +231,30 @@ export const doors: Door[] = [
       {
         type: 'text',
         md: md(`
-          Mañana a las 10:00, Investigación Comercial.
-          Hoy no hace falta que lo sepas todo.
-          Hace falta que repases lo importante y que duermas.
-          Lo que no entre esta noche no va a entrar a las tres de la mañana.
-          Cena algo de verdad, no solo café.
-          Deja el móvil lejos cuando apagues la luz.
-          Mañana desayuna aunque tengas el estómago cerrado.
-          Lee el examen entero antes de empezar.
-          Y si te quedas en blanco, respira y vuelve.
+          Hoy toca estudiar, y lo vas a hacer **a tu ritmo.**
+
+          No hace falta que lo sepas todo. Hace falta que repases lo importante, que vayas paso a paso y que no te exijas de más.
+
+          Cada hora que pasas con los apuntes es una hora que mañana vas a agradecer. ==Y lo estás haciendo mucho mejor de lo que crees.==
+
+          Cuando se te junte todo, para un rato. Y para que pararte te apetezca de verdad, hoy te invito yo.
+
           Te espero al otro lado. *Kike*
         `),
       },
       {
         type: 'voucher',
-        id: 'pausa-10',
-        label: 'Vale por una pausa de diez minutos (llamada incluida)',
-        whatsappText: 'Canjeo el vale: pausa de diez minutos. ¿Me llamas?',
+        id: 'descanso-merienda-10',
+        group: 'descanso-10',
+        label: 'Vale por un descanso con merienda, a la hora que tú elijas',
+        whatsappText: 'Canjeo el vale: descanso con merienda. ¿Cuándo me recoges?',
+      },
+      {
+        type: 'voucher',
+        id: 'descanso-cena-10',
+        group: 'descanso-10',
+        label: 'Vale por un descanso con cena, a la hora que tú elijas',
+        whatsappText: 'Canjeo el vale: descanso con cena. ¿Cuándo me recoges?',
       },
     ],
   },
