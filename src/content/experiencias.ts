@@ -208,6 +208,42 @@ export const balance = {
   },
 };
 
+// ─── Día 21 · Jefe final (Contabilidad), combate por turnos en pixel art ───
+export const jefeFinal = {
+  jefe: 'CONTABILIDAD',
+  nivelJefe: 99,
+  jugadora: 'EMMA',
+  nivel: 8,
+  psJefe: 120,
+  psJugadora: 100,
+  intro: ['¡Un CONTABILIDAD salvaje apareció!', 'Es el jefe final. Los otros siete ya cayeron.', '¿Qué hará EMMA?'],
+  movimientos: [
+    { id: 'asiento', nombre: 'Asiento doble', dano: 22, texto: '¡El Debe y el Haber cuadran! Es muy eficaz.' },
+    { id: 'amortizar', nombre: 'Amortizar', dano: 26, texto: '¡CONTABILIDAD pierde valor a ojos vista!' },
+    { id: 'formula', nombre: 'Fórmula', dano: 18, critico: 0.5, texto: 'Patrimonio neto = Activo − Pasivo.', textoCritico: '¡Golpe crítico!' },
+    { id: 'cafe', nombre: 'Café doble', cura: 35, texto: 'EMMA recupera fuerzas. ¡Su concentración sube mucho!' },
+  ],
+  ataquesJefe: [
+    { nombre: 'Pregunta trampa', dano: 10, texto: '¡Pero EMMA ya la había visto en clase!' },
+    { nombre: 'Nervios', dano: 0, texto: 'EMMA respira: cuatro, cuatro, cuatro. No le afecta.' },
+    { nombre: 'Ejercicio de tres páginas', dano: 18, texto: 'Es largo… pero EMMA sigue en pie.' },
+    { nombre: 'Mirada del profesor', dano: 8, texto: 'EMMA ni se inmuta.' },
+  ],
+  aguanta: '¡CONTABILIDAD aguanta con 1 PS! Necesita algo más…',
+  especial: {
+    nombre: '★ Ánimo de Kike',
+    aviso: 'Algo brilla en el menú…',
+    texto: ['KIKE te manda fuerza desde el trabajo.', '¡ATAQUE DEFINITIVO!'],
+  },
+  victoria: ['¡CONTABILIDAD se ha debilitado!', 'EMMA ha ganado 8.000 PX.', '¡EMMA ha subido a nivel VACACIONES!'],
+  final: {
+    titulo: 'NIVEL COMPLETADO',
+    subtitulo: 'Diciembre · 8 de 8 exámenes',
+    premios: ['Vacaciones (20 días)', 'Dormir sin alarma', 'Navidad en casa', 'Mañana eliges cómo lo celebramos'],
+    texto: 'Esto era el ensayo. A las 10:00 va el de verdad, y lo vas a ganar igual. Cuando salgas, se acabó.',
+  },
+};
+
 // ─── Día 12 · Rasca y gana ───
 export const rascaYGana = {
   rasca: 'Rasca aquí',

@@ -19,6 +19,7 @@ export type ExperienceName =
   | 'anuncio'
   | 'factura'
   | 'balance'
+  | 'jefe-final'
   | 'ramo'
   | 'postal'
   | 'vinilos'
