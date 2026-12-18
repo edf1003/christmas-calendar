@@ -486,3 +486,99 @@ export function loadPhoto(src: string) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** Cara de una torre de Tower Bridge: sillería clara, impostas, ventanas ojivales por pisos (algunas encendidas). */
+export function towerBridgeTexture() {
+  const R = rng(29);
+  const w = 512, h = 1536;
+  const [c, g] = canvas(w, h);
+  const [e, ge] = canvas(w, h);
+  g.fillStyle = '#cdb594';
+  g.fillRect(0, 0, w, h);
+  ge.fillStyle = '#000';
+  ge.fillRect(0, 0, w, h);
+  // sillería: hiladas con juntas y tono variable por piedra
+  for (let y = 0; y < h; y += 18) {
+    const off = (y / 18) % 2 ? 0 : 22;
+    for (let x = -off; x < w; x += 44) {
+      const l = 70 + R() * 14;
+      g.fillStyle = `hsl(36, ${22 + R() * 10}%, ${l}%)`;
+      g.fillRect(x + 1, y + 1, 42, 16);
+    }
+  }
+  // esquinas más oscuras (sombra de los torreones)
+  for (const [x0, dir] of [[0, 1], [w, -1]] as const) {
+    const gr = g.createLinearGradient(x0, 0, x0 + dir * 70, 0);
+    gr.addColorStop(0, 'rgba(60,40,20,.55)');
+    gr.addColorStop(1, 'rgba(60,40,20,0)');
+    g.fillStyle = gr;
+    g.fillRect(dir > 0 ? 0 : w - 70, 0, 70, h);
+  }
+  // pisos: imposta + pareja de ventanas ojivales con parteluz
+  const floors = 7;
+  for (let f = 0; f < floors; f++) {
+    const y0 = 110 + f * 195;
+    g.fillStyle = 'rgba(90,64,36,.85)';
+    g.fillRect(0, y0 - 16, w, 10);
+    g.fillStyle = 'rgba(255,240,210,.5)';
+    g.fillRect(0, y0 - 18, w, 3);
+    const big = f === 2 || f === 5;
+    const ww = big ? 66 : 46, wh = big ? 140 : 112;
+    for (const cx of [w * 0.33, w * 0.67]) {
+      const lit = R() < 0.55;
+      const draw = (ctx: CanvasRenderingContext2D, fill: string) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(cx - ww / 2, y0 + wh);
+        ctx.lineTo(cx - ww / 2, y0 + ww * 0.55);
+        ctx.quadraticCurveTo(cx - ww / 2, y0, cx, y0 - ww * 0.1);
+        ctx.quadraticCurveTo(cx + ww / 2, y0, cx + ww / 2, y0 + ww * 0.55);
+        ctx.lineTo(cx + ww / 2, y0 + wh);
+        ctx.closePath();
+        ctx.fill();
+      };
+      // derrame de piedra alrededor
+      g.save();
+      g.translate(0, 0);
+      draw(g, 'rgba(110,80,46,.9)');
+      g.restore();
+      g.save();
+      g.translate(cx, y0 + wh / 2);
+      g.scale(0.82, 0.9);
+      g.translate(-cx, -(y0 + wh / 2));
+      draw(g, lit ? '#ffcf86' : '#1d1a22');
+      if (lit) draw(ge, '#ffbf6a');
+      g.restore();
+      g.fillStyle = 'rgba(70,50,30,.9)';
+      g.fillRect(cx - 2, y0 + 8, 4, wh - 8);
+      g.fillRect(cx - ww / 2, y0 + wh * 0.55, ww, 3);
+    }
+  }
+  noise(g, w, h, 14, R);
+  const m = tex(c), em = tex(e);
+  return { map: m, emissiveMap: em };
+}
+
+/** Celosía de las pasarelas altas: azul con diagonales en X y remaches. */
+export function latticeTexture() {
+  const [c, g] = canvas(512, 64);
+  g.fillStyle = '#5f97b8';
+  g.fillRect(0, 0, 512, 64);
+  g.strokeStyle = '#2f5a74';
+  g.lineWidth = 5;
+  for (let x = 0; x < 512; x += 32) {
+    g.beginPath();
+    g.moveTo(x, 6);
+    g.lineTo(x + 32, 58);
+    g.moveTo(x + 32, 6);
+    g.lineTo(x, 58);
+    g.stroke();
+  }
+  g.fillStyle = '#3c6f8e';
+  g.fillRect(0, 0, 512, 7);
+  g.fillRect(0, 57, 512, 7);
+  for (let x = 0; x < 512; x += 32) g.fillRect(x - 2, 0, 4, 64);
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}

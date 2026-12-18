@@ -247,7 +247,7 @@ export const vinilos = {
 
 // ─── Día 20 · Paseo en 3D por Londres (src/experiences/londres/) ───
 // Los textos de cada parada se pueden cambiar aquí; si una parada no aparece, usa su texto por defecto.
-// Paradas: fortnum, burlington, oxford, regent, carnaby, piccadilly, trafalgar, bigben, stpauls, tower.
+// Paradas: fortnum, burlington, oxford, regent, piccadilly, trafalgar, bigben, stpauls, tower.
 export const paseoLondres = {
   titulo: 'Londres, otra vez',
   intro: 'Un mes después, volvemos a aquel paseo. Arrastra para girar a tu alrededor y usa los botones para ir de un sitio a otro.',

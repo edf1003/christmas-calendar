@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SCENE } from './config';
+import { LightPoints } from './kit';
 import { M } from './materials';
 import { rng } from './textures';
 
@@ -168,6 +169,93 @@ export function Wreath({ position, rotationY = 0 }: { position: [number, number,
       <mesh position={[0, -0.42, 0.1]} material={M.redPaint()}>
         <sphereGeometry args={[0.09, 12, 8]} />
       </mesh>
+    </group>
+  );
+}
+
+/* ─────────────── Bosque (árboles instanciados) ─────────────── */
+
+const crownGeo = (() => {
+  // copa irregular: icosaedro deformado con ruido para que no parezca una bola
+  const g = new THREE.IcosahedronGeometry(1, 4);
+  const p = g.getAttribute('position');
+  const R = rng(17);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = 1 + Math.sin(v.x * 3.1 + v.y * 1.7) * 0.12 + Math.sin(v.z * 4.3 - v.y * 2.2) * 0.1 + Math.sin(v.x * 9.7 + v.z * 8.3) * 0.04 + (R() - 0.5) * 0.03;
+    v.multiplyScalar(n);
+    p.setXYZ(i, v.x, v.y * 0.9, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1, 7).translate(0, 0.5, 0);
+const treeCrownMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }); // el tono va por instancia
+const trunkMat = new THREE.MeshStandardMaterial({ color: '#2a211a', roughness: 0.9 });
+
+type Rect = [number, number, number, number]; // xmin, xmax, zmin, zmax
+
+/** Bosque denso en unas zonas rectangulares; algunos árboles llevan guirnaldas de luz. */
+export function Forest({ areas, spacing = 4.2, seed = 1, lit = 0.12 }: { areas: Rect[]; spacing?: number; seed?: number; lit?: number }) {
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  const data = useMemo(() => {
+    const R = rng(seed);
+    const t: THREE.Matrix4[] = [], c: THREE.Matrix4[] = [], cc: THREE.Color[] = [];
+    const lights: number[] = [];
+    const o = new THREE.Object3D();
+    const tint = new THREE.Color();
+    for (const [x0, x1, z0, z1] of areas)
+      for (let x = x0; x < x1; x += spacing)
+        for (let z = z0; z < z1; z += spacing) {
+          const px = x + (R() - 0.5) * spacing * 0.9, pz = z + (R() - 0.5) * spacing * 0.9;
+          const h = 4 + R() * 3.5, s = 2.6 + R() * 1.8;
+          o.position.set(px, 0, pz);
+          o.rotation.set(0, R() * 6, 0);
+          o.scale.set(1, h, 1);
+          o.updateMatrix();
+          t.push(o.matrix.clone());
+          for (let k = 0; k < 3; k++) {
+            o.position.set(px + (R() - 0.5) * s * 0.7, h + s * 0.55 + (R() - 0.2) * s * 0.6, pz + (R() - 0.5) * s * 0.7);
+            o.rotation.set(R(), R() * 6, R());
+            const sc = s * (0.7 + R() * 0.45);
+            o.scale.set(sc, sc * (0.85 + R() * 0.3), sc);
+            o.updateMatrix();
+            c.push(o.matrix.clone());
+            cc.push(tint.setHSL(0.29 + (R() - 0.5) * 0.06, 0.32 + R() * 0.15, 0.16 + R() * 0.08).clone());
+          }
+          if (R() < lit) {
+            // guirnalda en espiral alrededor de la copa
+            const top = h + s * 1.4;
+            for (let a = 0; a < Math.PI * 14; a += 0.22) {
+              const y = h * 0.6 + (a / (Math.PI * 14)) * (top - h * 0.6);
+              const r = s * 0.95 * (1 - ((y - h * 0.6) / (top - h * 0.6)) * 0.5);
+              lights.push(px + Math.cos(a) * r, y, pz + Math.sin(a) * r);
+            }
+          }
+        }
+    return { t, c, cc, lights };
+  }, [areas, spacing, seed, lit]);
+  useLayoutEffect(() => {
+    const tm = trunks.current, cm = crowns.current;
+    if (!tm || !cm) return;
+    data.t.forEach((m, i) => tm.setMatrixAt(i, m));
+    data.c.forEach((m, i) => {
+      cm.setMatrixAt(i, m);
+      cm.setColorAt(i, data.cc[i]);
+    });
+    tm.instanceMatrix.needsUpdate = true;
+    cm.instanceMatrix.needsUpdate = true;
+    if (cm.instanceColor) cm.instanceColor.needsUpdate = true;
+    tm.computeBoundingSphere();
+    cm.computeBoundingSphere();
+  }, [data]);
+  return (
+    <group>
+      <instancedMesh ref={trunks} args={[trunkGeo, trunkMat, data.t.length]} castShadow receiveShadow />
+      <instancedMesh ref={crowns} args={[crownGeo, treeCrownMat, data.c.length]} castShadow receiveShadow />
+      {data.lights.length > 0 && <LightPoints points={data.lights} size={0.14} intensity={2.8} color="#ffe2a8" twinkle={0.6} />}
     </group>
   );
 }

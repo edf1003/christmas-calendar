@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Glow, LightPoints, catenary } from './kit';
 import { floodStone, M } from './materials';
-import { adventTexture, clockTexture, gothicTexture, ledTexture, rng } from './textures';
+import { adventTexture, clockTexture, gothicTexture, latticeTexture, rng, shopTexture, towerBridgeTexture } from './textures';
 
 const stoneLit = (c = '#d8c7a6') => floodStone(c);
 
@@ -124,14 +124,15 @@ export function ArcadeRoof({ half = 3.4, from = 2, to = -60, y = 6.4 }: { half?:
           </group>
         </group>
       ))}
-      <mesh position={[0, y + 0.8, (from + to) / 2]} rotation-z={Math.PI} material={glass}>
-        <cylinderGeometry args={[half, half, from - to, 24, 1, true, 0, Math.PI]} />
+      {/* bóveda de cristal tumbada a lo largo de la galería (antes quedaba de pie y tapaba media vista) */}
+      <mesh position={[0, y, (from + to) / 2]} rotation-x={Math.PI / 2} material={glass}>
+        <cylinderGeometry args={[half, half, from - to, 24, 1, true, Math.PI / 2, Math.PI]} />
       </mesh>
       <LightPoints points={lights} size={0.09} intensity={2.6} />
       {/* entrada luminosa al fondo */}
       <mesh position={[0, 3.3, to - 0.5]}>
         <planeGeometry args={[half * 2, 6.6]} />
-        <meshStandardMaterial color="#000" emissive="#ffd9a6" emissiveIntensity={2} toneMapped={false} />
+        <meshStandardMaterial color="#000" emissive="#ffcf96" emissiveIntensity={0.7} />
       </mesh>
     </group>
   );
@@ -206,55 +207,90 @@ export function LightCurtains({ half = 12, from = -6, to = -110, step = 11 }: { 
 
 /* ─────────────── Regent Street: los ángeles ─────────────── */
 
-function angelStrokes() {
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-  const out: [number, number][][] = [];
-  const sm = (pts: [number, number][], n = 24) => {
-    const r: [number, number][] = [];
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, k = u * (pts.length - 1), j = Math.min(pts.length - 2, k | 0), f = k - j;
-      r.push([lerp(pts[j][0], pts[j + 1][0], f), lerp(pts[j][1], pts[j + 1][1], f)]);
+/**
+ * Ángel de luz como el de la foto del día 20: alas abiertas hacia arriba en V con plumas doradas,
+ * cuerpo fino con túnica, y tres mantos de red de luz (blanco azulado) que cuelgan a los lados y debajo.
+ * Devuelve puntos y colores para LightPoints.
+ */
+export function angelLights(cx: number, cy: number, z: number, scale = 1.05) {
+  const pts: number[] = [];
+  const cols: number[] = [];
+  const R = rng(Math.round(z * 13 + 7));
+  const add = (x: number, y: number, dz: number, col: number) => {
+    pts.push(cx + x * scale, cy + y * scale, z + dz);
+    cols.push(col);
+  };
+  const GOLD = [0xffe2a0, 0xffd889, 0xfff0c8];
+  const COOL = [0xeef3ff, 0xd6e4ff, 0xffffff, 0xbfd6ff];
+  const pick = (a: number[]) => a[(R() * a.length) | 0];
+  const line = (x0: number, y0: number, x1: number, y1: number, step: number, pal: number[], dz = 0) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let i = 0; i <= n; i++) add(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, dz, pick(pal));
+  };
+  // alas: muchas plumas curvas que salen de los hombros, más largas por arriba
+  for (const s of [-1, 1]) {
+    const F = 18;
+    for (let k = 0; k < F; k++) {
+      const u = k / (F - 1);
+      const ang = ((8 + u * 62) * Math.PI) / 180; // de casi horizontal a muy alzada
+      const L = 3.6 + 3.4 * Math.sin(u * Math.PI * 0.85);
+      const n = Math.round(L / 0.11);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const bend = Math.sin(t * Math.PI) * 0.35 * (1 - u);
+        const x = s * (0.35 + Math.cos(ang) * L * t + Math.sin(ang) * bend);
+        const y = 2.5 + Math.sin(ang) * L * t - Math.cos(ang) * bend - (1 - t) * 0.1;
+        add(x, y, (R() - 0.5) * 0.25, pick(GOLD));
+      }
     }
-    return r;
+    // borde del ala, más denso
+    for (let k = 0; k <= 60; k++) {
+      const u = k / 60, ang = ((8 + u * 62) * Math.PI) / 180, L = 3.6 + 3.4 * Math.sin(u * Math.PI * 0.85);
+      add(s * (0.35 + Math.cos(ang) * L), 2.4 + Math.sin(ang) * L, 0, 0xfff4d6);
+    }
+  }
+  // cabeza y cuerpo con túnica larga que se abre hacia abajo
+  for (let a = 0; a < Math.PI * 2; a += 0.3) add(Math.cos(a) * 0.26, 3.25 + Math.sin(a) * 0.32, 0, 0xfff0c8);
+  for (let y = 2.85; y > -2.6; y -= 0.13) {
+    const w = y > 1.3 ? 0.22 : 0.22 + (1.3 - y) * 0.2;
+    for (let x = -w; x <= w + 0.001; x += 0.16) add(x, y, 0, pick(GOLD));
+  }
+  // mantos: red de luz entre dos curvas, colgando
+  const drape = (top: (t: number) => [number, number], bot: (t: number) => [number, number], rows: number, step: number) => {
+    for (let r = 0; r <= rows; r++) {
+      const f = r / rows;
+      const steps = 70;
+      let px = 0, py = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const [x0, y0] = top(t), [x1, y1] = bot(t);
+        const x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+        if (i === 0 || Math.hypot(x - px, y - py) >= step) {
+          add(x, y, (R() - 0.5) * 0.4, R() < 0.3 ? pick(GOLD) : pick(COOL));
+          px = x;
+          py = y;
+        }
+      }
+    }
   };
   for (const s of [-1, 1]) {
-    const tips: [number, number][] = [];
-    for (let k = 0; k < 8; k++) {
-      const ang = ((22 + k * 9.5) * Math.PI) / 180, L = 7.4 - Math.abs(k - 4.5) * 0.5, pts: [number, number][] = [];
-      for (let i = 0; i <= 16; i++) {
-        const u = i / 16, bend = Math.sin(u * Math.PI) * 0.45;
-        pts.push([s * (0.3 + Math.cos(ang) * L * u + Math.sin(ang) * bend), 2.3 + Math.sin(ang) * L * u - Math.cos(ang) * bend]);
-      }
-      out.push(pts);
-      tips.push(pts[pts.length - 1]);
-    }
-    out.push(tips);
+    // del costado del ángel hasta muy afuera, con comba
+    drape(
+      (t) => [s * (0.4 + 6.6 * t), 1.4 - 3.4 * t - Math.sin(t * Math.PI) * 0.6],
+      (t) => [s * (0.5 + 6.5 * t), -0.6 - 1.4 * t - Math.sin(t * Math.PI) * 1.9],
+      9,
+      0.2,
+    );
   }
-  out.push(sm([[-0.28, 2.6], [-0.5, 1.2], [-0.8, -1.5], [-1.4, -4.6], [-1.1, -6.2]]));
-  out.push(sm([[0.28, 2.6], [0.5, 1.2], [0.9, -1.2], [1.9, -4.2], [3.2, -5.6], [5.4, -6.1], [7.2, -5.6]]));
-  for (let f = 0; f < 4; f++) out.push(sm([[-0.1 + f * 0.15, 1], [-0.3 + f * 0.5, -2], [-0.2 + f * 0.9, -4.4], [f * 1.5, -5.9 + f * 0.1]], 16));
-  out.push(sm([[-1.1, -6.2], [0, -6.0], [1.6, -6.3], [3.4, -6.1], [5.4, -6.1]], 30));
-  const head: [number, number][] = [];
-  for (let a = 0; a <= 6.35; a += 0.35) head.push([Math.cos(a) * 0.3, 3.25 + Math.sin(a) * 0.36]);
-  out.push(head);
-  const halo: [number, number][] = [];
-  for (let a = 0; a <= 6.35; a += 0.25) halo.push([Math.cos(a) * 0.55, 3.95 + Math.sin(a) * 0.16]);
-  out.push(halo);
-  return out;
-}
-
-/** Ángel de luz que cruza la calle, en el plano z. */
-export function angelPoints(out: number[], cx: number, cy: number, z: number, rotY = 0, scale = 1.05, step = 0.12) {
-  const c = Math.cos(rotY), s = Math.sin(rotY);
-  for (const st of angelStrokes())
-    for (let i = 0; i < st.length - 1; i++) {
-      const [x0, y0] = st[i], [x1, y1] = st[i + 1];
-      const n = Math.max(1, Math.round((Math.hypot(x1 - x0, y1 - y0) * scale) / step));
-      for (let k = 0; k < n; k++) {
-        const t = k / n, lx = (x0 + (x1 - x0) * t) * scale, ly = (y0 + (y1 - y0) * t) * scale;
-        out.push(cx + lx * c, cy + ly, z - lx * s);
-      }
-    }
+  drape(
+    (t) => [-1.9 + 3.8 * t, -2.2 - Math.sin(t * Math.PI) * 0.4],
+    (t) => [-1.9 + 3.8 * t, -2.4 - Math.sin(t * Math.PI) * 2.0],
+    7,
+    0.2,
+  );
+  // cables de los que cuelga, a las fachadas
+  for (const s of [-1, 1]) line(s * 7, -2.0, s * 11.5, 1.0, 0.5, [0x6a5a40]);
+  return { pts, cols };
 }
 
 /* ─────────────── Liberty: fachada Tudor ─────────────── */
@@ -360,62 +396,156 @@ export function CarnabyArches({ half = 4.6, from = -4, to = -44 }: { half?: numb
   return <LightPoints points={pts} colors={cols} size={0.16} intensity={3.4} />;
 }
 
-/* ─────────────── Piccadilly Circus: pantallas y Eros ─────────────── */
+/* ─────────────── Piccadilly Circus: el edificio curvo de las pantallas ─────────────── */
 
-const screenFrag = /* glsl */ `
-uniform float uTime; uniform float uSeed; uniform sampler2D uLed; uniform vec2 uRep; varying vec2 vUv;
-vec3 pal(float t){ return 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + t)); }
-void main(){
-  float t = uTime * 0.25 + uSeed;
-  float scene = floor(mod(t, 4.0));
-  vec2 p = vUv;
-  vec3 col;
-  if (scene < 1.0) { col = pal(p.x * 0.6 + t) * (0.6 + 0.4 * sin(p.y * 6.0 + t * 3.0)); }
-  else if (scene < 2.0) { float d = length(p - vec2(0.5 + 0.3 * sin(t * 2.0), 0.5)); col = mix(pal(t + 0.3), vec3(1.0, 0.95, 0.9), smoothstep(0.32, 0.28, d)); }
-  else if (scene < 3.0) { col = mix(vec3(0.9, 0.05, 0.15), vec3(1.0, 0.85, 0.2), step(0.5, fract(p.x * 3.0 - t))); col *= 0.6 + 0.4 * step(0.25, p.y); }
-  else { col = mix(vec3(0.05, 0.2, 0.9), vec3(0.2, 0.9, 1.0), p.y) + vec3(smoothstep(0.08, 0.0, abs(p.y - 0.5 - 0.1 * sin(p.x * 10.0 + t * 4.0)))); }
-  float led = texture2D(uLed, vUv * uRep).r;
-  gl_FragColor = vec4(col * (0.55 + 0.45 * led) * 1.35, 1.0);
-}`;
-const screenVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+/** Fotos que salen en la pantalla gigante (de izquierda a derecha). La del día 24 no, para no destriparla. */
+export const PICCADILLY_PHOTOS = ['/media/londres-1.jpg', '/media/01-nosotros.jpg', '/media/20-oxford-street.jpg'];
+const PANELS = [0.27, 0.46, 0.27]; // reparto del arco entre las tres fotos
 
-function Screen({ position, rotationY = 0, size, seed }: { position: [number, number, number]; rotationY?: number; size: [number, number]; seed: number }) {
-  const mat = useMemo(() => {
-    const led = ledTexture();
-    return new THREE.ShaderMaterial({ vertexShader: screenVert, fragmentShader: screenFrag, toneMapped: false, uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uLed: { value: led }, uRep: { value: new THREE.Vector2(size[0] * 6, size[1] * 6) } } });
-  }, [seed, size]);
-  useEffect(() => () => mat.dispose(), [mat]);
-  useFrame((_, dt) => {
-    mat.uniforms.uTime.value += dt;
-  });
-  return (
-    <mesh position={position} rotation-y={rotationY} material={mat}>
-      <planeGeometry args={size} />
-    </mesh>
-  );
+function tickerTexture(text: string) {
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#05040a';
+  g.fillRect(0, 0, 2048, 96);
+  g.fillStyle = '#ffd36a';
+  g.font = 'bold 62px Georgia, serif';
+  g.textBaseline = 'middle';
+  const w = g.measureText(text).width;
+  for (let x = 20; x < 2048; x += w + 60) g.fillText(text, x, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
 }
 
-export function PiccadillyScreens() {
-  // la esquina curva de las pantallas, al frente a la derecha
-  const segs = 9;
+/**
+ * Esquina curva de Piccadilly (la del London Pavilion): tiendas abajo, la pantalla curva gigante,
+ * un rótulo corrido y dos pisos de ventanas con cornisa. center = centro de la curva; el arco va
+ * desde la calle principal (−x) hasta la calle que cruza (+z).
+ */
+export function PiccadillyCorner({ center = [29, -47] as [number, number], R = 14 }: { center?: [number, number]; R?: number }) {
+  const t0 = -Math.PI / 2, tl = Math.PI / 2;
+  const arc = R * tl;
+  const stone = floodStone('#cdbfa6', '#4a3020', 0.5);
+  const photos = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    return PICCADILLY_PHOTOS.map((src) => {
+      const tx = loader.load(src);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      tx.anisotropy = 8;
+      return tx;
+    });
+  }, []);
+  const screenMats = useMemo(
+    () =>
+      photos.map((map) => {
+        const m = new THREE.MeshBasicMaterial({ map });
+        m.color.setScalar(1.55); // pantalla LED: más brillante que su entorno, para que la recoja el bloom
+        return m;
+      }),
+    [photos],
+  );
+  const ticker = useMemo(() => tickerTexture('Feliz primer mes  ·  20 · 11 · 2026  ·  Londres, otra vez  ·'), []);
+  const tickerMat = useMemo(() => new THREE.MeshBasicMaterial({ map: ticker, toneMapped: false }), [ticker]);
+  const shops = useMemo(() => {
+    const tx = shopTexture(arc, 66, '#ffe0b0').tex;
+    const m = new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.9, roughness: 0.15 });
+    return m;
+  }, [arc]);
+  const windows = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 64;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#cdbfa6';
+    g.fillRect(0, 0, 1024, 64);
+    const Rn = rng(5);
+    for (let x = 12; x < 1024; x += 42) {
+      g.fillStyle = Rn() < 0.55 ? '#ffd79a' : '#1a1820';
+      g.fillRect(x, 10, 22, 46);
+    }
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.25, roughness: 0.7 });
+  }, []);
+  useEffect(() => () => {
+    photos.forEach((p) => p.dispose());
+    screenMats.forEach((m) => m.dispose());
+    ticker.dispose();
+  }, [photos, screenMats, ticker]);
+
+  // cada foto llena su tramo (recorte tipo "cover") con un zoom lento, como un anuncio
+  const H = 12;
+  useFrame((state) => {
+    const time = state.clock.elapsedTime;
+    let k = 0;
+    for (const p of photos) {
+      const img = p.image as HTMLImageElement | undefined;
+      const pw = PANELS[k] * arc;
+      const A = pw / H;
+      const a = img && img.width ? img.width / img.height : 1;
+      const zoom = 1.04 + 0.05 * (0.5 + 0.5 * Math.sin(time * 0.12 + k * 2));
+      let rx = 1, ry = 1;
+      if (A > a) ry = a / A;
+      else rx = A / a;
+      rx /= zoom;
+      ry /= zoom;
+      p.repeat.set(rx, ry);
+      p.offset.set((1 - rx) / 2 + Math.sin(time * 0.07 + k) * (1 - rx) * 0.3, (1 - ry) / 2);
+      k++;
+    }
+    ticker.offset.x = (time * 0.025) % 1;
+  });
+
+  let acc = 0;
+  const gap = 0.35 / R; // separación negra entre pantallas
   return (
-    <group>
-      {Array.from({ length: segs }, (_, i) => {
-        const a = -0.15 - (i / (segs - 1)) * 1.2;
-        const r = 30;
-        const x = 2 + Math.sin(-a) * r * 0.7, z = -52 + Math.cos(a) * r * 0.45;
+    <group position={[center[0], 0, center[1]]}>
+      {/* cuerpo del edificio */}
+      <mesh position={[0, 14, 0]} material={stone} castShadow receiveShadow>
+        <cylinderGeometry args={[R, R, 28, 48, 1, false, t0, tl]} />
+      </mesh>
+      {/* tiendas a pie de calle */}
+      <mesh position={[0, 2.7, 0]} material={shops}>
+        <cylinderGeometry args={[R + 0.06, R + 0.06, 4.6, 48, 1, true, t0, tl]} />
+      </mesh>
+      <mesh position={[0, 5.5, 0]} material={stone}>
+        <cylinderGeometry args={[R + 0.45, R + 0.45, 0.9, 48, 1, false, t0, tl]} />
+      </mesh>
+      {/* marco negro de la pantalla */}
+      <mesh position={[0, 13, 0]}>
+        <cylinderGeometry args={[R + 0.12, R + 0.12, H + 0.8, 48, 1, true, t0, tl]} />
+        <meshStandardMaterial color="#050507" roughness={0.4} />
+      </mesh>
+      {PANELS.map((f, i) => {
+        const start = t0 + acc * tl + (i ? gap / 2 : 0);
+        const len = f * tl - (i ? gap / 2 : 0) - (i < PANELS.length - 1 ? gap / 2 : 0);
+        acc += f;
         return (
-          <mesh key={i} position={[x + 3, 13, z - 3]} rotation-y={a * 0.6}>
-            <boxGeometry args={[7, 26, 10]} />
-            <meshStandardMaterial color="#3a322c" roughness={0.85} emissive="#2a1a1c" emissiveIntensity={0.6} />
+          <mesh key={i} position={[0, 13, 0]} material={screenMats[i]}>
+            <cylinderGeometry args={[R + 0.2, R + 0.2, H, 32, 1, true, start, len]} />
           </mesh>
         );
       })}
-      <Screen position={[1.5, 13.5, -42]} rotationY={0} size={[12, 8.5]} seed={1.7} />
-      <Screen position={[12.7, 13.5, -39.3]} rotationY={-0.48} size={[11, 8.5]} seed={0.2} />
-      <Screen position={[7, 19.9, -40.6]} rotationY={-0.24} size={[23, 4]} seed={2.9} />
-      <Screen position={[20.6, 14.5, -32.6]} rotationY={-0.95} size={[8, 11]} seed={3.7} />
-      <pointLight position={[10, 14, -28]} intensity={260} distance={45} color="#ff8ac0" />
+      {/* rótulo luminoso corrido */}
+      <mesh position={[0, 20.3, 0]} material={tickerMat}>
+        <cylinderGeometry args={[R + 0.2, R + 0.2, 1.3, 48, 1, true, t0, tl]} />
+      </mesh>
+      {/* pisos altos con ventanas y cornisa */}
+      <mesh position={[0, 23.4, 0]} material={windows}>
+        <cylinderGeometry args={[R + 0.03, R + 0.03, 2.6, 48, 1, true, t0, tl]} />
+      </mesh>
+      <mesh position={[0, 25.6, 0]} material={stone} castShadow>
+        <cylinderGeometry args={[R + 0.7, R + 0.4, 0.8, 48, 1, false, t0, tl]} />
+      </mesh>
+      <mesh position={[0, 26.8, 0]} material={M.slate()}>
+        <cylinderGeometry args={[R - 1.2, R, 2.2, 48, 1, false, t0, tl]} />
+      </mesh>
+      {/* el resplandor de la pantalla sobre la plaza */}
+      <pointLight position={[-R * 0.9 - 6, 12, R * 0.9 + 6]} intensity={340} distance={55} decay={1.8} color="#ffc6d8" />
+      <pointLight position={[-R * 0.3 - 8, 8, R + 8]} intensity={160} distance={40} decay={1.8} color="#b8d4ff" />
     </group>
   );
 }
@@ -791,40 +921,77 @@ export function TowerBridge({ z = -120 }: { z?: number }) {
     });
   }, []);
   useEffect(() => () => chains.forEach((c) => c.dispose()), [chains]);
+  const face = useMemo(() => {
+    const { map, emissiveMap } = towerBridgeTexture();
+    map.anisotropy = emissiveMap.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1.2, roughness: 0.82, metalness: 0 });
+  }, []);
+  const lattice = useMemo(() => {
+    const map = latticeTexture();
+    map.repeat.set(3, 1);
+    return new THREE.MeshPhysicalMaterial({ map, roughness: 0.4, metalness: 0.35, clearcoat: 0.5, emissive: new THREE.Color('#1c3a50'), emissiveIntensity: 0.6 });
+  }, []);
+  const hangers = useMemo(() => {
+    // péndolas verticales desde las cadenas al tablero
+    const out: [number, number, number][] = [];
+    for (const s of [-1, 1])
+      for (let t = 0.06; t < 1; t += 0.06) {
+        const x = s * 38 + s * 102 * t;
+        const y = 40 * (1 - t) * (1 - t) + 2 * 12 * t * (1 - t) + 16 * t * t;
+        if (y > deckY + 1.5) out.push([x, (y + deckY + 1) / 2, y - deckY - 1]);
+      }
+    return out;
+  }, []);
   const Tower = ({ x }: { x: number }) => (
     <group position={[x, 0, 0]}>
+      {/* pila en el río */}
       <mesh position={[0, -2, 0]} material={stone}>
         <boxGeometry args={[22, 12, 26]} />
       </mesh>
-      <mesh position={[0, 30, 0]} material={stone}>
-        <boxGeometry args={[14, 50, 18]} />
+      {/* cuerpo de la torre con su fachada gótica */}
+      <mesh position={[0, 30, 0]} material={face} castShadow>
+        <boxGeometry args={[13, 50, 16.6]} />
       </mesh>
-      {/* arco ojival del paso */}
-      <mesh position={[0, deckY + 7, 9.05]}>
-        <planeGeometry args={[7, 14]} />
-        <meshStandardMaterial color="#15120f" emissive="#ffbf70" emissiveIntensity={0.25} />
-      </mesh>
+      {/* torreones octogonales en las cuatro esquinas, de abajo arriba */}
       {[-1, 1].map((sx) =>
         [-1, 1].map((sz) => (
-          <group key={`${sx}${sz}`} position={[sx * 6.2, 0, sz * 8.2]}>
-            <mesh position={[0, 58, 0]} material={stone}>
-              <cylinderGeometry args={[1.6, 1.6, 8, 8]} />
+          <group key={`${sx}${sz}`} position={[sx * 6.3, 0, sz * 8.1]}>
+            <mesh position={[0, 31.5, 0]} material={stone} castShadow>
+              <cylinderGeometry args={[1.55, 1.7, 55, 8]} />
             </mesh>
-            <mesh position={[0, 64, 0]} material={slate}>
-              <coneGeometry args={[2, 6, 8]} />
+            {[14, 26, 38, 50].map((y) => (
+              <mesh key={y} position={[0, y, 0]} material={stone}>
+                <cylinderGeometry args={[1.85, 1.85, 0.5, 8]} />
+              </mesh>
+            ))}
+            <mesh position={[0, 59.5, 0]} material={stone}>
+              <cylinderGeometry args={[1.9, 1.6, 1.2, 8]} />
+            </mesh>
+            <mesh position={[0, 63.5, 0]} material={slate}>
+              <coneGeometry args={[1.95, 7, 8]} />
+            </mesh>
+            <mesh position={[0, 67.6, 0]} material={M.gold()}>
+              <coneGeometry args={[0.12, 1.6, 6]} />
             </mesh>
           </group>
         )),
       )}
-      <mesh position={[0, 60, 0]} rotation-y={Math.PI / 4} material={slate}>
-        <coneGeometry args={[8.5, 12, 4]} />
+      {/* cornisa almenada */}
+      <mesh position={[0, 55.4, 0]} material={stone}>
+        <boxGeometry args={[14.4, 1, 18]} />
       </mesh>
-      {Array.from({ length: 4 }, (_, k) => (
-        <mesh key={k} position={[0, 26 + k * 6, 9.05]}>
-          <planeGeometry args={[1.4, 3.2]} />
-          <meshStandardMaterial color="#2a1a10" emissive="#ffc777" emissiveIntensity={1.6} />
+      {Array.from({ length: 8 }, (_, i) => (
+        <mesh key={i} position={[-5.25 + i * 1.5, 56.3, 9]} material={stone}>
+          <boxGeometry args={[0.8, 0.9, 0.5]} />
         </mesh>
       ))}
+      {/* tejado central de pizarra y su aguja */}
+      <mesh position={[0, 61, 0]} rotation-y={Math.PI / 4} material={slate}>
+        <coneGeometry args={[8.2, 11, 4]} />
+      </mesh>
+      <mesh position={[0, 68.5, 0]} material={M.gold()}>
+        <coneGeometry args={[0.2, 4, 6]} />
+      </mesh>
     </group>
   );
   return (
@@ -832,20 +999,31 @@ export function TowerBridge({ z = -120 }: { z?: number }) {
       <Tower x={-31} />
       <Tower x={31} />
       {[walkY, walkY + 4].map((y) => (
-        <mesh key={y} position={[0, y, 0]} material={blue}>
-          <boxGeometry args={[48, 1.6, 4]} />
+        <mesh key={y} position={[0, y, 0]} material={lattice}>
+          <boxGeometry args={[48, 3.2, 4]} />
         </mesh>
       ))}
       <mesh position={[0, deckY, 0]} material={blue}>
         <boxGeometry args={[48, 2, 12]} />
       </mesh>
+      {/* refuerzo arqueado bajo las básculas */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 12, deckY - 1, 0]} rotation-z={s * 0.06} material={blue}>
+          <boxGeometry args={[24, 1.6, 11]} />
+        </mesh>
+      ))}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 90, deckY, 0]} material={blue}>
           <boxGeometry args={[104, 2, 12]} />
         </mesh>
       ))}
       {chains.map((g, i) => (
-        <mesh key={i} geometry={g} material={blue} />
+        <mesh key={i} geometry={g} material={lattice} />
+      ))}
+      {hangers.map(([x, y, len], i) => (
+        <mesh key={i} position={[x, y, 0]} material={blue}>
+          <boxGeometry args={[0.35, len, 0.35]} />
+        </mesh>
       ))}
       <LightPoints points={lights} size={0.7} intensity={2.6} color="#fff0d0" twinkle={0.3} />
       <Glow position={[-31, 32, 12]} scale={[24, 70]} color="#ffbe6a" opacity={0.14} />

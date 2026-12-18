@@ -3,21 +3,19 @@ import { Atmosphere, Bus, Lamp, LightPoints, Pavement, Rain, RoadMarks, Row, Sky
 import {
   ArcadeRoof,
   BigBen,
-  CarnabyArches,
   Eros,
   Fortnum,
-  LibertyEnd,
   LightCurtains,
   LondonEye,
-  PiccadillyScreens,
+  PiccadillyCorner,
   Selfridges,
   Skyline,
   StPauls,
   TowerBridge,
   Trafalgar,
-  angelPoints,
+  angelLights,
 } from './landmarks';
-import { Bench, Bollards, PhoneBox, PostBox } from './props';
+import { Bench, Bollards, Forest, PhoneBox, PostBox } from './props';
 import type { FacadeStyle } from './textures';
 
 export type Stop = {
@@ -39,7 +37,6 @@ const portlandWarm: FacadeStyle = { stone: '#b5a283', lit: 0.55, bays: 5, floorH
 const brick: FacadeStyle = { stone: '#5a3a2c', lit: 0.4, bays: 4, floorH: 3.1, ground: 4, brick: true };
 const regency: FacadeStyle = { stone: '#bcae92', lit: 0.5, bays: 5, floorH: 3.6, ground: 5 };
 const cream: FacadeStyle = { stone: '#cfc3ab', lit: 0.7, bays: 6, floorH: 2.6, ground: 4.2 };
-const painted = (stone: string): FacadeStyle => ({ stone, lit: 0.5, bays: 4, floorH: 3, ground: 4 });
 
 /** Lluvia + ambiente nocturno de calle londinense. */
 function Night({ fog = '#1d1620', density = 0.03, rain = 1, children }: { fog?: string; density?: number; rain?: number; children?: ReactNode }) {
@@ -105,7 +102,7 @@ function FortnumScene() {
 
 function BurlingtonScene() {
   return (
-    <Atmosphere fog="#2a1d16" density={0.035} hemi={['#c8a880', '#3a2416']} hemiI={0.9}>
+    <Atmosphere fog="#2a1d16" density={0.035} hemi={['#c8a880', '#3a2416']} hemiI={1.1} moon={false}>
       <Sky top="#120c08" mid="#1a120c" low="#2a1a10" cloud="#000000" clouds={0} />
       <WetGround size={[7, 130]} center={[0, -15]} color="#6a5a4c" strength={5} />
       <Row side={-1} x={-3.4} from={48} to={-62} hmin={6.3} hmax={6.5} style={cream} seed={21} minW={4} maxW={6} roofs={['flat']} shops={['#ffe6bc', '#fff2dc', '#ffd9a0']} />
@@ -116,9 +113,10 @@ function BurlingtonScene() {
         <planeGeometry args={[6.8, 6.6]} />
         <meshStandardMaterial color="#000" emissive="#ffd9a6" emissiveIntensity={2} toneMapped={false} />
       </mesh>
-      <pointLight position={[0, 5, -4]} intensity={18} distance={14} color="#ffcf8a" />
-      <pointLight position={[0, 5, 8]} intensity={18} distance={14} color="#ffcf8a" />
-      <pointLight position={[0, 5, -16]} intensity={18} distance={14} color="#ffcf8a" />
+      {/* luz cálida y pareja a los dos lados, como la de los farolillos */}
+      {[20, 8, -4, -16, -28].map((z) => (
+        <pointLight key={z} position={[0, 5.2, z]} intensity={16} distance={16} decay={1.6} color="#ffcf8a" />
+      ))}
     </Atmosphere>
   );
 }
@@ -152,14 +150,22 @@ function OxfordScene() {
 
 function RegentScene() {
   const angels = useMemo(() => {
-    const a: number[] = [];
-    for (const z of [42, 24, 6, -18, -36]) angelPoints(a, 0, 11.5, z, 0, 1.05, 0.17);
-    return a;
+    const p: number[] = [], c: number[] = [];
+    for (const z of [42, 24, 6, -18, -36]) {
+      const a = angelLights(0, 11.2, z, 1.0);
+      p.push(...a.pts);
+      c.push(...a.cols);
+    }
+    return { p, c };
   }, []);
   const angelsB = useMemo(() => {
-    const a: number[] = [];
-    for (const z of [-20, -40]) angelPoints(a, 0, 11.5, z, 0, 1.05, 0.17);
-    return a;
+    const p: number[] = [], c: number[] = [];
+    for (const z of [-20, -40]) {
+      const a = angelLights(0, 11.2, z, 1.0);
+      p.push(...a.pts);
+      c.push(...a.cols);
+    }
+    return { p, c };
   }, []);
   return (
     <Night density={0.022} fog="#1f1822">
@@ -171,7 +177,7 @@ function RegentScene() {
       <Row side={1} x={12} from={70} to={-52} hmin={21} hmax={22.5} style={regency} seed={42} roofs={['mansard']} />
       <PhoneBox position={[-10.6, 0.14, 8]} rotation={Math.PI / 2} />
       <PostBox position={[9.8, 0.14, 11]} />
-      <LightPoints points={angels} size={0.085} intensity={3.6} color="#fff3dc" twinkle={0.4} />
+      <LightPoints points={angels.p} colors={angels.c} size={0.075} intensity={3.4} twinkle={0.55} />
       <Bus lane={-3.8} speed={-4} zMin={-50} zMax={65} start={-20} />
       <Bus lane={3.8} speed={4.5} zMin={-50} zMax={65} start={30} />
       {lampsAlong(-8.8, 64, -50, 14)}
@@ -183,27 +189,9 @@ function RegentScene() {
         <Pavement x={10.3} width={3.4} from={2} to={-80} />
         <Row side={-1} x={-12} from={8} to={-80} hmin={21} hmax={22.5} style={regency} seed={43} roofs={['mansard']} />
         <Row side={1} x={12} from={0} to={-80} hmin={21} hmax={22.5} style={regency} seed={44} roofs={['mansard']} />
-        <LightPoints points={angelsB} size={0.085} intensity={3.6} color="#fff3dc" twinkle={0.4} />
+        <LightPoints points={angelsB.p} colors={angelsB.c} size={0.075} intensity={3.4} twinkle={0.55} />
         {lampsAlong(-8.8, -4, -70, 14, 99)}
       </group>
-    </Night>
-  );
-}
-
-/* ─────────────── 5 · Carnaby Street y Liberty ─────────────── */
-
-function CarnabyScene() {
-  return (
-    <Night density={0.03} fog="#22182a">
-      <WetGround size={[10, 110]} center={[0, -4]} color="#3a3640" strength={4} />
-      <Row side={-1} x={-5} from={50} to={-44} hmin={11} hmax={15} style={[painted('#7a3b3b'), painted('#3f5a6b'), painted('#6b5a2e'), brick, painted('#4d3b63')]} seed={51} minW={5} maxW={9} shops={['#ffd7a8', '#d8f0ff', '#ffc4d8', '#fff0d6']} />
-      <Row side={1} x={5} from={50} to={-44} hmin={11} hmax={15} style={[painted('#2f5c4c'), painted('#7a5a3a'), brick, painted('#5a3a5a')]} seed={52} minW={5} maxW={9} shops={['#ffd7a8', '#d8f0ff', '#ffc4d8', '#fff0d6']} />
-      <CarnabyArches half={5} from={46} to={-42} />
-      <LibertyEnd z={-48} />
-      <Backdrop z={52} style={[brick, portland]} seed={53} half={20} hmin={12} hmax={16} />
-      <pointLight position={[0, 6, -8]} intensity={25} distance={18} color="#ff9ab8" />
-      <pointLight position={[0, 6, 10]} intensity={25} distance={18} color="#ffd38a" />
-      <pointLight position={[0, 6, -24]} intensity={25} distance={18} color="#9ad8ff" />
     </Night>
   );
 }
@@ -211,40 +199,58 @@ function CarnabyScene() {
 /* ─────────────── 6 · Piccadilly Circus ─────────────── */
 
 function PiccadillyScene() {
+  // calle principal a lo largo de z; la que cruza (Coventry St / Shaftesbury Ave) va a lo largo de x en z = −26
   return (
-    <Night density={0.02} fog="#24182a">
-      <WetGround size={[180, 190]} center={[0, -10]} />
-      <RoadMarks half={9} from={70} to={-60} />
+    <Night density={0.016} fog="#24182a">
+      <WetGround size={[200, 200]} center={[0, -10]} />
+      <RoadMarks half={9} from={70} to={-19} />
+      <RoadMarks half={9} from={-33} to={-90} />
+      <Pavement x={-11.3} width={3.6} from={70} to={-19} />
+      <Pavement x={11.3} width={3.6} from={70} to={-19} />
       <group position={[0, 0, -26]} rotation-y={Math.PI / 2}>
-        <RoadMarks half={7} from={70} to={-70} center={false} />
-        <Bus lane={-2.6} speed={5.5} zMin={-70} zMax={70} start={-30} />
-        <Bus lane={2.6} speed={-6} zMin={-70} zMax={70} start={25} />
+        <RoadMarks half={7} from={90} to={-90} center={false} />
+        <Bus lane={-2.6} speed={5.5} zMin={-90} zMax={90} start={-30} />
+        <Bus lane={2.6} speed={-6} zMin={-90} zMax={90} start={25} />
+        {/* fachadas de la calle que cruza, a los dos lados */}
+        <Row side={-1} x={-9} from={90} to={17} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={64} />
+        <Row side={1} x={9} from={90} to={29} hmin={20} hmax={24} style={[portland, brick]} seed={65} />
+        <Row side={-1} x={-9} from={-15} to={-90} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={66} />
+        <Row side={1} x={9} from={-15} to={-90} hmin={20} hmax={24} style={[portland, brick]} seed={67} />
       </group>
-      <Row side={-1} x={-15} from={70} to={-20} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={61} />
-      <Row side={-1} x={-15} from={-34} to={-80} hmin={20} hmax={24} style={[portland, brick]} seed={62} />
-      <Row side={1} x={15} from={70} to={-12} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={63} />
-      <PiccadillyScreens />
-      <Eros position={[-4, 0, -14]} />
-      <Bollards x={-7} from={4} to={-22} step={2.2} seed={6} />
+      <Row side={-1} x={-15} from={70} to={-17} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={61} />
+      <Row side={-1} x={-15} from={-35} to={-90} hmin={20} hmax={24} style={[portland, brick]} seed={62} />
+      <Row side={1} x={15} from={70} to={-17} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={63} />
+      <Row side={1} x={15} from={-47} to={-90} hmin={22} hmax={26} style={[portland, brick]} seed={68} />
+      {/* la esquina curva con la pantalla gigante y nuestras fotos */}
+      <PiccadillyCorner center={[29, -47]} R={14} />
+      <Eros position={[-1, 0, -12]} />
+      <Bollards x={-9.8} from={4} to={-17} step={2.2} seed={6} />
       <PostBox position={[-11, 0.14, 2]} />
-      {lampsAlong(-10, 60, -40, 12)}
-      {lampsAlong(10, 54, -10, 12)}
+      <PhoneBox position={[-12.2, 0.14, -8]} rotation={Math.PI / 2} />
+      {lampsAlong(-10, 60, -18, 12)}
+      {lampsAlong(10, 54, -18, 12)}
     </Night>
   );
 }
 
 /* ─────────────── 7 · Trafalgar Square ─────────────── */
 
+const TRAFALGAR_FOREST: [number, number, number, number][] = [
+  [-80, -24, -64, 70],
+  [24, 80, -64, 70],
+  [-24, 24, 22, 70],
+];
+
 function TrafalgarScene() {
   return (
     <Night density={0.014} fog="#1c1826">
-      <WetGround size={[220, 240]} center={[0, -20]} color="#4a4540" strength={3} />
+      <WetGround size={[54, 94]} center={[0, -21]} color="#4a4540" strength={3} />
       <Trafalgar />
       <Bench position={[-6, 0, 4]} rotation={0.2} />
       <Bench position={[6, 0, 4]} rotation={-0.2} />
-      <Row side={-1} x={-42} from={60} to={-60} hmin={20} hmax={26} style={[portland, portlandWarm]} seed={71} />
-      <Row side={1} x={42} from={60} to={-60} hmin={20} hmax={26} style={[portland, portlandWarm]} seed={72} />
-      <Backdrop z={60} style={[portland, portlandWarm]} seed={73} half={42} />
+      {/* alrededor de la plaza, bosque en vez de fachadas */}
+      <Forest areas={TRAFALGAR_FOREST} spacing={4.4} seed={71} lit={0.14} />
+      <WetGround size={[260, 260]} center={[0, 0]} y={-0.02} color="#1b1d17" strength={1} />
       {lampsAlong(-14, 40, -50, 12, 3)}
       {lampsAlong(14, 40, -50, 12, 3)}
     </Night>
@@ -345,8 +351,7 @@ export const STOPS: Stop[] = [
   { id: 'burlington', nombre: 'Burlington Arcade', cuando: 'Viernes · bajo techo', texto: 'Una galería cubierta de 1819, con sus farolillos colgando. Aún la vigilan señores con sombrero de copa.', cam: [0, 1.7, 1], yaw: 0, pitch: 0.04, Scene: BurlingtonScene },
   { id: 'oxford', nombre: 'Oxford Street', cuando: 'Viernes · Selfridges', texto: 'Las columnas de Selfridges y cortinas de luz sobre toda la calle.', cam: [-2, 1.7, 2], yaw: 0.05, pitch: 0.1, Scene: OxfordScene },
   { id: 'regent', nombre: 'Regent Street', cuando: 'Viernes · los ángeles', texto: 'Los ángeles de luz sobre la calle curva. Aquí.', cam: [-1, 1.7, 14], yaw: 0.02, pitch: 0.2, photo: '/media/20-oxford-street.jpg', photoCap: '20 · 11 · 2026', Scene: RegentScene },
-  { id: 'carnaby', nombre: 'Carnaby Street', cuando: 'Viernes · al fondo, Liberty', texto: 'El Londres de los 60: fachadas de colores, arcos de luz y, al fondo, la casa Tudor de Liberty, hecha con madera de barcos de guerra.', cam: [0, 1.7, 2], yaw: 0, pitch: 0.12, Scene: CarnabyScene },
-  { id: 'piccadilly', nombre: 'Piccadilly Circus', cuando: 'Viernes · fin de la ruta de luces', texto: 'Las pantallas gigantes y la estatua de Eros. Aquí terminó el paseo del viernes.', cam: [-3, 1.7, 6], yaw: -0.22, pitch: 0.16, Scene: PiccadillyScene },
+  { id: 'piccadilly', nombre: 'Piccadilly Circus', cuando: 'Viernes · fin de la ruta de luces', texto: 'Las pantallas gigantes y la estatua de Eros. Esta noche, en las pantallas, salimos nosotros.', cam: [-3, 1.7, 6], yaw: -0.42, pitch: 0.2, Scene: PiccadillyScene },
   { id: 'trafalgar', nombre: 'Trafalgar Square', cuando: 'Sábado · el árbol de Noruega', texto: 'La columna de Nelson, sus leones y el árbol que Noruega regala a Londres cada Navidad.', cam: [0, 1.7, 8], yaw: -0.12, pitch: 0.22, Scene: TrafalgarScene },
   { id: 'bigben', nombre: 'Big Ben', cuando: 'Sábado · Westminster Bridge', texto: 'El sábado cruzamos este puente. Gírate: a la espalda está el London Eye.', cam: [0, 1.7, 2], yaw: -0.28, pitch: 0.15, Scene: WestminsterScene },
   { id: 'stpauls', nombre: "St Paul's", cuando: 'Sábado · Ludgate Hill', texto: 'La cúpula de St Paul’s, al final de la calle. De camino hacia el río.', cam: [0, 1.7, 4], yaw: 0, pitch: 0.2, Scene: StPaulsScene },

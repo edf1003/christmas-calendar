@@ -597,22 +597,138 @@ export function Rain({ amount = 1 }: { amount?: number }) {
   return <lineSegments geometry={geo} material={mat} frustumCulled={false} />;
 }
 
-/* ─────────────── Autobús de dos pisos ─────────────── */
+/* ─────────────── Autobús de dos pisos (New Routemaster) ─────────────── */
 
+/** Interior iluminado que se ve a través del cristal: techo con luz, respaldos y barras amarillas. */
+function busInteriorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#ffe7b8');
+  gr.addColorStop(0.18, '#c99a62');
+  gr.addColorStop(0.6, '#5a3e2a');
+  gr.addColorStop(1, '#1e1510');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(255,250,235,.95)';
+  g.fillRect(0, 4, 256, 6);
+  for (let x = 6; x < 256; x += 42) {
+    g.fillStyle = '#2b2350';
+    g.beginPath();
+    g.roundRect(x, 70, 30, 58, 6);
+    g.fill();
+    g.fillStyle = '#8a1f2a';
+    g.fillRect(x + 3, 78, 24, 6);
+  }
+  g.fillStyle = '#e8c23a';
+  for (let x = 32; x < 256; x += 84) g.fillRect(x, 10, 4, 118);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function busBlindTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#0a0805';
+  g.fillRect(0, 0, 512, 64);
+  g.fillStyle = '#ffb21e';
+  g.font = 'bold 40px Arial, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText('24', 14, 34);
+  g.font = 'bold 30px Arial, sans-serif';
+  g.fillText('Piccadilly Circus', 90, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let busMats: { win: THREE.Material; band: THREE.Material; blind: THREE.Material; logo: THREE.Material; logoBar: THREE.Material } | null = null;
+function getBusMats() {
+  if (busMats) return busMats;
+  const inside = busInteriorTexture();
+  const blind = busBlindTexture();
+  busMats = {
+    // cristal con interior encendido: color y emisión del mismo dibujo, con barniz encima
+    win: new THREE.MeshPhysicalMaterial({ map: inside, emissiveMap: inside, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.55, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }),
+    band: new THREE.MeshPhysicalMaterial({ color: '#07080a', roughness: 0.06, metalness: 0.4, clearcoat: 1 }),
+    blind: new THREE.MeshStandardMaterial({ map: blind, emissiveMap: blind, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1.4, toneMapped: false }),
+    logo: new THREE.MeshStandardMaterial({ color: '#d81e05', roughness: 0.4 }),
+    logoBar: new THREE.MeshStandardMaterial({ color: '#0019a8', roughness: 0.4 }),
+  };
+  return busMats;
+}
 const busDark = new THREE.MeshStandardMaterial({ color: '#0e0e10', roughness: 0.6 });
-const busWin = new THREE.MeshPhysicalMaterial({ color: '#0e0b09', emissive: new THREE.Color('#ffc27a'), emissiveIntensity: 0.32, roughness: 0.05, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });
+const hubMat = new THREE.MeshStandardMaterial({ color: '#8a8a90', metalness: 0.8, roughness: 0.35 });
 const headMat = new THREE.MeshStandardMaterial({ color: '#fff', emissive: new THREE.Color('#fff4dd'), emissiveIntensity: 6, toneMapped: false });
 const tailMat = new THREE.MeshStandardMaterial({ color: '#f00', emissive: new THREE.Color('#ff2010'), emissiveIntensity: 5, toneMapped: false });
-const tyreGeo = new THREE.TorusGeometry(0.42, 0.14, 10, 24);
+const tyreGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.34, 24).rotateZ(Math.PI / 2);
+const hubGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.36, 16).rotateZ(Math.PI / 2);
+const BUS_L = 11.2, BUS_HW = 1.27;
 const busBodyGeo = (() => {
-  // caja con esquinas redondeadas (perfil extruido a lo largo del autobús)
-  const w = 2.5, h = 3.9, r = 0.35;
+  // perfil lateral del New Routemaster: morro inclinado y techo redondeado, extruido a lo ancho
   const s = new THREE.Shape();
-  s.moveTo(-w / 2 + r, 0).lineTo(w / 2 - r, 0).quadraticCurveTo(w / 2, 0, w / 2, r).lineTo(w / 2, h - r).quadraticCurveTo(w / 2, h, w / 2 - r, h).lineTo(-w / 2 + r, h).quadraticCurveTo(-w / 2, h, -w / 2, h - r).lineTo(-w / 2, r).quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 10.6, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.12, bevelSegments: 4, curveSegments: 6 });
-  g.translate(0, 0.4, -5.3);
+  const L = BUS_L / 2;
+  s.moveTo(-L, 0.35)
+    .lineTo(L - 0.25, 0.35)
+    .quadraticCurveTo(L + 0.05, 0.35, L + 0.05, 0.7)
+    .lineTo(L + 0.05, 2.35)
+    .quadraticCurveTo(L + 0.05, 2.55, L - 0.05, 2.65)
+    .lineTo(L - 0.2, 3.9)
+    .quadraticCurveTo(L - 0.35, 4.3, L - 0.9, 4.32)
+    .lineTo(-L + 0.6, 4.32)
+    .quadraticCurveTo(-L, 4.3, -L, 3.8)
+    .lineTo(-L, 0.35);
+  const g = new THREE.ExtrudeGeometry(s, { depth: BUS_HW * 2 - 0.16, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 4, curveSegments: 10 });
+  g.translate(0, 0, -(BUS_HW - 0.08));
+  g.rotateY(-Math.PI / 2); // el morro mira hacia +z
   return g;
 })();
+const plane = new THREE.PlaneGeometry(1, 1);
+
+function BusSide({ side }: { side: 1 | -1 }) {
+  const m = getBusMats();
+  const x = side * (BUS_HW + 0.012);
+  const ry = side * (Math.PI / 2);
+  const panes: ReactNode[] = [];
+  // piso de abajo: puerta delantera, ventanas y puerta central; arriba, ventanas corridas
+  const lower = [-4.4, -3.2, -2.0, -0.8, 1.6, 2.8];
+  const upper = [-4.6, -3.45, -2.3, -1.15, 0, 1.15, 2.3, 3.45];
+  lower.forEach((z, i) => panes.push(<mesh key={`l${i}`} geometry={plane} material={m.win} position={[x, 1.85, z]} rotation-y={ry} scale={[1.08, 0.95, 1]} />));
+  upper.forEach((z, i) => panes.push(<mesh key={`u${i}`} geometry={plane} material={m.win} position={[x, 3.45, z]} rotation-y={ry} scale={[1.08, 0.85, 1]} />));
+  return (
+    <group>
+      {/* franjas de cristal oscuro que unen las ventanas, como en el bus real */}
+      <mesh geometry={plane} material={m.band} position={[x * 0.999, 1.85, -0.6]} rotation-y={ry} scale={[9.4, 1.12, 1]} />
+      <mesh geometry={plane} material={m.band} position={[x * 0.999, 3.45, -0.4]} rotation-y={ry} scale={[9.9, 1.02, 1]} />
+      {/* escalera: cristal en diagonal junto a la puerta */}
+      <mesh geometry={plane} material={m.win} position={[x, 2.65, 4.1]} rotation-y={ry} rotation-z={side * 0.55} scale={[0.5, 2.2, 1]} />
+      {/* puertas */}
+      {side === 1 && [3.9, 0.4].map((z) => (
+        <mesh key={z} geometry={plane} material={m.win} position={[x + 0.004, 1.5, z]} rotation-y={ry} scale={[1.15, 1.95, 1]} />
+      ))}
+      {panes}
+      {/* rueda con su buje y el arco */}
+      {[-3.6, 3.7].map((z) => (
+        <group key={z} position={[side * (BUS_HW - 0.14), 0.52, z]}>
+          <mesh geometry={tyreGeo} material={busDark} castShadow />
+          <mesh geometry={hubGeo} material={hubMat} position={[side * 0.02, 0, 0]} />
+        </group>
+      ))}
+      {/* el símbolo de Transport for London */}
+      <group position={[x + side * 0.005, 0.95, -2.4]} rotation-y={ry}>
+        <mesh material={m.logo}>
+          <ringGeometry args={[0.2, 0.28, 32]} />
+        </mesh>
+        <mesh material={m.logoBar} position={[0, 0, 0.002]}>
+          <planeGeometry args={[0.72, 0.11]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
 
 export function Bus({ lane, speed, zMin = -110, zMax = 10, start = -40 }: { lane: number; speed: number; zMin?: number; zMax?: number; start?: number }) {
   const ref = useRef<THREE.Group>(null);
@@ -624,39 +740,36 @@ export function Bus({ lane, speed, zMin = -110, zMax = 10, start = -40 }: { lane
     if (ref.current) ref.current.position.z = z.current;
   });
   const toward = speed > 0;
+  const m = getBusMats();
+  const F = BUS_L / 2 + 0.14;
   return (
     <group ref={ref} position={[lane, 0, start]} rotation-y={toward ? 0 : Math.PI}>
       <mesh geometry={busBodyGeo} material={M.redPaint()} castShadow receiveShadow />
-      <mesh position={[0, 0.55, 0]} material={busDark}>
-        <boxGeometry args={[2.4, 0.5, 10.4]} />
+      <mesh position={[0, 0.3, 0]} material={busDark}>
+        <boxGeometry args={[BUS_HW * 2 - 0.1, 0.22, BUS_L - 0.6]} />
       </mesh>
-      {[1.75, 3.45].map((y) => (
-        <group key={y}>
-          {[-1.32, 1.32].map((x) => (
-            <mesh key={x} position={[x, y, 0.2]} material={busWin}>
-              <boxGeometry args={[0.02, 0.9, 8.8]} />
-            </mesh>
-          ))}
-          <mesh position={[0, y, 5.52]} material={busWin}>
-            <boxGeometry args={[2.1, 0.9, 0.02]} />
-          </mesh>
-        </group>
-      ))}
+      <BusSide side={1} />
+      <BusSide side={-1} />
+      {/* frente: parabrisas de abajo, letrero de destino y gran ventana de arriba */}
+      <mesh geometry={plane} material={m.win} position={[0, 1.62, F]} scale={[2.2, 1.35, 1]} />
+      <mesh geometry={plane} material={m.blind} position={[0, 2.52, F - 0.02]} scale={[1.9, 0.24, 1]} />
+      <mesh geometry={plane} material={m.win} position={[0, 3.35, F - 0.55]} rotation-x={-0.28} scale={[2.3, 1.15, 1]} />
+      {/* detrás: luna trasera de arriba */}
+      <mesh geometry={plane} material={m.win} position={[0, 3.45, -BUS_L / 2 - 0.1]} rotation-y={Math.PI} scale={[2.1, 0.8, 1]} />
       {[-0.95, 0.95].map((x) => (
         <group key={x}>
-          <mesh position={[x, 0.9, 5.55]} material={headMat}>
-            <circleGeometry args={[0.13, 16]} />
+          <mesh position={[x, 0.78, F + 0.01]} material={headMat}>
+            <planeGeometry args={[0.36, 0.14]} />
           </mesh>
-          <mesh position={[x, 1.05, -5.55]} rotation-y={Math.PI} material={tailMat}>
-            <circleGeometry args={[0.12, 12]} />
+          <mesh position={[x * 1.05, 1.0, -BUS_L / 2 - 0.1]} rotation-y={Math.PI} material={tailMat}>
+            <planeGeometry args={[0.16, 0.5]} />
           </mesh>
         </group>
       ))}
-      {[-3.4, 3.4].map((zz) => [-1.15, 1.15].map((x) => <mesh key={`${zz}${x}`} position={[x, 0.56, zz]} rotation-y={Math.PI / 2} geometry={tyreGeo} material={busDark} castShadow />))}
       <Glow position={[0, 0.03, 8]} scale={[4, 9]} color="#fff0d0" opacity={0.22} flat />
-      <Glow position={[0, 0.03, -6.5]} scale={[3.5, 3.5]} color="#ff2a18" opacity={0.22} flat />
-      <Glow position={[0.95, 0.9, 5.7]} scale={1.4} color="#fff2dc" opacity={0.9} />
-      <Glow position={[-0.95, 0.9, 5.7]} scale={1.4} color="#fff2dc" opacity={0.9} />
+      <Glow position={[0, 0.03, -6.8]} scale={[3.5, 3.5]} color="#ff2a18" opacity={0.22} flat />
+      <Glow position={[0.95, 0.8, F + 0.1]} scale={1.3} color="#fff2dc" opacity={0.9} />
+      <Glow position={[-0.95, 0.8, F + 0.1]} scale={1.3} color="#fff2dc" opacity={0.9} />
     </group>
   );
 }
@@ -699,7 +812,7 @@ function Moon() {
   );
 }
 
-export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = [LIGHTS.fillSky, LIGHTS.fillGround], hemiI = LIGHTS.fillIntensity, children }: { fog?: string; density?: number; hemi?: [string, string]; hemiI?: number; children?: ReactNode }) {
+export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = [LIGHTS.fillSky, LIGHTS.fillGround], hemiI = LIGHTS.fillIntensity, moon = true, children }: { fog?: string; density?: number; hemi?: [string, string]; hemiI?: number; moon?: boolean; children?: ReactNode }) {
   const { scene } = useThree();
   useEffect(() => {
     scene.fog = new THREE.FogExp2(fog, density);
@@ -715,7 +828,7 @@ export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = [LIGHTS.fi
   return (
     <>
       <hemisphereLight args={[hemi[0], hemi[1], hemiI]} />
-      <Moon />
+      {moon && <Moon />}
       <group ref={root}>{children}</group>
     </>
   );
