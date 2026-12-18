@@ -3592,3 +3592,21 @@ mark.hl-red {
   gap: 10px;
   justify-content: center;
 }
+.paseo-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.paseo-credit {
+  display: block;
+  margin-top: 8px;
+  font: 500 10px/1.3 system-ui, sans-serif;
+  color: rgba(246, 234, 210, 0.45);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paseo-go:disabled {
+  opacity: 0.6;
+}
