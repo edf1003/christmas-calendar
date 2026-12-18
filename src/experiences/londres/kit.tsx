@@ -1,39 +1,84 @@
 import { MeshReflectorMaterial } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import {
-  asphaltTextures,
-  facadeTextures,
-  glowTexture,
-  pavingTexture,
-  rng,
-  shopTexture,
-  signTexture,
-  type FacadeStyle,
-} from './textures';
+import { LIGHTS, SHADOWS, quality } from './config';
+import { M, applyWorldUV, wetAsphalt } from './materials';
+import { glowTexture, rng, shopTexture, signTexture, type FacadeStyle } from './textures';
+
+/* ─────────────── Geometrías compartidas (se crean una vez) ─────────────── */
+
+function mergeGeometries(list: THREE.BufferGeometry[]) {
+  const nonIndexed = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  const out = new THREE.BufferGeometry();
+  for (const a of ['position', 'normal', 'uv']) {
+    const arrays = nonIndexed.map((g) => g.getAttribute(a).array as Float32Array);
+    const merged = new Float32Array(arrays.reduce((n, x) => n + x.length, 0));
+    let o = 0;
+    for (const x of arrays) {
+      merged.set(x, o);
+      o += x.length;
+    }
+    out.setAttribute(a, new THREE.BufferAttribute(merged, a === 'uv' ? 2 : 3));
+  }
+  return out;
+}
+
+/** Marco de ventana: anillo rectangular extruido con bisel (1 × 1, se escala por instancia). */
+const windowFrameGeo = (() => {
+  const s = new THREE.Shape();
+  const o = 0.5, i = 0.42;
+  s.moveTo(-o, -o).lineTo(o, -o).lineTo(o, o).lineTo(-o, o).lineTo(-o, -o);
+  const h = new THREE.Path();
+  h.moveTo(-i, -i).lineTo(-i, i).lineTo(i, i).lineTo(i, -i).lineTo(-i, -i);
+  s.holes.push(h);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments: 2, curveSegments: 1 });
+})();
+/** Carpintería de guillotina: cruz fina delante del cristal. */
+const sashGeo = mergeGeometries([new THREE.BoxGeometry(0.04, 1, 0.04), new THREE.BoxGeometry(1, 0.05, 0.04)]);
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitPlane = new THREE.PlaneGeometry(1, 1);
+
+/** Perfil de cornisa clásica (sección en x = hacia fuera, y = arriba), extruido 1 m y escalado al largo. */
+const corniceGeo = (() => {
+  const s = new THREE.Shape();
+  const pts: [number, number][] = [[0, 0], [0.08, 0], [0.1, 0.06], [0.18, 0.08], [0.2, 0.16], [0.42, 0.2], [0.46, 0.28], [0.62, 0.32], [0.66, 0.44], [0.7, 0.48], [0.7, 0.62], [0, 0.62]];
+  s.moveTo(pts[0][0], pts[0][1]);
+  pts.slice(1).forEach(([x, y]) => s.lineTo(x, y));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, steps: 1 });
+  g.translate(0, 0, -0.5);
+  return g;
+})();
+const stringCourseGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0).lineTo(0.12, 0.02).lineTo(0.16, 0.1).lineTo(0.16, 0.18).lineTo(0, 0.2).lineTo(0, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
+  g.translate(0, 0, -0.5);
+  return g;
+})();
 
 /* ─────────────── Cielo ─────────────── */
 
 const skyVert = /* glsl */ `
 varying vec3 vDir;
-void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }`;
 const skyFrag = /* glsl */ `
 uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uCloud; uniform float uTime; uniform float uCloudAmt;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
-float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
+float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<6;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
 void main(){
   float h = clamp(vDir.y, -0.2, 1.0);
   vec3 col = mix(uLow, uMid, smoothstep(0.0, 0.18, h));
   col = mix(col, uTop, smoothstep(0.18, 0.7, h));
-  // nubes bajas iluminadas desde abajo por la ciudad
-  vec2 uv = vDir.xz / max(0.08, vDir.y + 0.15) * 0.6 + vec2(uTime * 0.004, 0.0);
-  float c = smoothstep(0.42, 0.8, fbm(uv * 1.4));
+  vec2 uv = vDir.xz / max(0.06, vDir.y + 0.12) * 0.55 + vec2(uTime * 0.004, uTime * 0.001);
+  float c = smoothstep(0.4, 0.82, fbm(uv * 1.3));
   float lit = 1.0 - smoothstep(0.0, 0.5, h);
-  col = mix(col, uCloud * (0.45 + lit * 0.8), c * uCloudAmt * (1.0 - smoothstep(0.55, 0.95, h)));
+  col = mix(col, uCloud * (0.4 + lit * 0.85), c * uCloudAmt * (1.0 - smoothstep(0.55, 0.95, h)));
+  float st = step(0.9975, hash(floor(vDir.xz / max(0.05, vDir.y) * 220.0))) * smoothstep(0.3, 0.8, h) * (1.0 - c);
+  col += st * 0.6;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -57,104 +102,114 @@ export function Sky({ top, mid, low, cloud, clouds = 0.7 }: { top: string; mid: 
       }),
     [top, mid, low, cloud, clouds],
   );
+  const { camera } = useThree();
+  const ref = useRef<THREE.Mesh>(null);
   useFrame((_, dt) => {
     mat.uniforms.uTime.value += dt;
+    ref.current?.position.copy(camera.position);
   });
   useEffect(() => () => mat.dispose(), [mat]);
   return (
-    <mesh material={mat} renderOrder={-1}>
-      <sphereGeometry args={[400, 32, 16]} />
+    <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}>
+      <sphereGeometry args={[600, 48, 24]} />
     </mesh>
   );
 }
 
-/* ─────────────── Suelo mojado ─────────────── */
+/* ─────────────── Suelo mojado (asfalto PBR + reflejo) ─────────────── */
 
-export function WetGround({ size = [80, 220], center = [0, -60], color = '#55535c', strength = 4.5, y = 0 }: { size?: [number, number]; center?: [number, number]; color?: string; strength?: number; y?: number }) {
-  const { rough, map } = asphaltTextures();
-  const r = useMemo(() => {
-    const t = rough.clone();
-    t.repeat.set(size[0] / 14, size[1] / 14);
-    t.needsUpdate = true;
-    return t;
-  }, [rough, size]);
-  const m = useMemo(() => {
-    const t = map.clone();
-    t.repeat.set(size[0] / 6, size[1] / 6);
-    t.needsUpdate = true;
-    return t;
-  }, [map, size]);
+export function WetGround({ size = [80, 220], center = [0, -60], color = '#8a8892', strength = 3.2, y = 0 }: { size?: [number, number]; center?: [number, number]; color?: string; strength?: number; y?: number }) {
+  const set = wetAsphalt();
+  const maps = useMemo(() => {
+    const r = (t: THREE.Texture) => {
+      const c = t.clone();
+      c.repeat.set(size[0] / 8, size[1] / 8);
+      c.needsUpdate = true;
+      return c;
+    };
+    return { map: r(set.map), normal: r(set.normalMap), rough: r(set.roughnessMap) };
+  }, [set, size]);
+  const res = quality() === 'alta' ? 1024 : 512;
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[center[0], y, center[1]]}>
+    <mesh rotation-x={-Math.PI / 2} position={[center[0], y, center[1]]} receiveShadow>
       <planeGeometry args={size} />
       <MeshReflectorMaterial
-        map={m}
-        roughnessMap={r}
-        blur={[260, 80]}
-        resolution={512}
-        mixBlur={1}
+        map={maps.map}
+        normalMap={maps.normal}
+        normalScale={new THREE.Vector2(0.35, 0.35)}
+        roughnessMap={maps.rough}
+        blur={[220, 60]}
+        resolution={res}
+        mixBlur={0.9}
         mixStrength={strength}
-        mixContrast={1.2}
-        roughness={0.75}
-        metalness={0.5}
-        depthScale={1}
+        mixContrast={1.15}
+        roughness={1}
+        metalness={0.2}
+        depthScale={1.1}
         minDepthThreshold={0.4}
         maxDepthThreshold={1.3}
         color={color}
-        mirror={0.6}
+        mirror={0.75}
+        distortion={0.25}
+        distortionMap={maps.rough}
       />
     </mesh>
   );
 }
 
-/** Marcas viales: línea central discontinua y dobles amarillas junto al bordillo. */
+/** Marcas viales: línea central discontinua y dobles amarillas junto al bordillo (pintura en relieve). */
 export function RoadMarks({ half, from = 2, to = -120, center = true }: { half: number; from?: number; to?: number; center?: boolean }) {
+  const white = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d8d3c8', roughness: 0.45 }), []);
+  const yellow = useMemo(() => new THREE.MeshStandardMaterial({ color: '#c49a2c', roughness: 0.5 }), []);
+  const dashRef = useRef<THREE.InstancedMesh>(null);
   const dashes = useMemo(() => {
     const out: number[] = [];
-    for (let z = from; z > to; z -= 9) out.push(z);
+    for (let z = from; z > to; z -= 9) out.push(z - 2);
     return out;
   }, [from, to]);
+  useLayoutEffect(() => {
+    const m = dashRef.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    dashes.forEach((z, i) => {
+      o.position.set(0, 0.012, z);
+      o.scale.set(0.14, 0.01, 4);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [dashes]);
   const len = from - to;
   return (
-    <group position-y={0.012}>
-      {center &&
-        dashes.map((z) => (
-          <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0, z - 2]}>
-            <planeGeometry args={[0.14, 4]} />
-            <meshStandardMaterial color="#cfcac0" roughness={0.6} />
-          </mesh>
-        ))}
+    <group>
+      {center && <instancedMesh ref={dashRef} args={[unitBox, white, dashes.length]} receiveShadow />}
       {[-1, 1].map((s) =>
-        [0.25, 0.42].map((o) => (
-          <mesh key={`${s}${o}`} rotation-x={-Math.PI / 2} position={[s * (half - o), 0, (from + to) / 2]}>
-            <planeGeometry args={[0.1, len]} />
-            <meshStandardMaterial color="#b8922e" roughness={0.6} />
-          </mesh>
-        )),
+        [0.25, 0.42].map((o) => <mesh key={`${s}${o}`} position={[s * (half - o), 0.012, (from + to) / 2]} material={yellow} scale={[0.1, 0.01, len]} geometry={unitBox} receiveShadow />),
       )}
     </group>
   );
 }
 
-/** Acera elevada con bordillo. */
+/** Acera de losas con bordillo de granito. */
 export function Pavement({ x, width, from = 4, to = -120 }: { x: number; width: number; from?: number; to?: number }) {
-  const t = useMemo(() => {
-    const p = pavingTexture().clone();
-    p.repeat.set(width / 1.8, (from - to) / 1.8);
-    p.needsUpdate = true;
-    return p;
-  }, [width, from, to]);
+  const len = from - to;
+  const mat = M.paving([width / 2, len / 2]);
+  const kerb = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6e6a66', roughness: 0.7 }), []);
+  const side = Math.sign(x) || 1;
   return (
     <group>
-      <mesh position={[x, 0.07, (from + to) / 2]}>
-        <boxGeometry args={[width, 0.14, from - to]} />
-        <meshStandardMaterial map={t} roughness={0.55} metalness={0.1} color="#9a948c" />
+      <mesh position={[x, 0.07, (from + to) / 2]} material={mat} receiveShadow castShadow>
+        <boxGeometry args={[width, 0.14, len]} />
+      </mesh>
+      <mesh position={[x - side * (width / 2 - 0.15), 0.075, (from + to) / 2]} material={kerb} receiveShadow>
+        <boxGeometry args={[0.3, 0.16, len]} />
       </mesh>
     </group>
   );
 }
 
-/* ─────────────── Edificios ─────────────── */
+/* ─────────────── Edificios con relieve ─────────────── */
 
 type BuildingProps = {
   /** x de la línea de fachada; side −1 = a la izquierda (mira a +x), +1 = a la derecha. */
@@ -169,93 +224,150 @@ type BuildingProps = {
   roof?: 'mansard' | 'parapet' | 'flat';
 };
 
-const darkStone = new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.95 });
-const frameMat = new THREE.MeshStandardMaterial({ color: '#15130f', roughness: 0.7, metalness: 0.2 });
-const corniceMatCache = new Map<string, THREE.MeshStandardMaterial>();
-function corniceMat(color: string) {
-  if (!corniceMatCache.has(color)) corniceMatCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
-  return corniceMatCache.get(color)!;
+const STONE_TONES = ['#a8987e', '#b5a283', '#bcae92', '#cfc3ab'];
+function wallMaterial(style: FacadeStyle, len: number, height: number, seed: number) {
+  if (style.brick) return M.brick([len, height], seed % 3 === 0);
+  if (style.tudor) return M.stucco('#e6dfcf', [len / 2, height / 2]);
+  if (!STONE_TONES.includes(style.stone)) return M.stucco(style.stone, [len / 3, height / 3]);
+  return M.stone([len / 2, height / 2], style.stone === '#cfc3ab' ? '#f4ead8' : '#ffffff');
 }
+
+const frameMat = new THREE.MeshStandardMaterial({ color: '#ece4d6', roughness: 0.55 });
+const darkFrameMat = new THREE.MeshStandardMaterial({ color: '#15130f', roughness: 0.5, metalness: 0.2 });
+const chimneyPotMat = new THREE.MeshStandardMaterial({ color: '#7a4a32', roughness: 0.85 });
+type WinKey = 'lit' | 'dark' | 'frames' | 'sills' | 'heads' | 'sashes';
 
 export function Building({ x, side, z0, z1, height, style, seed, shop, roof = 'parapet' }: BuildingProps) {
   const len = z0 - z1;
   const zc = (z0 + z1) / 2;
   const depth = 14;
-  const { mat, shopMat, signMat, dispose } = useMemo(() => {
-    const f = facadeTextures(len, height, style, seed);
-    const m = new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissiveMap, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.85, roughness: 0.88 });
-    let sm: THREE.MeshStandardMaterial | null = null;
-    let sg: THREE.MeshStandardMaterial | null = null;
-    const toDispose: { dispose(): void }[] = [m, f.map, f.emissiveMap];
-    if (shop) {
-      const s = shopTexture(len, seed + 1, shop);
-      sm = new THREE.MeshStandardMaterial({ map: s.tex, emissiveMap: s.tex, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.75, roughness: 0.15, metalness: 0.2 });
-      const st = signTexture(s.name);
-      sg = new THREE.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: new THREE.Color('#ffe1a8'), emissiveIntensity: 0.6, roughness: 0.5 });
-      toDispose.push(sm, sg, s.tex, st);
-    }
-    return { mat: m, shopMat: sm, signMat: sg, dispose: () => toDispose.forEach((d) => d.dispose()) };
-  }, [len, height, style, seed, shop]);
-  useEffect(() => dispose, [dispose]);
   const ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  const cm = corniceMat(style.tudor ? '#1a1612' : style.stone);
   const g = style.ground;
+  const wall = wallMaterial(style, len, height, seed);
+  const sideWall = style.brick ? M.brick([depth, height]) : M.stone([depth / 2, height / 2]);
+
+  /* ventanas: posiciones y tipo (encendida / apagada), con pequeñas imperfecciones */
+  const win = useMemo(() => {
+    const R = rng(seed);
+    const floors = Math.max(1, Math.floor((height - g - 1.4) / style.floorH));
+    const bays = Math.max(1, Math.round((len / 10) * style.bays));
+    const bayW = len / bays;
+    const w = Math.min(bayW * 0.5, 1.35);
+    const out: Record<WinKey, THREE.Matrix4[]> = { lit: [], dark: [], frames: [], sills: [], heads: [], sashes: [] };
+    const o = new THREE.Object3D();
+    const place = (along: number, y: number, outward: number, sx: number, sy: number, sz: number, key: WinKey) => {
+      o.position.set(x - side * outward, y, z0 - along);
+      o.rotation.set(0, ry, (R() - 0.5) * 0.004);
+      o.scale.set(sx, sy, sz);
+      o.updateMatrix();
+      out[key].push(o.matrix.clone());
+    };
+    for (let f = 0; f < floors; f++) {
+      const fy = g + f * style.floorH;
+      const h = Math.min(style.floorH * 0.62, 2.3) * (f === floors - 1 ? 0.8 : 1) * (f === 0 ? 1.08 : 1);
+      const cy = fy + style.floorH * 0.52;
+      for (let b = 0; b < bays; b++) {
+        const along = (b + 0.5) * bayW;
+        place(along, cy, 0.03, w, h, 1, R() < style.lit ? 'lit' : 'dark');
+        place(along, cy, 0, w + 0.24, h + 0.24, 1, 'frames');
+        place(along, cy, 0.06, w, h, 1, 'sashes');
+        place(along, cy - h / 2 - 0.18, 0.12, w + 0.45, 0.12, 0.32, 'sills');
+        if (!style.tudor && f < floors - 1) place(along, cy + h / 2 + 0.26, 0.08, w + 0.5, 0.2, 0.2, 'heads');
+      }
+    }
+    return out;
+  }, [x, side, z0, len, height, style, seed, g, ry]);
+
+  const rLit = useRef<THREE.InstancedMesh>(null);
+  const rDark = useRef<THREE.InstancedMesh>(null);
+  const rFrames = useRef<THREE.InstancedMesh>(null);
+  const rSills = useRef<THREE.InstancedMesh>(null);
+  const rHeads = useRef<THREE.InstancedMesh>(null);
+  const rSashes = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const pairs: [React.RefObject<THREE.InstancedMesh>, WinKey][] = [[rLit, 'lit'], [rDark, 'dark'], [rFrames, 'frames'], [rSills, 'sills'], [rHeads, 'heads'], [rSashes, 'sashes']];
+    for (const [r, k] of pairs) {
+      const m = r.current;
+      if (!m) continue;
+      win[k].forEach((mat, i) => m.setMatrixAt(i, mat));
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    }
+  }, [win]);
+
+  const shopMats = useMemo(() => {
+    if (!shop) return null;
+    const s = shopTexture(len, seed + 1, shop);
+    const glass = new THREE.MeshStandardMaterial({ map: s.tex, emissiveMap: s.tex, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.25 });
+    const st = signTexture(s.name);
+    const sign = new THREE.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: new THREE.Color('#ffe1a8'), emissiveIntensity: 0.45, roughness: 0.4 });
+    return { glass, sign, dispose: () => [glass, sign, s.tex, st].forEach((d) => d.dispose()) };
+  }, [shop, len, seed]);
+  useEffect(() => () => shopMats?.dispose(), [shopMats]);
+
+  const fm = style.tudor ? darkFrameMat : frameMat;
+  const trim = style.brick ? frameMat : wall;
+  const bays = Math.max(2, Math.round(len / 3));
+  const corniceRot = side < 0 ? 0 : Math.PI;
   return (
     <group>
-      {/* volumen */}
-      <mesh position={[x + side * (depth / 2), height / 2, zc]} material={darkStone}>
+      <mesh position={[x + side * (depth / 2), height / 2, zc]} material={sideWall} castShadow receiveShadow>
         <boxGeometry args={[depth, height, len]} />
       </mesh>
-      {/* fachada */}
-      <mesh position={[x - side * 0.01, height / 2, zc]} rotation-y={ry} material={mat}>
+      <mesh position={[x - side * 0.005, height / 2, zc]} rotation-y={ry} material={wall} receiveShadow>
         <planeGeometry args={[len, height]} />
       </mesh>
-      {/* cornisa superior, imposta sobre la planta baja y una intermedia */}
-      <mesh position={[x - side * 0.35, height - 0.3, zc]} material={cm}>
-        <boxGeometry args={[0.7, 0.6, len + 0.1]} />
-      </mesh>
-      <mesh position={[x - side * 0.18, g + 0.15, zc]} material={cm}>
-        <boxGeometry args={[0.36, 0.3, len]} />
-      </mesh>
-      {height > 14 && (
-        <mesh position={[x - side * 0.12, g + style.floorH * 2, zc]} material={cm}>
-          <boxGeometry args={[0.24, 0.18, len]} />
-        </mesh>
-      )}
-      {/* tejado */}
+      <instancedMesh ref={rLit} args={[unitPlane, M.litGlass(), win.lit.length]} />
+      <instancedMesh ref={rDark} args={[unitPlane, M.darkGlass(), win.dark.length]} />
+      <instancedMesh ref={rFrames} args={[windowFrameGeo, fm, win.frames.length]} castShadow receiveShadow />
+      <instancedMesh ref={rSashes} args={[sashGeo, fm, win.sashes.length]} />
+      <instancedMesh ref={rSills} args={[unitBox, trim, win.sills.length]} castShadow receiveShadow />
+      <instancedMesh ref={rHeads} args={[unitBox, trim, Math.max(1, win.heads.length)]} castShadow receiveShadow visible={win.heads.length > 0} />
+      {/* cornisa moldurada e impostas */}
+      <mesh geometry={corniceGeo} material={trim} position={[x, height - 0.62, zc]} rotation-y={corniceRot} scale={[side < 0 ? 1 : 1, 1, len + 0.2]} castShadow receiveShadow />
+      <mesh geometry={stringCourseGeo} material={trim} position={[x, g + 0.05, zc]} rotation-y={corniceRot} scale={[1.4, 1.4, len]} castShadow receiveShadow />
+      {height > 14 && <mesh geometry={stringCourseGeo} material={trim} position={[x, g + style.floorH * 2 - 0.1, zc]} rotation-y={corniceRot} scale={[1, 1, len]} castShadow />}
       {roof === 'mansard' && (
-        <mesh position={[x + side * 2, height + 1.4, zc]} rotation-z={side * 0.32}>
-          <boxGeometry args={[4.5, 3, len - 0.4]} />
-          <meshStandardMaterial color="#2c3338" roughness={0.6} metalness={0.3} />
+        <mesh position={[x + side * 2.2, height + 1.4, zc]} rotation-z={side * 0.34} material={M.slate()} castShadow>
+          <boxGeometry args={[4.6, 3.1, len - 0.4]} />
         </mesh>
       )}
       {roof !== 'flat' && (
-        <mesh position={[x + side * 4, height + 1.2, zc - len * 0.3]}>
-          <boxGeometry args={[1.2, 2.4, 0.7]} />
-          <meshStandardMaterial color="#3a2a22" roughness={0.9} />
-        </mesh>
-      )}
-      {/* escaparate hundido con marco, montantes y rótulo */}
-      {shopMat && signMat && (
-        <group>
-          <mesh position={[x - side * 0.03, g * 0.47, zc]} rotation-y={ry} material={shopMat}>
-            <planeGeometry args={[len - 1.2, g * 0.82]} />
+        <group position={[x + side * 4.5, height, zc - len * 0.28]}>
+          <mesh position={[0, 1.3, 0]} material={M.brick([1, 2.6])} castShadow>
+            <boxGeometry args={[1.3, 2.6, 0.8]} />
           </mesh>
-          {Array.from({ length: Math.max(2, Math.round(len / 3)) + 1 }, (_, i) => {
-            const n = Math.max(2, Math.round(len / 3));
-            const z = z0 - 0.6 - ((len - 1.2) * i) / n;
+          {[-0.35, 0, 0.35].map((dx) => (
+            <mesh key={dx} position={[dx, 2.85, 0]} material={chimneyPotMat}>
+              <cylinderGeometry args={[0.1, 0.13, 0.5, 10]} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {shopMats && (
+        <group>
+          <mesh position={[x - side * 0.04, g * 0.48, zc]} rotation-y={ry} material={shopMats.glass}>
+            <planeGeometry args={[len - 1.2, g * 0.78]} />
+          </mesh>
+          {Array.from({ length: bays + 1 }, (_, i) => {
+            const z = z0 - 0.6 - ((len - 1.2) * i) / bays;
+            const end = i === 0 || i === bays;
             return (
-              <mesh key={i} position={[x - side * 0.05, g * 0.47, z]} material={frameMat}>
-                <boxGeometry args={[0.18, g * 0.86, i === 0 || i === n ? 0.5 : 0.09]} />
+              <mesh key={i} position={[x - side * 0.1, g * 0.47, z]} material={end ? wall : darkFrameMat} castShadow>
+                <boxGeometry args={[end ? 0.35 : 0.12, g * 0.9, end ? 0.6 : 0.08]} />
               </mesh>
             );
           })}
-          <mesh position={[x - side * 0.08, g - 0.35, zc]} rotation-y={ry} material={signMat}>
-            <planeGeometry args={[len - 0.8, 0.55]} />
+          <mesh position={[x - side * 0.14, g - 0.4, zc]} rotation-y={ry} material={shopMats.sign}>
+            <planeGeometry args={[len - 0.8, 0.6]} />
           </mesh>
-          <mesh position={[x - side * 0.06, 0.12, zc]} material={frameMat}>
-            <boxGeometry args={[0.2, 0.24, len]} />
+          <mesh position={[x - side * 0.1, g - 0.05, zc]} material={darkFrameMat} castShadow>
+            <boxGeometry args={[0.28, 0.14, len - 0.6]} />
           </mesh>
+          <mesh position={[x - side * 0.08, 0.2, zc]} material={darkFrameMat} receiveShadow>
+            <boxGeometry args={[0.24, 0.4, len - 0.8]} />
+          </mesh>
+          <Glow position={[x - side * 2.2, 0.16, zc]} scale={[4, len * 0.9]} color={shop ?? '#ffd9a0'} opacity={0.16} flat />
         </group>
       )}
     </group>
@@ -297,19 +409,11 @@ export function Row({
     while (z > to) {
       const w = minW + R() * (maxW - minW);
       const st = Array.isArray(style) ? style[(R() * style.length) | 0] : style;
-      out.push({
-        z0: z,
-        z1: Math.max(to, z - w),
-        h: hmin + R() * (hmax - hmin),
-        s: st,
-        shop: shops ? shops[(R() * shops.length) | 0] : null,
-        roof: roofs[(R() * roofs.length) | 0],
-        seed: (seed * 31 + out.length * 7) | 0,
-      });
+      out.push({ z0: z, z1: Math.max(to, z - w), h: hmin + R() * (hmax - hmin), s: st, shop: shops ? shops[(R() * shops.length) | 0] : null, roof: roofs[(R() * roofs.length) | 0], seed: (seed * 31 + out.length * 7) | 0 });
       z -= w;
     }
     return out;
-  }, [side, x, from, to, hmin, hmax, style, seed, shops, roofs, minW, maxW]);
+  }, [from, to, hmin, hmax, style, seed, shops, roofs, minW, maxW]);
   return (
     <group>
       {items.map((b, i) => (
@@ -319,7 +423,7 @@ export function Row({
   );
 }
 
-/* ─────────────── Luces ─────────────── */
+/* ─────────────── Luces de guirnaldas ─────────────── */
 
 const pointsVert = /* glsl */ `
 attribute float aPhase; attribute float aSize; attribute vec3 aColor;
@@ -344,7 +448,7 @@ void main(){
   gl_FragColor = vec4(vColor * uIntensity * (core * 1.6 + halo), a);
 }`;
 
-/** Miles de bombillas: un único Points con brillo HDR (el bloom hace el halo). */
+/** Miles de bombillas en un único Points con brillo HDR (el bloom hace el halo). */
 export function LightPoints({ points, color = '#ffe8c0', size = 0.18, intensity = 3.2, twinkle = 1, colors }: { points: number[]; color?: string; size?: number; intensity?: number; twinkle?: number; colors?: number[] }) {
   const { size: vp, camera } = useThree();
   const { geo, mat } = useMemo(() => {
@@ -357,22 +461,12 @@ export function LightPoints({ points, color = '#ffe8c0', size = 0.18, intensity 
       ph[i] = Math.random();
       sz[i] = size * (0.85 + Math.random() * 0.3);
       const c = colors ? new THREE.Color(colors[i] ?? 0xffffff) : base;
-      col[i * 3] = c.r;
-      col[i * 3 + 1] = c.g;
-      col[i * 3 + 2] = c.b;
+      col.set([c.r, c.g, c.b], i * 3);
     }
     g.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
     g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
     g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
-    const m = new THREE.ShaderMaterial({
-      vertexShader: pointsVert,
-      fragmentShader: pointsFrag,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
-      uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uIntensity: { value: intensity }, uTwinkle: { value: twinkle } },
-    });
+    const m = new THREE.ShaderMaterial({ vertexShader: pointsVert, fragmentShader: pointsFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uIntensity: { value: intensity }, uTwinkle: { value: twinkle } } });
     return { geo: g, mat: m };
   }, [points, color, size, intensity, twinkle, colors]);
   useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
@@ -393,13 +487,24 @@ export function catenary(out: number[], x0: number, x1: number, z: number, y: nu
   }
 }
 
+/** Cable físico de una guirnalda (tubo que cuelga en catenaria), para que las bombillas no floten. */
+export function Cable({ from, to, sag, radius = 0.025 }: { from: [number, number, number]; to: [number, number, number]; sag: number; radius?: number }) {
+  const geo = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      pts.push(new THREE.Vector3(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, radius, 5);
+  }, [from, to, sag, radius]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return <mesh geometry={geo} material={darkFrameMat} />;
+}
+
 /** Halo plano sobre el suelo (charco de luz) o vertical (halo de una farola). */
 export function Glow({ position, scale = 3, color = '#ffb46a', opacity = 0.5, flat = false }: { position: [number, number, number]; scale?: number | [number, number]; color?: string; opacity?: number; flat?: boolean }) {
   const s = Array.isArray(scale) ? scale : [scale, scale];
-  const mat = useMemo(
-    () => new THREE.MeshBasicMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-    [color, opacity],
-  );
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), [color, opacity]);
   useEffect(() => () => mat.dispose(), [mat]);
   if (flat)
     return (
@@ -414,39 +519,37 @@ export function Glow({ position, scale = 3, color = '#ffb46a', opacity = 0.5, fl
   );
 }
 
-const postMat = new THREE.MeshStandardMaterial({ color: '#141814', roughness: 0.5, metalness: 0.6 });
-const lanternMat = new THREE.MeshStandardMaterial({ color: '#fff1d0', emissive: new THREE.Color('#ffc977'), emissiveIntensity: 4, toneMapped: false });
+/* ─────────────── Farola victoriana (torneada) ─────────────── */
 
-/** Farola londinense de hierro con farol; `light` añade luz real (pocas por escena). */
+const lathe = (p: [number, number][], seg: number) => new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+const postGeo = lathe([[0, 0], [0.24, 0], [0.24, 0.12], [0.2, 0.18], [0.21, 0.32], [0.16, 0.42], [0.16, 0.62], [0.12, 0.7], [0.11, 0.9], [0.095, 2.6], [0.085, 4.1], [0.12, 4.18], [0.12, 4.3], [0.08, 4.38], [0.07, 4.9], [0.11, 4.96], [0.11, 5.02], [0, 5.02]], 18);
+const lanternGeo = lathe([[0, 0], [0.11, 0], [0.13, 0.04], [0.2, 0.5], [0.22, 0.54], [0, 0.54]], 6);
+const lanternRoofGeo = lathe([[0, 0], [0.28, 0], [0.26, 0.05], [0.14, 0.22], [0.05, 0.32], [0.06, 0.4], [0.02, 0.48], [0, 0.5]], 6);
+const lanternGlass = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: new THREE.Color('#ffc475'), emissiveIntensity: 3.2, toneMapped: false, roughness: 0.2 });
+
+/** Farola londinense de hierro fundido con farol; `light` añade luz real (pocas por escena). */
 export function Lamp({ position, light = false, triple = false, height = 5 }: { position: [number, number, number]; light?: boolean; triple?: boolean; height?: number }) {
   const [x, y, z] = position;
-  const heads = triple ? [-0.45, 0, 0.45] : [0];
+  const k = height / 5;
+  const heads = triple ? [-0.48, 0, 0.48] : [0];
+  const iron = triple ? M.ironGreen() : M.iron();
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.35, 0]} material={postMat}>
-        <cylinderGeometry args={[0.16, 0.22, 0.7, 10]} />
-      </mesh>
-      <mesh position={[0, height / 2, 0]} material={postMat}>
-        <cylinderGeometry args={[0.07, 0.1, height, 8]} />
-      </mesh>
+      <mesh geometry={postGeo} material={iron} scale={[1, k, 1]} castShadow />
       {triple && (
-        <mesh position={[0, height - 0.1, 0]} rotation-z={Math.PI / 2} material={postMat}>
-          <cylinderGeometry args={[0.04, 0.04, 1.1, 6]} />
+        <mesh position={[0, height - 0.12, 0]} rotation-z={Math.PI / 2} material={iron}>
+          <torusGeometry args={[0.48, 0.03, 6, 16, Math.PI]} />
         </mesh>
       )}
       {heads.map((dx) => (
-        <group key={dx} position={[dx, height + (triple && dx === 0 ? 0.25 : 0), 0]}>
-          <mesh position={[0, 0.2, 0]} material={lanternMat}>
-            <cylinderGeometry args={[0.16, 0.11, 0.42, 6]} />
-          </mesh>
-          <mesh position={[0, 0.48, 0]} material={postMat}>
-            <coneGeometry args={[0.24, 0.22, 6]} />
-          </mesh>
+        <group key={dx} position={[dx, height + (triple && dx === 0 ? 0.28 : 0) - (triple ? 0.1 : 0), 0]}>
+          <mesh geometry={lanternGeo} material={lanternGlass} />
+          <mesh geometry={lanternRoofGeo} material={iron} position={[0, 0.52, 0]} castShadow />
         </group>
       ))}
-      <Glow position={[0, height + 0.25, 0]} scale={triple ? 3.4 : 2.4} color="#ffbf70" opacity={0.55} />
-      <Glow position={[0, 0.02, 0]} scale={[7, 7]} color="#ffb060" opacity={0.18} flat />
-      {light && <pointLight position={[0, height + 0.1, 0]} color="#ffbe78" intensity={30} distance={22} decay={2} />}
+      <Glow position={[0, height + 0.3, 0]} scale={triple ? 3.2 : 2.2} color="#ffbf70" opacity={0.5} />
+      <Glow position={[0, 0.16, 0]} scale={[7, 7]} color="#ffb060" opacity={0.14} flat />
+      {light && <pointLight position={[0, height + 0.2, 0]} color={LIGHTS.lampColor} intensity={LIGHTS.lampIntensity} distance={LIGHTS.lampDistance} decay={2} />}
     </group>
   );
 }
@@ -461,14 +564,14 @@ void main(){
   float h = 16.0;
   p.y = mod(p.y - uTime * 11.0, h);
   p.y -= aEnd * 0.35;
-  p.x += aEnd * 0.06;
+  p.x += aEnd * 0.05;
   vec3 w = vec3(uCam.x + p.x, p.y, uCam.z + p.z);
   vA = 1.0 - smoothstep(6.0, 16.0, length(p.xz));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const rainFrag = /* glsl */ `
 varying float vA; uniform float uAmount;
-void main(){ gl_FragColor = vec4(0.75, 0.8, 0.9, 0.11 * vA * uAmount); }`;
+void main(){ gl_FragColor = vec4(0.75, 0.8, 0.9, 0.1 * vA * uAmount); }`;
 
 export function Rain({ amount = 1 }: { amount?: number }) {
   const { camera } = useThree();
@@ -483,13 +586,7 @@ export function Rain({ amount = 1 }: { amount?: number }) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    const m = new THREE.ShaderMaterial({
-      vertexShader: rainVert,
-      fragmentShader: rainFrag,
-      transparent: true,
-      depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uAmount: { value: amount } },
-    });
+    const m = new THREE.ShaderMaterial({ vertexShader: rainVert, fragmentShader: rainFrag, transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uAmount: { value: amount } } });
     return { geo: g, mat: m };
   }, [amount]);
   useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
@@ -500,89 +597,22 @@ export function Rain({ amount = 1 }: { amount?: number }) {
   return <lineSegments geometry={geo} material={mat} frustumCulled={false} />;
 }
 
-/* ─────────────── Gente ─────────────── */
-
-const coatMats = ['#15141a', '#221a16', '#2c1416', '#161b24', '#1d1d1d', '#3a3028'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 }));
-const skinMat = new THREE.MeshStandardMaterial({ color: '#2a201a', roughness: 0.8 });
-const blobMat = new THREE.MeshBasicMaterial({ map: null, color: '#000', transparent: true, opacity: 0.45, depthWrite: false });
-
-type Walker = { x: number; z: number; v: number; ph: number; s: number; coat: number; hat: boolean; bag: boolean };
-
-/** Peatones con abrigo que caminan por las aceras (o por toda la calle si es peatonal). */
-export function People({ lanes, count = 14, zMin = -70, zMax = 0, seed = 1 }: { lanes: [number, number][]; count?: number; zMin?: number; zMax?: number; seed?: number }) {
-  const walkers = useMemo<Walker[]>(() => {
-    const R = rng(seed);
-    return Array.from({ length: count }, () => {
-      const lane = lanes[(R() * lanes.length) | 0];
-      return { x: lane[0] + R() * (lane[1] - lane[0]), z: zMin + R() * (zMax - zMin), v: (R() < 0.5 ? -1 : 1) * (1 + R() * 0.5), ph: R() * 6, s: 0.92 + R() * 0.16, coat: (R() * coatMats.length) | 0, hat: R() < 0.3, bag: R() < 0.4 };
-    });
-  }, [lanes, count, zMin, zMax, seed]);
-  const refs = useRef<(THREE.Group | null)[]>([]);
-  const legs = useRef<(THREE.Group | null)[]>([]);
-  useFrame((state, dt) => {
-    const t = state.clock.elapsedTime;
-    walkers.forEach((w, i) => {
-      w.z += w.v * dt;
-      if (w.z > zMax) w.z = zMin;
-      if (w.z < zMin) w.z = zMax;
-      const g = refs.current[i];
-      if (g) {
-        g.position.set(w.x, Math.abs(Math.sin(t * 5 * Math.abs(w.v) + w.ph)) * 0.035, w.z);
-        g.rotation.y = w.v > 0 ? 0 : Math.PI;
-      }
-      const l = legs.current[i];
-      if (l) {
-        const a = Math.sin(t * 5 * Math.abs(w.v) + w.ph) * 0.45;
-        (l.children[0] as THREE.Object3D).rotation.x = a;
-        (l.children[1] as THREE.Object3D).rotation.x = -a;
-      }
-    });
-  });
-  return (
-    <group>
-      {walkers.map((w, i) => (
-        <group key={i} ref={(el) => { refs.current[i] = el; }} scale={w.s}>
-          <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2} material={blobMat}>
-            <circleGeometry args={[0.45, 16]} />
-          </mesh>
-          <group ref={(el) => { legs.current[i] = el; }} position={[0, 0.85, 0]}>
-            {[-0.1, 0.1].map((dx) => (
-              <group key={dx} position={[dx, 0, 0]}>
-                <mesh position={[0, -0.42, 0]} material={coatMats[0]}>
-                  <capsuleGeometry args={[0.07, 0.7, 4, 8]} />
-                </mesh>
-              </group>
-            ))}
-          </group>
-          <mesh position={[0, 1.22, 0]} material={coatMats[w.coat]}>
-            <capsuleGeometry args={[0.21, 0.62, 4, 12]} />
-          </mesh>
-          <mesh position={[0, 1.7, 0]} material={skinMat}>
-            <sphereGeometry args={[0.11, 12, 10]} />
-          </mesh>
-          {w.hat && (
-            <mesh position={[0, 1.79, 0]} material={coatMats[1]}>
-              <sphereGeometry args={[0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            </mesh>
-          )}
-          {w.bag && (
-            <mesh position={[0.28, 0.95, 0]} material={coatMats[5]}>
-              <boxGeometry args={[0.1, 0.32, 0.34]} />
-            </mesh>
-          )}
-        </group>
-      ))}
-    </group>
-  );
-}
-
 /* ─────────────── Autobús de dos pisos ─────────────── */
 
-const busRed = new THREE.MeshPhysicalMaterial({ color: '#b3141b', roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.15 });
 const busDark = new THREE.MeshStandardMaterial({ color: '#0e0e10', roughness: 0.6 });
-const busWin = new THREE.MeshStandardMaterial({ color: '#2a2016', emissive: new THREE.Color('#ffcf8a'), emissiveIntensity: 1.1, roughness: 0.15 });
+const busWin = new THREE.MeshPhysicalMaterial({ color: '#0e0b09', emissive: new THREE.Color('#ffc27a'), emissiveIntensity: 0.32, roughness: 0.05, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });
 const headMat = new THREE.MeshStandardMaterial({ color: '#fff', emissive: new THREE.Color('#fff4dd'), emissiveIntensity: 6, toneMapped: false });
 const tailMat = new THREE.MeshStandardMaterial({ color: '#f00', emissive: new THREE.Color('#ff2010'), emissiveIntensity: 5, toneMapped: false });
+const tyreGeo = new THREE.TorusGeometry(0.42, 0.14, 10, 24);
+const busBodyGeo = (() => {
+  // caja con esquinas redondeadas (perfil extruido a lo largo del autobús)
+  const w = 2.5, h = 3.9, r = 0.35;
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, 0).lineTo(w / 2 - r, 0).quadraticCurveTo(w / 2, 0, w / 2, r).lineTo(w / 2, h - r).quadraticCurveTo(w / 2, h, w / 2 - r, h).lineTo(-w / 2 + r, h).quadraticCurveTo(-w / 2, h, -w / 2, h - r).lineTo(-w / 2, r).quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 10.6, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.12, bevelSegments: 4, curveSegments: 6 });
+  g.translate(0, 0.4, -5.3);
+  return g;
+})();
 
 export function Bus({ lane, speed, zMin = -110, zMax = 10, start = -40 }: { lane: number; speed: number; zMin?: number; zMax?: number; start?: number }) {
   const ref = useRef<THREE.Group>(null);
@@ -593,59 +623,83 @@ export function Bus({ lane, speed, zMin = -110, zMax = 10, start = -40 }: { lane
     if (z.current < zMin) z.current = zMax;
     if (ref.current) ref.current.position.z = z.current;
   });
-  const toward = speed > 0; // se acerca a la cámara: vemos el frontal
+  const toward = speed > 0;
   return (
     <group ref={ref} position={[lane, 0, start]} rotation-y={toward ? 0 : Math.PI}>
-      <mesh position={[0, 2.3, 0]} material={busRed}>
-        <boxGeometry args={[2.5, 3.9, 10.8]} />
+      <mesh geometry={busBodyGeo} material={M.redPaint()} castShadow receiveShadow />
+      <mesh position={[0, 0.55, 0]} material={busDark}>
+        <boxGeometry args={[2.4, 0.5, 10.4]} />
       </mesh>
-      <mesh position={[0, 0.45, 0]} material={busDark}>
-        <boxGeometry args={[2.45, 0.5, 10.6]} />
-      </mesh>
-      {[1.45, 3.25].map((y) => (
+      {[1.75, 3.45].map((y) => (
         <group key={y}>
-          {[-1.26, 1.26].map((x) => (
-            <mesh key={x} position={[x, y + 0.15, 0.3]} material={busWin}>
-              <boxGeometry args={[0.02, 0.95, 9.4]} />
+          {[-1.32, 1.32].map((x) => (
+            <mesh key={x} position={[x, y, 0.2]} material={busWin}>
+              <boxGeometry args={[0.02, 0.9, 8.8]} />
             </mesh>
           ))}
-          <mesh position={[0, y + 0.15, 5.41]} material={busWin}>
-            <boxGeometry args={[2.2, 0.95, 0.02]} />
+          <mesh position={[0, y, 5.52]} material={busWin}>
+            <boxGeometry args={[2.1, 0.9, 0.02]} />
           </mesh>
         </group>
       ))}
-      <mesh position={[0, 4.1, 5.41]}>
-        <boxGeometry args={[1.6, 0.32, 0.02]} />
-        <meshStandardMaterial color="#111" emissive="#ffb030" emissiveIntensity={2} toneMapped={false} />
-      </mesh>
       {[-0.95, 0.95].map((x) => (
         <group key={x}>
-          <mesh position={[x, 0.75, 5.42]} material={headMat}>
-            <circleGeometry args={[0.13, 12]} />
+          <mesh position={[x, 0.9, 5.55]} material={headMat}>
+            <circleGeometry args={[0.13, 16]} />
           </mesh>
-          <mesh position={[x, 0.9, -5.42]} rotation-y={Math.PI} material={tailMat}>
-            <circleGeometry args={[0.12, 10]} />
+          <mesh position={[x, 1.05, -5.55]} rotation-y={Math.PI} material={tailMat}>
+            <circleGeometry args={[0.12, 12]} />
           </mesh>
         </group>
       ))}
-      {[-3.4, 3.4].map((zz) =>
-        [-1.2, 1.2].map((x) => (
-          <mesh key={`${zz}${x}`} position={[x, 0.5, zz]} rotation-z={Math.PI / 2} material={busDark}>
-            <cylinderGeometry args={[0.5, 0.5, 0.3, 16]} />
-          </mesh>
-        )),
-      )}
-      <Glow position={[0, 0.03, 8]} scale={[4, 9]} color="#fff0d0" opacity={0.25} flat />
-      <Glow position={[0, 0.03, -6.5]} scale={[3.5, 3.5]} color="#ff2a18" opacity={0.25} flat />
-      <Glow position={[0.95, 0.75, 5.6]} scale={1.4} color="#fff2dc" opacity={0.9} />
-      <Glow position={[-0.95, 0.75, 5.6]} scale={1.4} color="#fff2dc" opacity={0.9} />
+      {[-3.4, 3.4].map((zz) => [-1.15, 1.15].map((x) => <mesh key={`${zz}${x}`} position={[x, 0.56, zz]} rotation-y={Math.PI / 2} geometry={tyreGeo} material={busDark} castShadow />))}
+      <Glow position={[0, 0.03, 8]} scale={[4, 9]} color="#fff0d0" opacity={0.22} flat />
+      <Glow position={[0, 0.03, -6.5]} scale={[3.5, 3.5]} color="#ff2a18" opacity={0.22} flat />
+      <Glow position={[0.95, 0.9, 5.7]} scale={1.4} color="#fff2dc" opacity={0.9} />
+      <Glow position={[-0.95, 0.9, 5.7]} scale={1.4} color="#fff2dc" opacity={0.9} />
     </group>
   );
 }
 
-/* ─────────────── Ambiente común ─────────────── */
+/* ─────────────── Luna con sombras + ambiente ─────────────── */
 
-export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = ['#8a8faa', '#3a2a1a'], hemiI = 1.1, children }: { fog?: string; density?: number; hemi?: [string, string]; hemiI?: number; children?: ReactNode }) {
+function Moon() {
+  const ref = useRef<THREE.DirectionalLight>(null);
+  const { camera, scene } = useThree();
+  const q = quality();
+  useEffect(() => {
+    const l = ref.current;
+    if (!l) return;
+    scene.add(l.target);
+    const c = l.shadow.camera as THREE.OrthographicCamera;
+    const a = SHADOWS.area / 2;
+    Object.assign(c, { left: -a, right: a, top: a, bottom: -a, near: 1, far: 300 });
+    c.updateProjectionMatrix();
+    return () => {
+      scene.remove(l.target);
+    };
+  }, [scene]);
+  useFrame(() => {
+    const l = ref.current;
+    if (!l) return;
+    const d = LIGHTS.moonDirection;
+    l.target.position.set(camera.position.x, 0, camera.position.z - 20);
+    l.position.set(l.target.position.x + d[0] * 120, d[1] * 120, l.target.position.z + d[2] * 120);
+  });
+  return (
+    <directionalLight
+      ref={ref}
+      color={LIGHTS.moonColor}
+      intensity={LIGHTS.moonIntensity}
+      castShadow={SHADOWS.enabled}
+      shadow-mapSize={[SHADOWS.mapSize[q], SHADOWS.mapSize[q]]}
+      shadow-bias={SHADOWS.bias}
+      shadow-normalBias={SHADOWS.normalBias}
+    />
+  );
+}
+
+export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = [LIGHTS.fillSky, LIGHTS.fillGround], hemiI = LIGHTS.fillIntensity, children }: { fog?: string; density?: number; hemi?: [string, string]; hemiI?: number; children?: ReactNode }) {
   const { scene } = useThree();
   useEffect(() => {
     scene.fog = new THREE.FogExp2(fog, density);
@@ -653,10 +707,16 @@ export function Atmosphere({ fog = '#1c1520', density = 0.028, hemi = ['#8a8faa'
       scene.fog = null;
     };
   }, [scene, fog, density]);
+  // UV en metros para las piedras de los monumentos (se hace una vez por malla)
+  const root = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    if (root.current) applyWorldUV(root.current);
+  });
   return (
     <>
       <hemisphereLight args={[hemi[0], hemi[1], hemiI]} />
-      {children}
+      <Moon />
+      <group ref={root}>{children}</group>
     </>
   );
 }

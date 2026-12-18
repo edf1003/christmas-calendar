@@ -17,6 +17,7 @@ import {
   Trafalgar,
   angelPoints,
 } from './landmarks';
+import { Bench, Bollards, PhoneBox, PostBox } from './props';
 import type { FacadeStyle } from './textures';
 
 export type Stop = {
@@ -89,6 +90,8 @@ function FortnumScene() {
         ))}
       </group>
       <Fortnum z={-24} />
+      <PhoneBox position={[-5, 0.14, 19]} rotation={0.3} />
+      <PostBox position={[3.5, 0.14, 18.5]} />
       <LightPoints points={garlands} size={0.1} intensity={2.8} />
       {/* la acera de enfrente: detrás de la cámara */}
       <Backdrop z={24} style={[portland, portlandWarm]} seed={5} half={60} />
@@ -134,6 +137,9 @@ function OxfordScene() {
       <Selfridges x={13} from={-6} to={-70} />
       <Row side={1} x={13} from={-70} to={-160} hmin={20} hmax={28} style={[portland, brick]} seed={33} />
       <LightCurtains half={13} from={70} to={-130} />
+      <PhoneBox position={[-11.2, 0.14, -6]} rotation={Math.PI / 2} />
+      <PostBox position={[10.6, 0.14, -2]} />
+      <Bollards x={-9.9} from={30} to={-30} step={3} seed={3} />
       <Bus lane={-4.2} speed={-4.5} zMin={-140} zMax={70} start={-30} />
       <Bus lane={4.2} speed={5} zMin={-140} zMax={70} start={-80} />
       {lampsAlong(-9.8, 70, -120, 16)}
@@ -163,6 +169,8 @@ function RegentScene() {
       <Pavement x={10.3} width={3.4} from={70} to={-52} />
       <Row side={-1} x={-12} from={70} to={-52} hmin={21} hmax={22.5} style={regency} seed={41} roofs={['mansard']} />
       <Row side={1} x={12} from={70} to={-52} hmin={21} hmax={22.5} style={regency} seed={42} roofs={['mansard']} />
+      <PhoneBox position={[-10.6, 0.14, 8]} rotation={Math.PI / 2} />
+      <PostBox position={[9.8, 0.14, 11]} />
       <LightPoints points={angels} size={0.085} intensity={3.6} color="#fff3dc" twinkle={0.4} />
       <Bus lane={-3.8} speed={-4} zMin={-50} zMax={65} start={-20} />
       <Bus lane={3.8} speed={4.5} zMin={-50} zMax={65} start={30} />
@@ -217,6 +225,8 @@ function PiccadillyScene() {
       <Row side={1} x={15} from={70} to={-12} hmin={20} hmax={24} style={[portland, portlandWarm]} seed={63} />
       <PiccadillyScreens />
       <Eros position={[-4, 0, -14]} />
+      <Bollards x={-7} from={4} to={-22} step={2.2} seed={6} />
+      <PostBox position={[-11, 0.14, 2]} />
       {lampsAlong(-10, 60, -40, 12)}
       {lampsAlong(10, 54, -10, 12)}
     </Night>
@@ -230,6 +240,8 @@ function TrafalgarScene() {
     <Night density={0.014} fog="#1c1826">
       <WetGround size={[220, 240]} center={[0, -20]} color="#4a4540" strength={3} />
       <Trafalgar />
+      <Bench position={[-6, 0, 4]} rotation={0.2} />
+      <Bench position={[6, 0, 4]} rotation={-0.2} />
       <Row side={-1} x={-42} from={60} to={-60} hmin={20} hmax={26} style={[portland, portlandWarm]} seed={71} />
       <Row side={1} x={42} from={60} to={-60} hmin={20} hmax={26} style={[portland, portlandWarm]} seed={72} />
       <Backdrop z={60} style={[portland, portlandWarm]} seed={73} half={42} />
@@ -286,6 +298,8 @@ function StPaulsScene() {
       <Row side={-1} x={-10} from={80} to={-58} hmin={15} hmax={20} style={[portland, brick, portlandWarm]} seed={91} />
       <Row side={1} x={10} from={80} to={-58} hmin={15} hmax={20} style={[portland, brick]} seed={92} />
       <StPauls z={-80} />
+      <PhoneBox position={[-8, 0.14, -4]} rotation={Math.PI / 2} />
+      <Bollards x={6.4} from={20} to={-40} step={3} seed={9} />
       <Bus lane={3} speed={-3} zMin={-62} zMax={70} start={-35} />
       {lampsAlong(-7, 70, -58, 13)}
       {lampsAlong(7, 64, -58, 13)}
@@ -311,6 +325,8 @@ function TowerScene() {
         <meshStandardMaterial color="#3a3430" roughness={0.8} />
       </mesh>
       {rail}
+      <Bench position={[-4, 0, 2]} />
+      <Bench position={[5, 0, 2]} />
       <WetGround size={[900, 600]} center={[0, -300]} y={-4} color="#0c1018" strength={6} />
       <group position={[0, -4, 0]}>
         <TowerBridge z={-130} />

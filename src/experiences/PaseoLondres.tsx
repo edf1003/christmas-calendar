@@ -1,10 +1,10 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import { Suspense, useCallback, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { paseoLondres } from '../content/experiencias';
+import { RENDER } from './londres/config';
+import { NightEnvironment, PostFX } from './londres/post';
 import { STOPS, type Stop } from './londres/stops';
 import type { ExperienceProps } from './registry';
 
@@ -75,12 +75,8 @@ function Scene({ stop, look, walk, onWalkOut }: { stop: Stop; look: MutableRefOb
     <>
       <CameraRig stop={stop} look={look} walk={walk} onWalkOut={onWalkOut} />
       <S />
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur intensity={1.15} luminanceThreshold={0.72} luminanceSmoothing={0.25} radius={0.75} />
-        <Vignette darkness={0.6} offset={0.22} />
-        <Noise opacity={0.06} blendFunction={BlendFunction.OVERLAY} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
+      <NightEnvironment />
+      <PostFX />
     </>
   );
 }
@@ -227,8 +223,9 @@ function Paseo({ onClose }: { onClose: () => void }) {
       <div className="paseo-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => (drag.current = null)}>
         <Canvas
           flat
-          dpr={[1, 1.5]}
-          gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+          shadows={{ type: THREE.PCFSoftShadowMap }}
+          dpr={RENDER.dpr}
+          gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, outputColorSpace: THREE.SRGBColorSpace }}
           camera={{ fov: 62, near: 0.1, far: 1200, position: [0, 1.7, 0] }}
           onCreated={(s) => {
             camRef.current = s.camera;

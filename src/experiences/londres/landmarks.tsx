@@ -2,9 +2,12 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Glow, LightPoints, catenary } from './kit';
+import { floodStone, M } from './materials';
 import { adventTexture, clockTexture, gothicTexture, ledTexture, rng } from './textures';
 
-const stoneLit = (c = '#d8c7a6') => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+const stoneLit = (c = '#d8c7a6') => floodStone(c);
+
+
 
 /* ─────────────── Fortnum & Mason: fachada-calendario de Adviento ─────────────── */
 
@@ -142,7 +145,7 @@ export function Selfridges({ x = 13, from = -6, to = -70 }: { x?: number; from?:
     for (let z = from; z > to; z -= 5.5) out.push(z);
     return out;
   }, [from, to]);
-  const stone = useMemo(() => stoneLit('#cdbb98'), []);
+  const stone = floodStone('#e8dcc4', '#3a2a18', 0.6);
   const lights = useMemo(() => {
     const out: number[] = [];
     for (const z of cols) for (let y = 6; y < 22; y += 0.3) out.push(x - 1.3, y, z - 0.01);
@@ -418,8 +421,8 @@ export function PiccadillyScreens() {
 }
 
 export function Eros({ position = [-3, 0, -16] as [number, number, number] }) {
-  const bronze = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a2a1c', roughness: 0.35, metalness: 0.85 }), []);
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6a5f55', roughness: 0.7 }), []);
+  const bronze = M.bronze();
+  const stone = floodStone('#9a8f84');
   const ring = useMemo(() => {
     const out: number[] = [];
     for (let a = 0; a < Math.PI * 2; a += 0.12) out.push(Math.cos(a) * 3.6, 0.6, Math.sin(a) * 3.6);
@@ -467,7 +470,7 @@ export function Eros({ position = [-3, 0, -16] as [number, number, number] }) {
 /* ─────────────── Trafalgar Square ─────────────── */
 
 export function Trafalgar() {
-  const stone = useMemo(() => stoneLit('#cfc0a2'), []);
+  const stone = floodStone('#efe2c8', '#3a2a18', 0.5);
   const tree = useMemo(() => {
     // árbol noruego: hileras verticales de bombillas blancas, como el de verdad
     const out: number[] = [];
@@ -676,8 +679,8 @@ export function LondonEye({ position = [-70, 0, 20] as [number, number, number] 
 /* ─────────────── St Paul's ─────────────── */
 
 export function StPauls({ z = -78 }: { z?: number }) {
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e2d6bf', roughness: 0.85, emissive: new THREE.Color('#5a4630'), emissiveIntensity: 0.5 }), []);
-  const lead = useMemo(() => new THREE.MeshStandardMaterial({ color: '#59605f', roughness: 0.45, metalness: 0.5, emissive: new THREE.Color('#1c1f22'), emissiveIntensity: 0.6 }), []);
+  const stone = floodStone('#fff4e0', '#6a5236', 0.75);
+  const lead = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#59605f', roughness: 0.4, metalness: 0.7, clearcoat: 0.3, emissive: new THREE.Color('#1c1f22'), emissiveIntensity: 0.6 }), []);
   const cols = (n: number, w: number, y: number, h: number, zz: number, r: number) =>
     Array.from({ length: n }, (_, i) => (
       <mesh key={`${y}${i}`} position={[-w / 2 + (w * i) / (n - 1), y + h / 2, zz]} material={stone}>
@@ -759,8 +762,8 @@ export function StPauls({ z = -78 }: { z?: number }) {
 /* ─────────────── Tower Bridge ─────────────── */
 
 export function TowerBridge({ z = -120 }: { z?: number }) {
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: '#cdb48a', roughness: 0.8, emissive: new THREE.Color('#6a4a22'), emissiveIntensity: 0.7 }), []);
-  const blue = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6aa3c4', roughness: 0.5, metalness: 0.3, emissive: new THREE.Color('#1c3a50'), emissiveIntensity: 0.8 }), []);
+  const stone = floodStone('#f0d6a8', '#6a4a22', 0.8);
+  const blue = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#6aa3c4', roughness: 0.35, metalness: 0.4, clearcoat: 0.6, emissive: new THREE.Color('#1c3a50'), emissiveIntensity: 0.8 }), []);
   const slate = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4e5a63', roughness: 0.6 }), []);
   const deckY = 9, walkY = 44;
   const lights = useMemo(() => {
