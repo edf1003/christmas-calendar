@@ -232,53 +232,170 @@ function build() {
   BACKW = W + (WW - W) * .72;
   const tableY = H * .63, floorY = H * .76;
 
-  /* Pared del fondo (se mueve más despacio: parallax) */
+  /* Posiciones de lámparas y mostrador (hacen falta para hornear la luz de la pared) */
+  const mx = WW - COUNTER + W * .12, mw = COUNTER - W * .2, my = H * .56;
+  const rx = mx + mw * .52, rw = Math.min(W * .34, 150), rh = rw * .75, ry = my - rh;
+  const tx = mx + mw * .18, ty = my;
+  const RB = rng(7);
+  bulbs.length = 0;
+  SONGS.forEach((_, i) => bulbs.push({ x: ENTRY + i * CW + CW / 2 + (RB() - .5) * CW * .2, y: H * (.17 + RB() * .04), ph: RB() * 6 }));
+  bulbs.push({ x: rx + rw / 2, y: H * .2, ph: 1 }, { x: tx, y: H * .23, ph: 2 }, { x: ENTRY * .55, y: H * .2, ph: 3 });
+  const K = (BACKW - W) / Math.max(1, WW - W);
+  const toBack = (f) => W / 2 + (f - W / 2) * K; // dónde cae en la pared una lámpara del primer plano
+
+  /* Pared del fondo (se mueve más despacio: parallax). Se pinta "a plena luz" y luego se multiplica por un mapa de luz. */
   let c; [back, c] = layer(BACKW, H);
-  // ladrillo cálido en penumbra
-  c.fillStyle = '#2a1812'; c.fillRect(0, 0, BACKW, H);
-  const bh = 13, bw = 34;
-  for (let y = H * .06, row = 0; y < floorY; y += bh, row++) for (let x = -(row % 2) * bw / 2; x < BACKW; x += bw) {
-    const v = 30 + R() * 22; c.fillStyle = `rgb(${v + 38},${v + 10},${v - 4})`; c.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+  const wallTop = H * .075, dado = H * .5;
+  // techo y moldura
+  const cg = c.createLinearGradient(0, 0, 0, wallTop); cg.addColorStop(0, '#0c0705'); cg.addColorStop(1, '#2a1a10');
+  c.fillStyle = cg; c.fillRect(0, 0, BACKW, wallTop);
+  for (let x = 0; x < BACKW; x += 150) { c.fillStyle = '#1a0f08'; c.fillRect(x, 0, 26, wallTop); c.fillStyle = 'rgba(255,200,150,.08)'; c.fillRect(x, 0, 2, wallTop); }
+  woodFill(c, 0, wallTop - 4, BACKW, 9, '#6a4428', R, false, .3);
+  c.fillStyle = 'rgba(255,220,170,.35)'; c.fillRect(0, wallTop - 4, BACKW, 1.2);
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, wallTop + 5, BACKW, 3);
+  // ladrillo visto con llagas, canto iluminado y manchas de hollín
+  c.fillStyle = '#8a7462'; c.fillRect(0, wallTop + 5, BACKW, dado - wallTop - 5);
+  const bh = 14, bw = 38;
+  for (let y = wallTop + 6, row = 0; y < dado; y += bh, row++) for (let x = -(row % 2) * bw / 2; x < BACKW; x += bw) {
+    const hue = 10 + R() * 14, sat = 38 + R() * 18, lig = 30 + R() * 14 - (R() < .08 ? 10 : 0);
+    c.fillStyle = `hsl(${hue},${sat}%,${lig}%)`; c.fillRect(x + 1.2, y + 1.2, bw - 2.4, bh - 2.4);
+    c.fillStyle = 'rgba(255,220,190,.12)'; c.fillRect(x + 1.2, y + 1.2, bw - 2.4, 1.2);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 1.2, y + bh - 2.6, bw - 2.4, 1.4);
   }
-  // estanterías con lomos de discos a lo largo de la pared
-  for (let x = 30; x < BACKW - 60; x += 240 + R() * 80) {
-    const sw = 170 + R() * 60;
-    for (const sy of [H * .2, H * .36]) {
-      woodFill(c, x - 6, sy + 64, sw + 12, 7, '#4a2c1a', R, false, .3);
-      for (let xx = x; xx < x + sw;) { const t = 3 + R() * 4; const hgt = 52 + R() * 10; c.fillStyle = `hsl(${R() * 360},${20 + R() * 35}%,${18 + R() * 30}%)`; c.fillRect(xx, sy + 64 - hgt, t, hgt); xx += t + .6; }
+  for (let i = 0; i < BACKW / 90; i++) glow(c, R() * BACKW, wallTop + R() * (dado - wallTop), 30 + R() * 80, 'rgba(20,10,6,1)', .18 + R() * .18, .7);
+  // zócalo de madera con cuarterones
+  woodFill(c, 0, dado, BACKW, H * .76 - dado, '#5a3620', R, true, .3);
+  for (let x = 10; x < BACKW; x += 92) {
+    const py = dado + 16, ph = H * .76 - dado - 26;
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, py, 78, ph);
+    c.fillStyle = 'rgba(255,210,160,.14)'; c.fillRect(x + 3, py + 3, 72, ph - 6);
+    woodFill(c, x + 6, py + 6, 66, ph - 12, '#6a4228', R, true, .25);
+  }
+  woodFill(c, 0, dado - 6, BACKW, 10, '#7a4e2e', R, false, .35);
+  c.fillStyle = 'rgba(255,225,180,.4)'; c.fillRect(0, dado - 6, BACKW, 1.2);
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, dado + 4, BACKW, 3);
+
+  // muebles de estantes con discos (de canto y alguno de cara, con vuestras portadas) y, entre ellos, cuadros
+  const shelfTop = wallTop + H * .035, shelfBot = dado - H * .03, rows = 3, gapH = (shelfBot - shelfTop) / rows;
+  let face = 0;
+  for (let x = 24; x < BACKW - 40;) {
+    const uw = 190 + R() * 70;
+    // mueble
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x + 6, shelfTop + 6, uw, shelfBot - shelfTop); // sombra
+    woodFill(c, x, shelfTop, uw, shelfBot - shelfTop, '#3a2212', R, true, .2);
+    for (let r = 0; r < rows; r++) {
+      const y0 = shelfTop + r * gapH + 6, y1 = shelfTop + (r + 1) * gapH;
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x + 8, y0, uw - 16, 6);
+      for (let xx = x + 9; xx < x + uw - 10;) {
+        if (R() < .07 && xx < x + uw - 10 - gapH) {
+          // disco de cara, apoyado
+          const s = gapH * .78; const img = coverOf(face++ % SONGS.length);
+          c.save(); c.translate(xx + s / 2, y1 - 3); c.rotate(-.04 - R() * .05); c.drawImage(img, -s / 2, -s, s, s);
+          c.fillStyle = 'rgba(255,240,210,.1)'; c.fillRect(-s / 2, -s, s, s * .3); c.restore();
+          xx += s + 4; continue;
+        }
+        const t = 2.4 + R() * 3.4, hgt = (gapH - 12) * (.82 + R() * .16), lean = R() < .06 ? (R() - .5) * .25 : 0;
+        c.save(); c.translate(xx, y1 - 3); c.rotate(lean);
+        c.fillStyle = `hsl(${R() * 360},${15 + R() * 40}%,${22 + R() * 38}%)`; c.fillRect(0, -hgt, t, hgt);
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, -hgt, .8, hgt);
+        c.restore();
+        xx += t + .5;
+      }
+      woodFill(c, x + 2, y1 - 4, uw - 4, 7, '#6a4026', R, false, .35);
+      c.fillStyle = 'rgba(255,220,170,.35)'; c.fillRect(x + 2, y1 - 4, uw - 4, 1);
     }
+    woodFill(c, x - 4, shelfTop - 4, 8, shelfBot - shelfTop + 8, '#5a361e', R, true, .3);
+    woodFill(c, x + uw - 4, shelfTop - 4, 8, shelfBot - shelfTop + 8, '#5a361e', R, true, .3);
+    woodFill(c, x - 6, shelfTop - 8, uw + 12, 8, '#6e4528', R, false, .3);
+    x += uw;
+    // hueco con cartel y disco de oro enmarcado
+    const gw = 120 + R() * 50, gx = x + gw / 2;
+    const pw = Math.min(gw * .62, 78), ph = pw * 1.38, py = shelfTop + 4;
+    c.save(); c.translate(gx, py + ph / 2); c.rotate((R() - .5) * .04);
+    c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(-pw / 2 - 2, -ph / 2 + 4, pw + 10, ph + 6);
+    c.fillStyle = '#1a100a'; c.fillRect(-pw / 2 - 5, -ph / 2 - 5, pw + 10, ph + 10);
+    const hue = R() * 360, pg = c.createLinearGradient(0, -ph / 2, 0, ph / 2);
+    pg.addColorStop(0, `hsl(${hue},55%,62%)`); pg.addColorStop(1, `hsl(${(hue + 40) % 360},50%,30%)`);
+    c.fillStyle = pg; c.fillRect(-pw / 2, -ph / 2, pw, ph);
+    c.fillStyle = 'rgba(255,245,225,.85)'; c.beginPath(); c.arc(0, -ph * .1, pw * .3, 0, 7); c.fill();
+    c.fillStyle = 'rgba(25,15,10,.85)'; c.beginPath(); c.arc(0, -ph * .1, pw * .07, 0, 7); c.fill();
+    c.font = `700 ${pw * .16}px Georgia, serif`; c.textAlign = 'center'; c.fillStyle = 'rgba(255,245,225,.9)';
+    c.fillText(['LIVE', 'TOUR', 'VINYL', 'SOUL', 'JAZZ'][(R() * 5) | 0], 0, ph * .3);
+    c.fillRect(-pw * .3, ph * .36, pw * .6, 2);
+    const gl = c.createLinearGradient(-pw / 2, -ph / 2, pw / 2, ph / 2); gl.addColorStop(0, 'rgba(255,255,255,.16)'); gl.addColorStop(.4, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(-pw / 2, -ph / 2, pw, ph);
+    c.restore();
+    // disco de oro
+    const gs = Math.min(gw * .5, 62), gy = py + ph + 22;
+    if (gy + gs < dado - 10) {
+      c.fillStyle = '#120a06'; c.fillRect(gx - gs / 2 - 4, gy - 4, gs + 8, gs * 1.25 + 8);
+      c.fillStyle = '#2a1c14'; c.fillRect(gx - gs / 2, gy, gs, gs * 1.25);
+      const og = c.createRadialGradient(gx - gs * .1, gy + gs * .4, 0, gx, gy + gs * .5, gs * .42);
+      og.addColorStop(0, '#fff2b8'); og.addColorStop(.5, '#d4a43c'); og.addColorStop(1, '#7a5418');
+      c.fillStyle = og; c.beginPath(); c.arc(gx, gy + gs * .5, gs * .4, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(90,60,20,.5)'; c.lineWidth = .6; for (let r = gs * .14; r < gs * .4; r += 2.2) { c.beginPath(); c.arc(gx, gy + gs * .5, r, 0, 7); c.stroke(); }
+      c.fillStyle = '#efe2c4'; c.fillRect(gx - gs * .3, gy + gs * 1.02, gs * .6, gs * .12);
+    }
+    x += gw;
   }
-  // carteles enmarcados
-  for (let x = 150; x < BACKW - 100; x += 360 + R() * 140) {
-    const pw = 64 + R() * 30, ph = pw * 1.35, py = H * .1 + R() * 10;
-    c.fillStyle = '#120b07'; c.fillRect(x - 5, py - 5, pw + 10, ph + 10);
-    const gr = c.createLinearGradient(x, py, x + pw, py + ph); gr.addColorStop(0, `hsl(${R() * 360},45%,45%)`); gr.addColorStop(1, `hsl(${R() * 360},45%,25%)`);
-    c.fillStyle = gr; c.fillRect(x, py, pw, ph);
-    c.fillStyle = 'rgba(255,240,210,.7)'; c.beginPath(); c.arc(x + pw / 2, py + ph * .42, pw * .28, 0, 7); c.fill();
-    c.fillStyle = 'rgba(20,10,6,.8)'; c.beginPath(); c.arc(x + pw / 2, py + ph * .42, pw * .06, 0, 7); c.fill();
-    c.fillRect(x + pw * .15, py + ph * .8, pw * .7, 3); c.fillRect(x + pw * .25, py + ph * .86, pw * .5, 2);
+  // escaparate de la entrada: calle de noche con lluvia, luces desenfocadas y reflejos en el suelo
+  const dx = W * .08, dw = W * .5, dy = H * .12, dh = H * .55;
+  const sg = c.createLinearGradient(0, dy, 0, dy + dh); sg.addColorStop(0, '#0a1424'); sg.addColorStop(.6, '#1c2a46'); sg.addColorStop(1, '#2c3552');
+  c.fillStyle = sg; c.fillRect(dx, dy, dw, dh);
+  c.fillStyle = '#0e1322'; for (let x = dx; x < dx + dw; x += 26 + R() * 30) { const hh = dh * (.25 + R() * .25); c.fillRect(x, dy + dh * .62 - hh, 22 + R() * 20, hh); }
+  for (let i = 0; i < 40; i++) glow(c, dx + R() * dw, dy + dh * (.3 + R() * .38), 4 + R() * 14, ['rgba(255,190,120,1)', 'rgba(150,180,255,1)', 'rgba(255,120,110,1)'][(R() * 3) | 0], .3 + R() * .3);
+  for (let i = 0; i < 16; i++) { const bx2 = dx + R() * dw; glow(c, bx2, dy + dh * (.78 + R() * .2), 8 + R() * 12, 'rgba(255,200,140,1)', .22, 2.2); }
+  c.strokeStyle = 'rgba(190,210,255,.18)'; c.lineWidth = .8;
+  for (let i = 0; i < 120; i++) { const x0 = dx + R() * dw, y0 = dy + R() * dh; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 - 2, y0 + 8 + R() * 10); c.stroke(); }
+  woodFill(c, dx - 8, dy - 8, dw + 16, 10, '#4a2c18', R, false, .3); woodFill(c, dx - 8, dy + dh - 2, dw + 16, 12, '#4a2c18', R, false, .3);
+  woodFill(c, dx - 8, dy, 9, dh, '#4a2c18', R, true, .3); woodFill(c, dx + dw - 1, dy, 9, dh, '#4a2c18', R, true, .3); woodFill(c, dx + dw / 2 - 3, dy, 6, dh, '#4a2c18', R, true, .3);
+  woodFill(c, dx, dy + dh * .42, dw, 6, '#4a2c18', R, false, .3);
+  const rg0 = c.createLinearGradient(dx, dy, dx + dw, dy + dh); rg0.addColorStop(0, 'rgba(255,255,255,.07)'); rg0.addColorStop(.35, 'rgba(255,255,255,0)'); rg0.addColorStop(.7, 'rgba(255,255,255,.04)'); rg0.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = rg0; c.fillRect(dx, dy, dw, dh);
+
+  /* Mapa de luz de la pared: ambiente bajo + manchas de cada lámpara + luz fría del escaparate + el neón */
+  const [lm, l] = layer(BACKW, H);
+  l.fillStyle = 'rgb(58,46,44)'; l.fillRect(0, 0, BACKW, H);
+  l.globalCompositeOperation = 'lighter';
+  for (const b of bulbs) {
+    const bx2 = toBack(b.x);
+    glow(l, bx2, b.y + H * .2, H * .36, 'rgba(255,176,110,1)', .9, 1.15);
+    glow(l, bx2, b.y + H * .06, H * .12, 'rgba(255,214,160,1)', .7, .8);
   }
-  // letrero de neón al fondo, sobre la caja
-  const neonX = BACKW - W * .5;
-  c.save(); c.font = `italic ${H * .055}px Georgia, serif`; c.textAlign = 'center';
-  c.shadowColor = 'rgba(255,90,120,.9)'; c.shadowBlur = 24; c.fillStyle = '#ffc6d2'; c.fillText('discos', neonX, H * .14); c.shadowBlur = 8; c.fillText('discos', neonX, H * .14); c.restore();
-  // ventana de la entrada (calle azul de noche al otro lado)
-  const dx = W * .1, dw = W * .45, dy = H * .14, dh = H * .5;
-  const sg = c.createLinearGradient(0, dy, 0, dy + dh); sg.addColorStop(0, '#0d1a2e'); sg.addColorStop(1, '#2a3550'); c.fillStyle = sg; c.fillRect(dx, dy, dw, dh);
-  for (let i = 0; i < 26; i++) glow(c, dx + R() * dw, dy + dh * (.45 + R() * .5), 6 + R() * 16, R() < .5 ? 'rgba(255,190,120,1)' : 'rgba(150,180,255,1)', .25);
-  c.strokeStyle = '#1a0f09'; c.lineWidth = 7; c.strokeRect(dx, dy, dw, dh); c.lineWidth = 4; c.beginPath(); c.moveTo(dx + dw / 2, dy); c.lineTo(dx + dw / 2, dy + dh); c.moveTo(dx, dy + dh * .45); c.lineTo(dx + dw, dy + dh * .45); c.stroke();
-  c.save(); c.font = `600 ${Math.max(11, H * .016)}px -apple-system, system-ui, sans-serif`; c.fillStyle = 'rgba(255,240,220,.55)'; c.textAlign = 'center'; c.fillText('ABIERTO', dx + dw * .25, dy + dh * .3); c.restore();
-  // oscurecer hacia el techo y el suelo (luz de ambiente baja)
-  const sh = c.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.85)'); sh.addColorStop(.35, 'rgba(0,0,0,.35)'); sh.addColorStop(.7, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,.9)');
+  glow(l, dx + dw / 2, dy + dh * .5, dw * .9, 'rgba(70,100,160,1)', .7, 1);
+  const neonX = toBack(rx + rw / 2) + W * .02, neonY = H * .055 + wallTop * .5 + H * .04;
+  glow(l, neonX, neonY, W * .4, 'rgba(255,70,120,1)', .6, .6);
+  glow(l, toBack(tx), ty - H * .05, H * .18, 'rgba(255,190,120,1)', .35, 1);
+  l.globalCompositeOperation = 'source-over';
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(lm, 0, 0); c.restore();
+  // lo que emite luz se pinta después de multiplicar: luces del escaparate y el neón
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 24; i++) glow(c, dx + R() * dw, dy + dh * (.35 + R() * .3), 3 + R() * 8, 'rgba(255,200,140,1)', .25 + R() * .25);
+  c.font = `italic 600 ${H * .06}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  glow(c, neonX, neonY, H * .16, 'rgba(255,60,110,1)', .45, .5);
+  c.shadowColor = 'rgba(255,60,110,1)'; c.shadowBlur = 30; c.fillStyle = 'rgba(255,90,140,.9)'; c.fillText('discos', neonX, neonY);
+  c.shadowBlur = 10; c.fillText('discos', neonX, neonY);
+  c.shadowBlur = 0; c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,235,240,.95)'; c.strokeText('discos', neonX, neonY);
+  c.font = `600 ${Math.max(10, H * .018)}px -apple-system, system-ui, sans-serif`;
+  c.shadowColor = 'rgba(255,80,60,1)'; c.shadowBlur = 14; c.fillStyle = 'rgba(255,120,90,.95)'; c.fillText('ABIERTO', dx + dw * .25, dy + dh * .3);
+  c.restore();
+  // bruma: el aire se aclara un poco bajo las lámparas y se cierra hacia el techo y el suelo
+  const sh = c.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.6)'); sh.addColorStop(.25, 'rgba(0,0,0,0)'); sh.addColorStop(.72, 'rgba(0,0,0,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.7)');
   c.fillStyle = sh; c.fillRect(0, 0, BACKW, H);
 
   /* Primer plano: mesa larga con cajas, suelo y mostrador */
   [front, c] = layer(WW, H);
-  // suelo de tarima en perspectiva
-  const fg = c.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, '#3a2214'); fg.addColorStop(1, '#170d07');
+  // suelo de tarima barnizada: tablas que vienen hacia nosotros, con tono variable
+  const fg = c.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, '#6a4026'); fg.addColorStop(1, '#4a2a16');
   c.fillStyle = fg; c.fillRect(0, floorY, WW, H - floorY);
-  for (let i = 0; i < 9; i++) { const y = floorY + Math.pow(i / 9, 1.6) * (H - floorY); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(WW, y); c.stroke(); }
-  for (let x = 0; x < WW; x += 90) for (let i = 0; i < 9; i++) { const y0 = floorY + Math.pow(i / 9, 1.6) * (H - floorY), y1 = floorY + Math.pow((i + 1) / 9, 1.6) * (H - floorY); const xx = x + (i % 2) * 45 + R() * 10; c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(xx, y0); c.lineTo(xx + (xx - WW / 2) * .01, y1); c.stroke(); }
+  for (let x = -40; x < WW + 40; x += 34) {
+    const spread = 1.35, xb = x + (x % 400 - 200) * (spread - 1) * .2;
+    c.fillStyle = `hsla(${22 + R() * 8},${40 + R() * 15}%,${26 + R() * 14}%,.55)`;
+    c.beginPath(); c.moveTo(x, floorY); c.lineTo(x + 33, floorY); c.lineTo(xb + 33 * spread, H); c.lineTo(xb, H); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, floorY); c.lineTo(xb, H); c.stroke();
+    for (let k = 0; k < 2; k++) { const u = R(); const y = floorY + Math.pow(u, 1.5) * (H - floorY); const xl = x + (xb - x) * ((y - floorY) / (H - floorY)); c.beginPath(); c.moveTo(xl, y); c.lineTo(xl + 33 * (1 + (spread - 1) * ((y - floorY) / (H - floorY))), y); c.stroke(); }
+  }
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, floorY, WW, 3);
   // mesa de las cajas
   const t0 = ENTRY - CW * .2, t1 = ENTRY + SONGS.length * CW + CW * .05;
   woodFill(c, t0, tableY, t1 - t0, H * .025, '#5a3720', R, false, .35);
@@ -292,12 +409,12 @@ function build() {
     // discos de detrás (cantos de fundas de colores, un poco inclinados)
     const RR = rng(hash(song.titulo) + 3);
     for (let k = 9; k >= 1; k--) {
-      const sw = w * .9, sx = cx - sw / 2 + (RR() - .5) * 6, sy = y - h * .55 - k * 1.6 + (RR() - .5) * 3;
+      const sw = Math.min(w * .9, H * .27), sx = cx - sw / 2 + (RR() - .5) * 6, sy = y - h * .55 - k * 1.6 + (RR() - .5) * 3;
       c.save(); c.translate(cx, y); c.rotate((RR() - .5) * .03); c.translate(-cx, -y);
       c.fillStyle = `hsl(${RR() * 360},${20 + RR() * 40}%,${25 + RR() * 40}%)`; c.fillRect(sx, sy, sw, h * .9); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(sx, sy, sw, 1.4); c.restore();
     }
     // portada delantera, inclinada hacia atrás
-    const cvW = w * .9, cvH = cvW, coverY = y - cvH * .62;
+    const cvW = Math.min(w * .9, H * .27), cvH = cvW, coverY = y - cvH * .62;
     c.save(); c.translate(cx, y + h * .3); c.transform(1, 0, -.04, .86, 0, 0); c.translate(-cx, -(y + h * .3));
     c.drawImage(coverOf(i), cx - cvW / 2, coverY, cvW, cvH); c.restore();
     // sombra que proyecta el frente de la caja sobre la portada
@@ -318,12 +435,10 @@ function build() {
     crates.push({ x: cx - cvW / 2, y: coverY - 10, w: cvW, h: (y + h) - (coverY - 10), cx, i });
   });
   // mostrador y caja registradora al final
-  const mx = WW - COUNTER + W * .12, mw = COUNTER - W * .2, my = H * .56;
   woodFill(c, mx, my, mw, H * .03, '#6a4026', R, false, .4);
   woodFill(c, mx + 6, my + H * .03, mw - 12, floorY - my - H * .02, '#3b2314', R, true, .3);
   for (let k = 0; k < 4; k++) { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; c.strokeRect(mx + 18 + k * (mw - 36) / 4, my + H * .06, (mw - 36) / 4 - 10, floorY - my - H * .1); }
   // registradora de latón
-  const rx = mx + mw * .52, rw = Math.min(W * .34, 150), rh = rw * .75, ry = my - rh;
   const rg = c.createLinearGradient(rx, ry, rx + rw, ry + rh); rg.addColorStop(0, '#d9b469'); rg.addColorStop(.45, '#8a6326'); rg.addColorStop(1, '#4a3212');
   c.fillStyle = rg; c.beginPath(); c.moveTo(rx, my); c.lineTo(rx + rw * .06, ry + rh * .35); c.lineTo(rx + rw * .2, ry); c.lineTo(rx + rw * .8, ry); c.lineTo(rx + rw * .94, ry + rh * .35); c.lineTo(rx + rw, my); c.closePath(); c.fill();
   c.fillStyle = '#1a120a'; c.fillRect(rx + rw * .28, ry + rh * .08, rw * .44, rh * .18);
@@ -331,7 +446,6 @@ function build() {
   for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const bx = rx + rw * (.16 + k * .12), by = ry + rh * (.42 + r * .16); c.fillStyle = '#f2e7cf'; c.beginPath(); c.arc(bx, by, rw * .035, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(bx, by + 1.2, rw * .035, 0, Math.PI); c.fill(); }
   registerBox = { x: rx - 20, y: ry - 30, w: rw + 40, h: rh + 60, cx: rx + rw / 2, cy: ry + rh / 2 };
   // arbolito con luces en el mostrador
-  const tx = mx + mw * .18, ty = my;
   for (let k = 0; k < 5; k++) { const w2 = (5 - k) * H * .016, y2 = ty - k * H * .022; c.fillStyle = k % 2 ? '#1f3d22' : '#25492a'; c.beginPath(); c.moveTo(tx - w2, y2); c.lineTo(tx, y2 - H * .05); c.lineTo(tx + w2, y2); c.fill(); }
   c.fillStyle = '#3a2112'; c.fillRect(tx - 5, ty - 2, 10, 6);
   // cartel de la caja
@@ -341,21 +455,24 @@ function build() {
   const amb = c.createLinearGradient(0, 0, 0, H); amb.addColorStop(0, 'rgba(0,0,0,0)'); amb.addColorStop(.55, 'rgba(0,0,0,.05)'); amb.addColorStop(1, 'rgba(0,0,0,.55)');
   c.fillStyle = amb; c.fillRect(0, 0, WW, H);
 
-  // bombillas colgantes (una cada caja y dos sobre el mostrador)
-  bulbs.length = 0;
-  SONGS.forEach((_, i) => bulbs.push({ x: ENTRY + i * CW + CW / 2 + (R() - .5) * CW * .25, y: H * (.2 + R() * .05), ph: R() * 6 }));
-  bulbs.push({ x: rx + rw / 2, y: H * .22, ph: 1 }, { x: tx, y: H * .26, ph: 2 }, { x: ENTRY * .55, y: H * .24, ph: 3 });
   treeLights = Array.from({ length: 16 }, (_, k) => ({ x: tx + (R() - .5) * H * .07 * (1 - k / 18), y: ty - R() * H * .1, c: ['rgba(255,80,80,1)', 'rgba(255,210,120,1)', 'rgba(120,200,255,1)'][k % 3], ph: R() * 6 }));
-  // charcos de luz cálida bajo cada bombilla (horneados)
+  // mapa de luz del primer plano (solo mesa, mostrador y suelo, que es lo opaco)
+  const [fm, f] = layer(WW, H);
+  f.fillStyle = 'rgb(84,68,60)'; f.fillRect(0, 0, WW, H);
+  f.globalCompositeOperation = 'lighter';
   for (const b of bulbs) {
-    c.save(); c.globalCompositeOperation = 'lighter';
-    const cone = c.createLinearGradient(0, b.y, 0, floorY);
-    cone.addColorStop(0, 'rgba(255,190,110,.16)'); cone.addColorStop(1, 'rgba(255,170,90,0)');
-    c.fillStyle = cone; c.beginPath(); c.moveTo(b.x - 8, b.y); c.lineTo(b.x - CW * .55, floorY); c.lineTo(b.x + CW * .55, floorY); c.lineTo(b.x + 8, b.y); c.fill();
-    glow(c, b.x, tableY - H * .04, CW * .55, 'rgba(255,190,120,1)', .32, .55);
-    glow(c, b.x, floorY + (H - floorY) * .3, CW * .6, 'rgba(255,170,90,1)', .18, .3);
-    c.restore();
+    glow(f, b.x, tableY + H * .02, CW * .7, 'rgba(255,190,120,1)', 1, .35);
+    glow(f, b.x, floorY + (H - floorY) * .4, CW * 1.1, 'rgba(255,170,100,1)', .9, .5);
   }
+  glow(f, ENTRY * .4, floorY + (H - floorY) * .4, W * .45, 'rgba(80,110,170,1)', .7, .4);
+  f.globalCompositeOperation = 'source-over';
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.beginPath(); c.rect(0, floorY * DPR, WW * DPR, (H - floorY) * DPR); c.rect(t0 * DPR, tableY * DPR, (t1 - t0) * DPR, (floorY - tableY) * DPR); c.rect(mx * DPR, my * DPR, mw * DPR, H * .03 * DPR); c.rect((mx + 6) * DPR, (my + H * .03) * DPR, (mw - 12) * DPR, (floorY - my - H * .03) * DPR); c.clip();
+  c.globalCompositeOperation = 'multiply'; c.drawImage(fm, 0, 0); c.restore();
+  // brillo del barniz: cada lámpara se refleja alargada en la tarima
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const b of bulbs) { glow(c, b.x, floorY + (H - floorY) * .5, CW * .16, 'rgba(255,200,140,1)', .28, 3.2); glow(c, b.x, tableY + 2, CW * .32, 'rgba(255,214,160,1)', .22, .12); }
+  c.restore();
 }
 
 const bulbs = []; let treeLights = [];
@@ -448,25 +565,49 @@ function frame(now) {
   ctx.drawImage(back, bx * DPR, 0, W * DPR, H * DPR, 0, 0, W, H);
   ctx.drawImage(front, cam * DPR, 0, W * DPR, H * DPR, 0, 0, W, H);
 
-  // penumbra entre bombillas: el pasillo alterna luz y sombra
+  // penumbra suave entre lámparas
   for (let i = 0; i <= SONGS.length; i++) {
     const x = ENTRY + i * CW - cam; if (x < -CW || x > W + CW) continue;
     const g = ctx.createLinearGradient(x - CW * .5, 0, x + CW * .5, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.32)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(x - CW * .5, 0, CW, H);
   }
-  // bombillas con cable, filamento y un parpadeo muy leve
-  ctx.globalCompositeOperation = 'lighter';
+  // lámparas de pantalla esmaltada: cono de luz con polvo, cable, pantalla, bombilla
+  const floorY = H * .76, sw = Math.min(46, W * .12);
   for (const b of bulbs) {
-    const x = b.x - cam; if (x < -200 || x > W + 200) continue;
-    const fl = REDUCED ? 1 : .94 + Math.sin(T * 9 + b.ph) * .03 + Math.sin(T * 23 + b.ph * 2) * .02;
-    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#0a0705'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, b.y - 8); ctx.stroke();
-    ctx.fillStyle = '#1a120c'; ctx.fillRect(x - 4, b.y - 12, 8, 6);
+    const x = b.x - cam; if (x < -260 || x > W + 260) continue;
+    const fl = REDUCED ? 1 : .95 + Math.sin(T * 9 + b.ph) * .025 + Math.sin(T * 23 + b.ph * 2) * .015;
+    const top = b.y + sw * .22;
+    // cono volumétrico
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, x, b.y, 11, 'rgba(255,214,150,1)', fl);
-    glow(ctx, x, b.y, 70, 'rgba(255,170,90,1)', .35 * fl);
-    glow(ctx, x, b.y, 190, 'rgba(255,150,70,1)', .12 * fl);
+    const cone = ctx.createLinearGradient(0, top, 0, floorY);
+    cone.addColorStop(0, `rgba(255,200,130,${.2 * fl})`); cone.addColorStop(.6, `rgba(255,180,110,${.07 * fl})`); cone.addColorStop(1, 'rgba(255,170,100,0)');
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(x - sw * .48, top); ctx.lineTo(x - CW * .55, floorY); ctx.lineTo(x + CW * .55, floorY); ctx.lineTo(x + sw * .48, top); ctx.closePath(); ctx.fill();
+    const core = ctx.createLinearGradient(0, top, 0, floorY * .8);
+    core.addColorStop(0, `rgba(255,225,170,${.14 * fl})`); core.addColorStop(1, 'rgba(255,200,140,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(x - sw * .25, top); ctx.lineTo(x - CW * .22, floorY * .8); ctx.lineTo(x + CW * .22, floorY * .8); ctx.lineTo(x + sw * .25, top); ctx.closePath(); ctx.fill();
+    // cable y pantalla
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#0a0705'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, b.y - sw * .32); ctx.stroke();
+    const brass = ctx.createLinearGradient(x - 5, 0, x + 5, 0); brass.addColorStop(0, '#6a4a1c'); brass.addColorStop(.5, '#e0bd72'); brass.addColorStop(1, '#5a3c14');
+    ctx.fillStyle = brass; ctx.fillRect(x - 4, b.y - sw * .34, 8, sw * .14);
+    const shade = ctx.createLinearGradient(x - sw / 2, 0, x + sw / 2, 0);
+    shade.addColorStop(0, '#0e2418'); shade.addColorStop(.35, '#2f5a3e'); shade.addColorStop(.55, '#1f4430'); shade.addColorStop(1, '#0a1a10');
+    ctx.fillStyle = shade; ctx.beginPath();
+    ctx.moveTo(x - sw * .14, b.y - sw * .2);
+    ctx.quadraticCurveTo(x - sw * .2, b.y + sw * .05, x - sw * .5, top);
+    ctx.lineTo(x + sw * .5, top);
+    ctx.quadraticCurveTo(x + sw * .2, b.y + sw * .05, x + sw * .14, b.y - sw * .2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,210,.18)'; ctx.fillRect(x - sw * .08, b.y - sw * .16, sw * .05, sw * .3);
+    // borde interior blanco encendido y la bombilla asomando
+    ctx.fillStyle = `rgba(255,236,200,${.85 * fl})`; ctx.beginPath(); ctx.ellipse(x, top, sw * .5, sw * .07, 0, 0, Math.PI); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, x, top + 2, sw * .32, 'rgba(255,224,170,1)', fl);
+    glow(ctx, x, top + 6, sw * 1.6, 'rgba(255,180,100,1)', .3 * fl, .6);
+    ctx.globalCompositeOperation = 'source-over';
   }
+  ctx.globalCompositeOperation = 'lighter';
   for (const l of treeLights) { const x = l.x - cam; if (x < -40 || x > W + 40) continue; glow(ctx, x, l.y, 7, l.c, .55 + Math.sin(T * 2.3 + l.ph) * .4); }
   // polvo flotando en la luz
   if (!REDUCED) for (const d of dust) {
