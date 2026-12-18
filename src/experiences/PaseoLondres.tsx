@@ -1,11 +1,10 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { paseoLondres } from '../content/experiencias';
-import { LightPoints } from './londres/kit';
 import { STOPS, type Stop } from './londres/stops';
 import type { ExperienceProps } from './registry';
 
@@ -69,20 +68,12 @@ function CameraRig({ stop, look, walk, onWalkOut }: { stop: Stop; look: MutableR
   return null;
 }
 
-/** La lucecita escondida de cada parada. */
-function Star({ stop, got }: { stop: Stop; got: boolean }) {
-  const pts = useMemo(() => [...stop.star], [stop]);
-  if (got) return null;
-  return <LightPoints points={pts} size={1.2} intensity={5} color="#ffe08a" twinkle={0} />;
-}
-
-function Scene({ stop, look, walk, onWalkOut, got }: { stop: Stop; look: MutableRefObject<Look>; walk: MutableRefObject<Walk>; onWalkOut: () => void; got: boolean }) {
+function Scene({ stop, look, walk, onWalkOut }: { stop: Stop; look: MutableRefObject<Look>; walk: MutableRefObject<Walk>; onWalkOut: () => void }) {
   const S = stop.Scene;
   return (
     <>
       <CameraRig stop={stop} look={look} walk={walk} onWalkOut={onWalkOut} />
       <S />
-      <Star stop={stop} got={got} />
       <EffectComposer multisampling={0}>
         <Bloom mipmapBlur intensity={1.15} luminanceThreshold={0.72} luminanceSmoothing={0.25} radius={0.75} />
         <Vignette darkness={0.6} offset={0.22} />
@@ -101,8 +92,6 @@ function Paseo({ onClose }: { onClose: () => void }) {
   const [fade, setFade] = useState(true);
   const [ended, setEnded] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
-  const [found, setFound] = useState<Set<string>>(() => new Set());
-  const [toast, setToast] = useState('');
   const [hint, setHint] = useState('');
   const [card, setCard] = useState(false);
   const look = useRef<Look>({ yaw: 0, pitch: 0, gyroYaw: 0, gyroPitch: 0 });
@@ -137,28 +126,8 @@ function Paseo({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(t);
   }, []);
 
-  /* giroscopio: girar el móvil para mirar */
-  const gyroBase = useRef<{ a: number; b: number } | null>(null);
-  const onOrient = useCallback((e: DeviceOrientationEvent) => {
-    if (e.alpha == null || e.beta == null) return;
-    if (!gyroBase.current) gyroBase.current = { a: e.alpha, b: e.beta };
-    let da = e.alpha - gyroBase.current.a;
-    if (da > 180) da -= 360;
-    if (da < -180) da += 360;
-    look.current.gyroYaw = THREE.MathUtils.degToRad(da) * 0.9;
-    look.current.gyroPitch = THREE.MathUtils.degToRad(e.beta - gyroBase.current.b) * 0.7;
-  }, []);
-  useEffect(() => () => window.removeEventListener('deviceorientation', onOrient), [onOrient]);
 
-  const start = async () => {
-    try {
-      const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
-      if (typeof DOE.requestPermission === 'function') {
-        if ((await DOE.requestPermission()) === 'granted') window.addEventListener('deviceorientation', onOrient);
-      } else window.addEventListener('deviceorientation', onOrient);
-    } catch {
-      /* sin giroscopio: se mira arrastrando */
-    }
+  const start = () => {
     setStarted(true);
     arrive(0);
   };
@@ -167,7 +136,7 @@ function Paseo({ onClose }: { onClose: () => void }) {
     setCard(true);
     setShowPhoto(false);
     if (STOPS[i].photo) setTimeout(() => setShowPhoto(true), 2200);
-    if (i === 0) flashHint('Arrastra o mueve el móvil para mirar alrededor', 3600);
+    if (i === 0) flashHint('Arrastra para mirar alrededor', 3600);
     if (i === 1) flashHint('Desliza hacia arriba para seguir andando', 3000);
   };
 
@@ -201,7 +170,6 @@ function Paseo({ onClose }: { onClose: () => void }) {
     pending.current = null;
     look.current.yaw = 0;
     look.current.pitch = 0;
-    gyroBase.current = null;
     setIdx(n);
     // da tiempo a montar la escena nueva bajo el fundido
     setTimeout(() => {
@@ -231,7 +199,7 @@ function Paseo({ onClose }: { onClose: () => void }) {
     drag.current = null;
     if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y, dt = performance.now() - d.t;
-    if (!d.moved) return tap(e.clientX, e.clientY);
+    if (!d.moved) return tap();
     if (dt < 700 && dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.3) {
       look.current.pitch = d.pitch;
       go(1);
@@ -240,29 +208,15 @@ function Paseo({ onClose }: { onClose: () => void }) {
       go(-1);
     }
   };
-  const tap = (x: number, y: number) => {
+  const tap = () => {
     if (showPhoto) {
       setShowPhoto(false);
       return;
-    }
-    const cam = camRef.current;
-    if (!cam || found.has(stop.id)) return;
-    const v = new THREE.Vector3(...stop.star).project(cam);
-    if (v.z > 1) return;
-    const sx = ((v.x + 1) / 2) * sizeRef.current.w, sy = ((1 - v.y) / 2) * sizeRef.current.h;
-    if (Math.hypot(sx - x, sy - y) < 56) {
-      const nf = new Set(found);
-      nf.add(stop.id);
-      setFound(nf);
-      setToast(`Lucecita encontrada · ${nf.size} de ${STOPS.length}`);
-      navigator.vibrate?.(30);
-      setTimeout(() => setToast(''), 2200);
     }
   };
 
   const restart = () => {
     setEnded(false);
-    setFound(new Set());
     setFade(true);
     setTimeout(() => {
       setIdx(0);
@@ -289,7 +243,7 @@ function Paseo({ onClose }: { onClose: () => void }) {
         >
           <SizeTracker sizeRef={sizeRef} />
           <Suspense fallback={null}>
-            <Scene key={stop.id} stop={stop} look={look} walk={walk} onWalkOut={onWalkOut} got={found.has(stop.id)} />
+            <Scene key={stop.id} stop={stop} look={look} walk={walk} onWalkOut={onWalkOut} />
           </Suspense>
         </Canvas>
       </div>
@@ -312,7 +266,6 @@ function Paseo({ onClose }: { onClose: () => void }) {
       </div>
 
       {hint && <div className="paseo-hint">{hint}</div>}
-      {toast && <div className="paseo-toast">{toast}</div>}
 
       {stop.photo && (
         <button type="button" className={`paseo-photo${showPhoto ? ' is-on' : ''}`} onClick={() => setShowPhoto(false)}>
@@ -325,7 +278,7 @@ function Paseo({ onClose }: { onClose: () => void }) {
         <p>{tx.texto}</p>
         <div className="paseo-row">
           <span>
-            ★ {found.size} de {STOPS.length} lucecitas
+            {idx + 1} de {STOPS.length}
           </span>
           <button type="button" className="paseo-go" onClick={() => go(1)}>
             {idx === STOPS.length - 1 ? 'Terminar el paseo' : 'Seguir andando ↑'}
@@ -341,7 +294,6 @@ function Paseo({ onClose }: { onClose: () => void }) {
             <button type="button" className="paseo-go" onClick={start}>
               Empezar el paseo
             </button>
-            <small>En cada sitio hay una lucecita escondida. Búscala.</small>
           </div>
         </div>
       )}

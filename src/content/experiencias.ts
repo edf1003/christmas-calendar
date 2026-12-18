@@ -250,7 +250,7 @@ export const vinilos = {
 // Paradas: fortnum, burlington, oxford, regent, carnaby, piccadilly, trafalgar, bigben, stpauls, tower.
 export const paseoLondres = {
   titulo: 'Londres, otra vez',
-  intro: 'Un mes después, volvemos a aquel paseo. Arrastra o mueve el móvil para mirar alrededor y desliza hacia arriba para seguir andando.',
+  intro: 'Un mes después, volvemos a aquel paseo. Arrastra para mirar alrededor y desliza hacia arriba para seguir andando.',
   final: {
     titulo: 'Un mes',
     texto: 'Todo empezó ahí, entre luces. Feliz primer mes.',
