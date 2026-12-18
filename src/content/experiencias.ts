@@ -239,7 +239,7 @@ export const jefeFinal = {
   final: {
     titulo: 'NIVEL COMPLETADO',
     subtitulo: 'Diciembre · 8 de 8 exámenes',
-    premios: ['Vacaciones (20 días)', 'Dormir sin alarma', 'Navidad en casa', 'Mañana eliges cómo lo celebramos'],
+    premios: ['Vacaciones (20 días)', 'Dormir sin alarma', 'Navidad en casa'],
     texto: 'Esto era el ensayo. A las 10:00 va el de verdad, y lo vas a ganar igual. Cuando salgas, se acabó.',
   },
 };
