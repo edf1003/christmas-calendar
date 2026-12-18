@@ -189,6 +189,14 @@ function cover(song, size = 512) {
   return cv;
 }
 const covers = SONGS.map((s) => cover(s));
+const realCovers = SONGS.map(() => null);
+SONGS.forEach((s, i) => {
+  if (!s.portada) return;
+  const img = new Image();
+  img.onload = () => { realCovers[i] = img; if (W) { build(); } };
+  img.src = s.portada;
+});
+const coverOf = (i) => realCovers[i] || covers[i];
 
 /* ─────────────── Escena ─────────────── */
 
@@ -290,7 +298,7 @@ function build() {
     // portada delantera, inclinada hacia atrás
     const cvW = w * .9, cvH = cvW, coverY = y - cvH * .62;
     c.save(); c.translate(cx, y + h * .3); c.transform(1, 0, -.04, .86, 0, 0); c.translate(-cx, -(y + h * .3));
-    c.drawImage(covers[i], cx - cvW / 2, coverY, cvW, cvH); c.restore();
+    c.drawImage(coverOf(i), cx - cvW / 2, coverY, cvW, cvH); c.restore();
     // sombra que proyecta el frente de la caja sobre la portada
     const og = c.createLinearGradient(0, y - h * .5, 0, y); og.addColorStop(0, 'rgba(0,0,0,0)'); og.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = og; c.fillRect(cx - cvW / 2 - 4, y - h * .5, cvW + 8, h * .5);
     // frente de madera de la caja
@@ -352,21 +360,8 @@ function build() {
 const bulbs = []; let treeLights = [];
 const dust = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: .2 + Math.random() * .6, ph: Math.random() * 6, r: .6 + Math.random() * 1.2 }));
 
-/* ─────────────── Movimiento: arrastrar, inercia e inclinar el móvil ─────────────── */
+/* ─────────────── Movimiento: arrastrar con inercia ─────────────── */
 
-let tilt = 0, gyroOn = false;
-function onOrient(e) {
-  if (e.gamma == null) return; gyroOn = true;
-  const ang = screen.orientation ? screen.orientation.angle : (window.orientation || 0);
-  const v = ang % 180 === 0 ? e.gamma : (e.beta || 0) * (ang === 90 ? 1 : -1);
-  tilt = clamp(v / 30, -1, 1);
-}
-async function askMotion() {
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; }
-    addEventListener('deviceorientation', onOrient);
-  } catch (e) { /* se mueve arrastrando */ }
-}
 const maxCam = () => WW - W;
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, last: e.clientX, t: performance.now(), cam, moved: false }; camV = 0; camTarget = null; canvas.setPointerCapture(e.pointerId); });
@@ -394,7 +389,7 @@ function tap(x, y) {
 const bag = new Set(); let current = -1, started = false;
 function openRecord(i) {
   current = i; const s = SONGS[i];
-  $('recImg').src = covers[i].toDataURL('image/jpeg', .88);
+  $('recImg').src = realCovers[i] ? s.portada : covers[i].toDataURL('image/jpeg', .88);
   $('recTitle').textContent = s.titulo; $('recArtist').textContent = s.artista; $('recNote').textContent = s.nota || '';
   const url = spotifyUrl(s.spotify); const l = $('recListen'); l.style.display = url ? '' : 'none'; l.href = url || '#';
   $('recTake').textContent = bag.has(i) ? 'Ya está en la cesta ✓' : 'Me lo llevo';
@@ -444,7 +439,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
   if (!drag) {
     if (camTarget != null) { cam += (camTarget - cam) * Math.min(1, dt * 3.2); if (Math.abs(camTarget - cam) < 1) camTarget = null; }
-    else { cam += camV; camV *= .93; if (gyroOn && started && Math.abs(tilt) > .18) cam += (tilt - Math.sign(tilt) * .18) * 520 * dt; }
+    else { cam += camV; camV *= .93; }
     cam = clamp(cam, 0, maxCam());
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -506,11 +501,19 @@ function goFullscreen() {
 }
 if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('fs').style.display = 'none';
 $('fs').addEventListener('click', () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else goFullscreen(); });
-$('start').addEventListener('click', async () => {
-  goFullscreen(); await askMotion(); started = true; $('intro').classList.add('gone');
+const embedded = window.self !== window.top;
+const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function enter() {
+  started = true; $('intro').classList.add('gone');
   camTarget = Math.min(maxCam(), ENTRY + CW * .5 - W / 2);
-  setTimeout(() => showHint(gyroOn ? 'Inclina el móvil o desliza para pasear · toca una caja' : 'Desliza para pasear · toca una caja', 3600), 900);
+  setTimeout(() => showHint('Desliza para pasear · toca una caja', 3600), 900);
+}
+$('start').addEventListener('click', () => {
+  // En el iPhone no hay pantalla completa dentro de la web: se abre la tienda en su propia página.
+  if (embedded && !canFs) { window.open(location.href + (location.search ? '&' : '?') + 'entrar=1', '_blank'); return; }
+  goFullscreen(); enter();
 });
+if (new URLSearchParams(location.search).has('entrar')) enter();
 })();
 </script>
 </body>

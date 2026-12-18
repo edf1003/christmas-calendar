@@ -225,7 +225,7 @@ export const luces = {
 
 // ─── Día 19 · La tienda de discos (public/vinilos/tienda.html) ───
 // Una caja de vinilos por canción. Al pasar por caja le cobran 0 € y abre la playlist.
-// `spotify`: 'track/ID' (lo que va tras open.spotify.com/). `nota`: una línea tuya sobre esa canción.
+// `spotify`: 'track/ID' (lo que va tras open.spotify.com/). `portada`: imagen del disco en Spotify. `nota`: una línea tuya.
 export const vinilos = {
   titulo: 'La tienda de discos',
   intro: 'Hoy no hay que hacer nada. Solo pasear entre cajas, sacar los discos que te gusten y llevarlos a la caja.',
@@ -234,16 +234,16 @@ export const vinilos = {
   /** La misma playlist que la postal del día 5. */
   playlist: 'playlist/2fQYZ7OsTcJgYKReEXDfy6',
   canciones: [
-    { titulo: 'carita linda ;)', artista: 'Alleh', nota: 'Una canción que me recuerda a ti.', spotify: 'track/64N5BvavEYBpPoUXglzTQL' },
-    { titulo: 'ALGO VA A PASAR', artista: 'Quevedo, La Pantera, Lucho RK, Juseph', nota: '', spotify: 'track/4cAgxAadH8i2QmPtQmK6BK' },
-    { titulo: 'Dembow', artista: 'Danny Ocean', nota: '', spotify: 'track/2EzRdhuoPyNJDlep7lnNf2' },
-    { titulo: 'ACELERAAÁ', artista: 'Lucho RK, Alvaro Diaz, Kidd Voodoo, Juacko', nota: '', spotify: 'track/2BEJp2meUuyLN8TxU3bZQn' },
-    { titulo: 'PLAYA PRIVADA', artista: 'Mora, ELENA ROSE', nota: '', spotify: 'track/2OF2V1JvNjOCOjhnIdfh3L' },
-    { titulo: 'Bestsellers', artista: 'Natos y Waor', nota: '', spotify: 'track/2AvHc3NkziCN6uua6EKjui' },
-    { titulo: 'The First Time', artista: 'Damiano David', nota: '', spotify: 'track/1cMFYGtNoh5x3hCWrHAVca' },
-    { titulo: 'LULUNA', artista: 'Lucho RK, D3llano', nota: '', spotify: 'track/3FEEtt6a2JNuoxkBPOaFO8' },
-    { titulo: 'Lugar Seguro', artista: 'Jay Wheeler, NOREH', nota: '', spotify: 'track/2VF8TTWczzupwrhtsQfx48' },
-    { titulo: 'desaparecer', artista: 'Alleh', nota: '', spotify: 'track/1B0fUC1HT4G7FmCBwBbZNu' },
+    { titulo: 'carita linda ;)', artista: 'Alleh', nota: 'Una canción que me recuerda a ti.', spotify: 'track/64N5BvavEYBpPoUXglzTQL', portada: 'https://i.scdn.co/image/ab67616d0000b273fa23b22e85de7eb13f6c934a' },
+    { titulo: 'ALGO VA A PASAR', artista: 'Quevedo, La Pantera, Lucho RK, Juseph', nota: '', spotify: 'track/4cAgxAadH8i2QmPtQmK6BK', portada: 'https://i.scdn.co/image/ab67616d0000b2737b84b5d956376cb8e55425f5' },
+    { titulo: 'Dembow', artista: 'Danny Ocean', nota: '', spotify: 'track/2EzRdhuoPyNJDlep7lnNf2', portada: 'https://i.scdn.co/image/ab67616d0000b273418acc3f747c7a42f91c72c6' },
+    { titulo: 'ACELERAAÁ', artista: 'Lucho RK, Alvaro Diaz, Kidd Voodoo, Juacko', nota: '', spotify: 'track/2BEJp2meUuyLN8TxU3bZQn', portada: 'https://i.scdn.co/image/ab67616d0000b2736675f4c0c611ba9d3d529969' },
+    { titulo: 'PLAYA PRIVADA', artista: 'Mora, ELENA ROSE', nota: '', spotify: 'track/2OF2V1JvNjOCOjhnIdfh3L', portada: 'https://i.scdn.co/image/ab67616d0000b273e9a9de396bb621a2822fb278' },
+    { titulo: 'Bestsellers', artista: 'Natos y Waor', nota: '', spotify: 'track/2AvHc3NkziCN6uua6EKjui', portada: 'https://i.scdn.co/image/ab67616d0000b273ff8c16b8d72bb71eae993553' },
+    { titulo: 'The First Time', artista: 'Damiano David', nota: '', spotify: 'track/1cMFYGtNoh5x3hCWrHAVca', portada: 'https://i.scdn.co/image/ab67616d0000b273a1133724ee62a5bcd04f7630' },
+    { titulo: 'LULUNA', artista: 'Lucho RK, D3llano', nota: '', spotify: 'track/3FEEtt6a2JNuoxkBPOaFO8', portada: 'https://i.scdn.co/image/ab67616d0000b2738a2c1eb1cde4b6529df0260d' },
+    { titulo: 'Lugar Seguro', artista: 'Jay Wheeler, NOREH', nota: '', spotify: 'track/2VF8TTWczzupwrhtsQfx48', portada: 'https://i.scdn.co/image/ab67616d0000b273b8cc277c0c7bf2a36e45b6b9' },
+    { titulo: 'desaparecer', artista: 'Alleh', nota: '', spotify: 'track/1B0fUC1HT4G7FmCBwBbZNu', portada: 'https://i.scdn.co/image/ab67616d0000b273e1c98326c2f17d336abc69da' },
   ],
 };
 

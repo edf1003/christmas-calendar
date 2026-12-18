@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-type Props = { src: string; title: string; poster: string };
+type Props = { src: string; title: string; poster?: string };
 
 /**
  * Experiencia a pantalla completa en una página aparte (public/…).
@@ -34,9 +34,11 @@ export default function Inmersiva({ src, title, poster }: Props) {
         allow="fullscreen; gyroscope; accelerometer"
         allowFullScreen
       />
-      <button type="button" className="inmersiva-open" onClick={open}>
-        {poster}
-      </button>
+      {poster && (
+        <button type="button" className="inmersiva-open" onClick={open}>
+          {poster}
+        </button>
+      )}
     </div>
   );
 }
