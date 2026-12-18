@@ -404,7 +404,6 @@ export const doors: Door[] = [
       },
       { type: 'text', md: 'Y como un mes es poco para olvidarlo, **volvamos a dar aquel paseo.** Mejor a pantalla completa.' },
       { type: 'experience', name: 'paseo-londres' },
-      { type: 'photo', src: '/media/20-oxford-street.jpg', caption: 'Oxford Street, Londres · 20 de noviembre de 2026' },
     ],
   },
 
