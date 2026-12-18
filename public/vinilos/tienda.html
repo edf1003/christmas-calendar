@@ -31,6 +31,7 @@
   .sheet { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6,4,3,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
            opacity: 0; pointer-events: none; transition: opacity .4s; padding: 20px; }
   .sheet.show { opacity: 1; pointer-events: auto; }
+  .sheet > div { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; margin: 0 auto; }
   .sheet:not(.show) *, .intro.gone * { pointer-events: none !important; }
   .record { width: min(78vw, 340px); text-align: center; }
   .sleeve { position: relative; width: 100%; aspect-ratio: 1; transform: translateY(40vh) rotate(-3deg); transition: transform .7s cubic-bezier(.2,1.2,.35,1); }
@@ -46,7 +47,7 @@
   .meta p { margin: 12px auto 0; font-size: 15.5px; line-height: 1.45; font-style: italic; max-width: 32ch; color: rgba(246,234,210,.9); }
   .meta .row { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .close { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 16px; }
-  .ticket { width: min(80vw, 320px); background: #f5f0e6; color: #2b241c; font-family: 'Courier New', ui-monospace, monospace; font-size: 13.5px; line-height: 1.5;
+  .ticket { box-sizing: border-box; margin: 0 auto; width: min(80vw, 320px); background: #f5f0e6; color: #2b241c; font-family: 'Courier New', ui-monospace, monospace; font-size: 13.5px; line-height: 1.5;
             padding: 18px 18px 22px; box-shadow: 0 30px 60px rgba(0,0,0,.6); clip-path: inset(0 0 100% 0); transition: clip-path 2.2s steps(22); position: relative; }
   .sheet.show .ticket { clip-path: inset(0 0 0 0); }
   .ticket::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: radial-gradient(circle at 6px 0, transparent 6px, #f5f0e6 6.5px) 0 0 / 12px 8px repeat-x; }
@@ -59,7 +60,7 @@
   .ticket .stamp { margin: 12px auto 0; width: max-content; border: 3px solid #b8322a; color: #b8322a; padding: 4px 12px; font-weight: 700; letter-spacing: .2em; transform: rotate(-8deg);
                    opacity: 0; transition: opacity .3s 2.4s, transform .3s 2.4s; }
   .sheet.show .ticket .stamp { opacity: .9; transform: rotate(-8deg) scale(1); }
-  .after { margin-top: 26px; text-align: center; opacity: 0; transition: opacity .6s 2.8s; }
+  .after { margin-top: 26px; text-align: center; max-width: 32ch; opacity: 0; transition: opacity .6s 2.8s; }
   .sheet.show .after { opacity: 1; }
   .after p { margin: 0 0 14px; font-style: italic; font-size: 15px; }
   .intro { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: auto; padding: 24px;

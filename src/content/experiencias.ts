@@ -230,7 +230,7 @@ export const vinilos = {
   titulo: 'La tienda de discos',
   intro: 'Hoy no hay que hacer nada. Solo pasear entre cajas, sacar los discos que te gusten y llevarlos a la caja.',
   tienda: 'Discos Kike · abierto',
-  pago: 'Se han añadido temas nuevos a nuestra playlist. Todos me recuerdan a nosotros.',
+  pago: 'Se han añadido temas nuevos a nuestra playlist. Todos me recuerdan a nosotros. Y a ver si vas recordando un poco a Martin Garrix.',
   /** La misma playlist que la postal del día 5. */
   playlist: 'playlist/2fQYZ7OsTcJgYKReEXDfy6',
   /** Las canciones nuevas de la playlist del día 5, desde «angelical». */
