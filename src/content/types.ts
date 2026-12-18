@@ -18,6 +18,7 @@ export type ExperienceName =
   | 'dafo'
   | 'anuncio'
   | 'factura'
+  | 'balance'
   | 'ramo'
   | 'postal'
   | 'vinilos'

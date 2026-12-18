@@ -178,6 +178,36 @@ export const factura = {
   pista: 'Toca la factura para sellarla',
 };
 
+// ─── Día 21 · El balance de diciembre (Contabilidad) ───
+// La balanza empieza vencida hacia el Debe; cada moneda del Haber la va enderezando.
+// Los pesos de cada lado suman lo mismo, así que con la última cuadra exacta.
+export const balance = {
+  titulo: 'El balance de diciembre',
+  intro: 'Antes de Contabilidad, cuadremos las cuentas del mes. Toca las monedas del Haber.',
+  debe: [
+    { label: '8 exámenes', peso: 30 },
+    { label: 'Biblioteca', peso: 25 },
+    { label: 'Cafés', peso: 15 },
+    { label: 'Madrugones', peso: 15 },
+    { label: 'Nervios', peso: 15 },
+  ],
+  haber: [
+    { label: 'Vacaciones', corto: 'Vacaciones', peso: 25, cinta: '20 días' },
+    { label: 'Dormir sin alarma', corto: 'Dormir', peso: 15, cinta: 'ilimitado' },
+    { label: 'Navidad en casa', corto: 'Navidad', peso: 20, cinta: '1' },
+    { label: 'Celebrarlo conmigo', corto: 'Contigo', peso: 15, cinta: 'mañana lo eliges' },
+    { label: 'Lo orgulloso que estoy', corto: 'Orgullo', peso: 25, cinta: 'incalculable' },
+  ],
+  sello: 'CUADRA',
+  asiento: {
+    fecha: '21 / 12 / 2026',
+    titulo: 'Asiento de cierre',
+    debe: 'Un mes de esfuerzo',
+    haber: 'Todo lo que viene ahora',
+    texto: 'Saldo a cero: ya no le debes nada a nadie. Haz el último como has hecho los otros siete, y cuando salgas, el ejercicio queda cerrado.',
+  },
+};
+
 // ─── Día 12 · Rasca y gana ───
 export const rascaYGana = {
   rasca: 'Rasca aquí',

@@ -414,8 +414,7 @@ export const doors: Door[] = [
     blocks: [
       { type: 'experience', name: 'progreso-examenes' },
       { type: 'examen', items: [{ hora: '10:00', asignatura: 'Fundamentos de Contabilidad y Finanzas' }] },
-      { type: 'experience', name: 'factura' },
-      { type: 'text', md: '**El último.** Cuando salgas, se acabó.' },
+      { type: 'experience', name: 'balance' },
     ],
   },
 
