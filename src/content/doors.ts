@@ -374,9 +374,9 @@ export const doors: Door[] = [
     day: 19,
     size: 's',
     blocks: [
-      { type: 'text', md: 'Hoy no hay nada que hacer. Ni carta larga, ni juego, ni nada. De verdad.' },
-      { type: 'text', md: 'Solo una cosa, si te apetece: **una canción que me recuerda a ti.**' },
-      { type: 'embed', provider: 'spotify', id: 'track/64N5BvavEYBpPoUXglzTQL' },
+      { type: 'text', md: 'Hoy no hay nada que hacer. Ni carta larga, ni examen, ni nada. De verdad.' },
+      { type: 'text', md: 'Solo una cosa, si te apetece: **date una vuelta por esta tienda.** Todo lo que te lleves es gratis.' },
+      { type: 'experience', name: 'vinilos' },
       { type: 'text', md: '*Pista para mañana:* hace un mes de algo.' },
     ],
   },
@@ -402,6 +402,8 @@ export const doors: Door[] = [
           *Kike*
         `),
       },
+      { type: 'text', md: 'Y como un mes es poco para olvidarlo, **volvamos a dar aquel paseo.** Mejor a pantalla completa.' },
+      { type: 'experience', name: 'paseo-londres' },
       { type: 'photo', src: '/media/20-oxford-street.jpg', caption: 'Oxford Street, Londres · 20 de noviembre de 2026' },
     ],
   },

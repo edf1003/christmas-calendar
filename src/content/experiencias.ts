@@ -223,6 +223,37 @@ export const luces = {
   instruccion: 'Toca la guirnalda para encenderla.',
 };
 
+// ─── Día 19 · La tienda de discos (public/vinilos/tienda.html) ───
+// Una caja de vinilos por canción. Al pasar por caja le cobran 0 € y abre la playlist.
+// `spotify`: 'track/ID' (lo que va tras open.spotify.com/). `nota`: una línea tuya sobre esa canción.
+export const vinilos = {
+  pendiente: '[[ESCRIBIR: pásale a Claude la lista de canciones y crea la playlist]]',
+  titulo: 'La tienda de discos',
+  intro: 'Hoy no hay que hacer nada. Solo pasear entre cajas, sacar los discos que te gusten y llevarlos a la caja.',
+  tienda: 'Discos Kike · abierto',
+  pago: 'Invita la casa. Y la casa soy yo.',
+  /** Enlace a la playlist: 'playlist/ID'. Vacío = «La playlist llega pronto». */
+  playlist: '',
+  canciones: [
+    { titulo: 'carita linda ;)', artista: 'Alleh', nota: 'Una canción que me recuerda a ti.', spotify: 'track/64N5BvavEYBpPoUXglzTQL' },
+  ],
+};
+
+// ─── Día 20 · Paseo por Londres (public/londres/paseo.html) ───
+// Los textos de cada parada se pueden cambiar aquí; si una parada no aparece, usa su texto por defecto.
+// Paradas: fortnum, burlington, bond, oxford, regent, carnaby, piccadilly, bigben, tower.
+export const paseoLondres = {
+  titulo: 'Londres, otra vez',
+  intro: 'Un mes después, volvemos a aquel paseo. Mueve el móvil para mirar alrededor y desliza hacia arriba para seguir andando.',
+  final: {
+    titulo: 'Un mes',
+    texto: 'Todo empezó ahí, entre luces. Feliz primer mes.',
+    foto: '/media/londres-1.jpg',
+    pie: 'Londres · noviembre de 2026',
+  },
+  paradas: {} as Record<string, { nombre?: string; cuando?: string; texto?: string }>,
+};
+
 // ─── Día 23 · ¿Quién es más probable que…? ───
 // Se saca una carta, contáis hasta tres y señaláis a quién le pega más.
 export const quienEsMas = [

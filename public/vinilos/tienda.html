@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120c08">
+<title>La tienda de discos</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0907; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #f6ead2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+  .ui { position: fixed; inset: 0; pointer-events: none; }
+  .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 14px) 16px 26px; display: flex; gap: 8px; align-items: center;
+         background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,0)); }
+  .top .t { flex: 1; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-family: -apple-system, system-ui, sans-serif; font-weight: 600; color: rgba(246,234,210,.7); }
+  .btn { pointer-events: auto; border: 1px solid rgba(255,236,200,.28); background: rgba(14,10,8,.45); color: #f6ead2; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+         border-radius: 999px; padding: 9px 13px; font: 600 12px/1 -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .btn.round { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; font-size: 16px; }
+  .bag { display: flex; align-items: center; gap: 6px; }
+  .bag b { min-width: 18px; height: 18px; border-radius: 9px; background: #f3cf86; color: #2a1b08; display: grid; place-items: center; font-size: 11px; transition: transform .3s; }
+  .bag b.pop { transform: scale(1.5); }
+  .hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 26px); text-align: center; font-style: italic; font-size: 16px;
+          text-shadow: 0 0 12px #000, 0 0 24px #000; transition: opacity .7s; opacity: 0; }
+  .hint.show { opacity: .95; }
+  .go { pointer-events: auto; background: #f3cf86; color: #2a1b08; border: 0; border-radius: 999px; padding: 11px 18px;
+        font: 700 13.5px/1 -apple-system, system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 22px rgba(243,190,100,.35); text-decoration: none; display: inline-block; }
+  .go.ghost { background: rgba(255,255,255,.08); color: #f6ead2; border: 1px solid rgba(255,236,200,.3); box-shadow: none; }
+  .go[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  .sheet { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6,4,3,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+           opacity: 0; pointer-events: none; transition: opacity .4s; padding: 20px; }
+  .sheet.show { opacity: 1; pointer-events: auto; }
+  .sheet:not(.show) *, .intro.gone * { pointer-events: none !important; }
+  .record { width: min(78vw, 340px); text-align: center; }
+  .sleeve { position: relative; width: 100%; aspect-ratio: 1; transform: translateY(40vh) rotate(-3deg); transition: transform .7s cubic-bezier(.2,1.2,.35,1); }
+  .sheet.show .sleeve { transform: translateY(0) rotate(-2deg); }
+  .sleeve img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; box-shadow: 0 30px 60px rgba(0,0,0,.7), 0 2px 0 rgba(255,255,255,.15) inset; z-index: 2; }
+  .disc { position: absolute; top: 3%; left: 3%; width: 94%; height: 94%; border-radius: 50%; z-index: 1; transition: transform 1s .5s cubic-bezier(.3,1,.4,1);
+          background: radial-gradient(circle, #d6b46a 0 15%, #111 15.5% 17%, #1b1b1b 17.5%, #0c0c0c 40%, #1d1d1d 41%, #0b0b0b 70%, #181818 71%, #070707 100%); box-shadow: 0 20px 40px rgba(0,0,0,.6); }
+  .sheet.show .disc { transform: translateX(28%); }
+  .disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 20%, rgba(255,255,255,.08) 25%, transparent 30% 70%, rgba(255,255,255,.06) 75%, transparent 80%); }
+  .meta { margin-top: 22px; }
+  .meta h2 { margin: 0; font-weight: 400; font-size: 26px; line-height: 1.15; }
+  .meta .a { margin-top: 5px; font: 600 12px/1.3 -apple-system, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: rgba(246,234,210,.65); }
+  .meta p { margin: 12px auto 0; font-size: 15.5px; line-height: 1.45; font-style: italic; max-width: 32ch; color: rgba(246,234,210,.9); }
+  .meta .row { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .close { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 16px; }
+  .ticket { width: min(80vw, 320px); background: #f5f0e6; color: #2b241c; font-family: 'Courier New', ui-monospace, monospace; font-size: 13.5px; line-height: 1.5;
+            padding: 18px 18px 22px; box-shadow: 0 30px 60px rgba(0,0,0,.6); clip-path: inset(0 0 100% 0); transition: clip-path 2.2s steps(22); position: relative; }
+  .sheet.show .ticket { clip-path: inset(0 0 0 0); }
+  .ticket::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: radial-gradient(circle at 6px 0, transparent 6px, #f5f0e6 6.5px) 0 0 / 12px 8px repeat-x; }
+  .ticket h3 { margin: 0 0 2px; text-align: center; font-size: 17px; letter-spacing: .2em; }
+  .ticket .c { text-align: center; }
+  .ticket hr { border: 0; border-top: 1px dashed #8a7d6a; margin: 10px 0; }
+  .ticket .l { display: flex; justify-content: space-between; gap: 10px; }
+  .ticket .l span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ticket .tot { font-size: 17px; font-weight: 700; }
+  .ticket .stamp { margin: 12px auto 0; width: max-content; border: 3px solid #b8322a; color: #b8322a; padding: 4px 12px; font-weight: 700; letter-spacing: .2em; transform: rotate(-8deg);
+                   opacity: 0; transition: opacity .3s 2.4s, transform .3s 2.4s; }
+  .sheet.show .ticket .stamp { opacity: .9; transform: rotate(-8deg) scale(1); }
+  .after { margin-top: 26px; text-align: center; opacity: 0; transition: opacity .6s 2.8s; }
+  .sheet.show .after { opacity: 1; }
+  .after p { margin: 0 0 14px; font-style: italic; font-size: 15px; }
+  .intro { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: auto; padding: 24px;
+           background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.2), rgba(0,0,0,.85)); transition: opacity .9s; }
+  .intro.gone { opacity: 0; pointer-events: none; }
+  .intro h1 { font-weight: 400; font-size: clamp(32px, 10vw, 56px); margin: 0 0 10px; text-shadow: 0 4px 30px rgba(0,0,0,.8); }
+  .intro p { margin: 0 auto 22px; max-width: 30ch; font-size: 16px; line-height: 1.5; color: rgba(246,234,210,.86); }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Una tienda de discos con cajas de vinilos"></canvas>
+<div class="ui">
+  <div class="top">
+    <div class="t" id="shopName">Discos · abierto</div>
+    <button class="btn bag" id="bagBtn" aria-label="Discos en la cesta">Cesta <b id="bagN">0</b></button>
+    <button class="btn round" id="fs" aria-label="Pantalla completa">⤢</button>
+  </div>
+  <div class="hint" id="hint"></div>
+
+  <div class="sheet" id="recSheet" role="dialog" aria-modal="true">
+    <button class="btn round close" id="recClose" aria-label="Volver a la caja">✕</button>
+    <div class="record">
+      <div class="sleeve"><div class="disc"></div><img id="recImg" alt=""></div>
+      <div class="meta">
+        <h2 id="recTitle"></h2>
+        <div class="a" id="recArtist"></div>
+        <p id="recNote"></p>
+        <div class="row">
+          <a class="go ghost" id="recListen" target="_blank" rel="noopener">Escuchar ▸</a>
+          <button class="go" id="recTake">Me lo llevo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="paySheet" role="dialog" aria-modal="true">
+    <button class="btn round close" id="payClose" aria-label="Cerrar">✕</button>
+    <div>
+      <div class="ticket" id="ticket"></div>
+      <div class="after">
+        <p id="payNote"></p>
+        <a class="go" id="playlist" target="_blank" rel="noopener">Abrir la playlist ▸</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro" id="intro">
+    <div>
+      <h1 id="introTitle">La tienda de discos</h1>
+      <p id="introText">Pasea entre las cajas, saca los discos que te gusten y llévalos a la caja.</p>
+      <button class="go" id="start">Entrar</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+
+/* ─────────────── Contenido (se puede sobrescribir con ?data=JSON) ─────────────── */
+
+const DEFAULT = {
+  titulo: 'La tienda de discos',
+  intro: 'Pasea entre las cajas, saca los discos que te gusten y llévalos a la caja.',
+  tienda: 'Discos · abierto',
+  canciones: [
+    { titulo: 'Una canción', artista: 'Artista', nota: 'Me recuerda a ti.', spotify: 'track/64N5BvavEYBpPoUXglzTQL' },
+  ],
+  playlist: '',
+  pago: 'Invita la casa. Y la casa soy yo.',
+};
+let DATA = DEFAULT;
+try { const raw = new URLSearchParams(location.search).get('data'); if (raw) DATA = Object.assign({}, DEFAULT, JSON.parse(raw)); } catch (e) { /* por defecto */ }
+const SONGS = DATA.canciones;
+
+/* ─────────────── Utilidades ─────────────── */
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spotifyUrl = (id) => !id ? '' : /^https?:/.test(id) ? id : `https://open.spotify.com/${id}`;
+
+const spriteCache = new Map();
+function sprite(color) {
+  if (spriteCache.has(color)) return spriteCache.get(color);
+  const s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, color.replace(/[\d.]+\)$/, '1)')); gr.addColorStop(.3, color.replace(/[\d.]+\)$/, '.35)')); gr.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); spriteCache.set(color, s); return s;
+}
+function glow(c, x, y, r, color, a = 1, sy = 1) { if (a <= 0) return; c.globalAlpha = a; c.drawImage(sprite(color), x - r, y - r * sy, r * 2, r * 2 * sy); c.globalAlpha = 1; }
+
+/* ─────────────── Portadas generadas (una por canción, siempre la misma) ─────────────── */
+
+const PALETTES = [
+  ['#e8d5b0', '#c0392b', '#1d1d1b'], ['#1f3b4d', '#f2c14e', '#f78154'], ['#f4e9d8', '#2e6f5e', '#e07a5f'], ['#141414', '#f5f5f0', '#d4a373'],
+  ['#5b2a86', '#f5d0c5', '#ff8c61'], ['#0f4c5c', '#e36414', '#fb8b24'], ['#f1faee', '#e63946', '#1d3557'], ['#283618', '#fefae0', '#dda15e'],
+  ['#3d0c11', '#f7c59f', '#efefd0'], ['#e9c46a', '#264653', '#2a9d8f'],
+];
+function cover(song, size = 512) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
+  const R = rng(hash(song.titulo + song.artista)); const pal = PALETTES[(R() * PALETTES.length) | 0]; const style = (R() * 5) | 0;
+  g.fillStyle = pal[0]; g.fillRect(0, 0, size, size);
+  if (style === 0) { for (let i = 0; i < 6; i++) { g.fillStyle = pal[1 + (i % 2)]; g.globalAlpha = .9; g.beginPath(); g.arc(size * (.3 + R() * .4), size * (.25 + R() * .4), size * (.08 + R() * .22), 0, 7); g.fill(); } }
+  else if (style === 1) { for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? pal[1] : pal[2]; g.fillRect(0, i * size / 14, size, size / 28); } g.fillStyle = pal[0]; g.beginPath(); g.arc(size / 2, size * .42, size * .24, 0, 7); g.fill(); }
+  else if (style === 2) { g.fillStyle = pal[1]; g.beginPath(); g.moveTo(0, size); g.lineTo(size * .55, size * .1); g.lineTo(size, size); g.fill(); g.fillStyle = pal[2]; g.beginPath(); g.arc(size * .72, size * .28, size * .12, 0, 7); g.fill(); }
+  else if (style === 3) { const gr = g.createLinearGradient(0, 0, 0, size); gr.addColorStop(0, pal[1]); gr.addColorStop(1, pal[2]); g.fillStyle = gr; g.fillRect(size * .1, size * .1, size * .8, size * .6); g.fillStyle = pal[0]; for (let i = 0; i < 9; i++) g.fillRect(size * .1, size * (.1 + i * .066), size * .8, size * .012); }
+  else { for (let r = size * .7; r > 10; r -= size * .055) { g.strokeStyle = (r / (size * .055) | 0) % 2 ? pal[1] : pal[2]; g.lineWidth = size * .028; g.beginPath(); g.arc(size / 2, size * .42, r * .55, 0, 7); g.stroke(); } }
+  g.globalAlpha = 1;
+  // título y artista
+  const dark = style === 3 || pal[0] === '#141414' || pal[0] === '#1f3b4d' || pal[0] === '#3d0c11' || pal[0] === '#5b2a86' || pal[0] === '#0f4c5c' || pal[0] === '#283618';
+  g.fillStyle = dark ? '#f6ead2' : '#1b1712'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  let fs = size * .085; g.font = `600 ${fs}px Georgia, serif`;
+  while (g.measureText(song.titulo).width > size * .84 && fs > size * .04) { fs -= 2; g.font = `600 ${fs}px Georgia, serif`; }
+  g.fillText(song.titulo, size * .08, size * .86);
+  g.font = `${size * .045}px -apple-system, system-ui, sans-serif`; g.globalAlpha = .75; g.fillText(song.artista.toUpperCase(), size * .08, size * .93);
+  // desgaste: papel, bordes y brillo
+  g.globalAlpha = 1;
+  const id = g.getImageData(0, 0, size, size);
+  for (let i = 0; i < id.data.length; i += 4) { const n = (R() - .5) * 18; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+  const sh = g.createLinearGradient(0, 0, size, size); sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+  g.fillStyle = sh; g.fillRect(0, 0, size, size);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = size * .01; g.strokeRect(0, 0, size, size);
+  return cv;
+}
+const covers = SONGS.map((s) => cover(s));
+
+/* ─────────────── Escena ─────────────── */
+
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+let W, H, WW, CW, ENTRY, COUNTER, back, front, BACKW;
+let cam = 0, camV = 0, camTarget = null;
+const crates = [];
+let registerBox = null;
+
+function layer(w, h) { const l = document.createElement('canvas'); l.width = Math.round(w * DPR); l.height = Math.round(h * DPR); const c = l.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); return [l, c]; }
+
+function woodFill(c, x, y, w, h, base, R, vertical = false, grain = .18) {
+  c.fillStyle = base; c.fillRect(x, y, w, h);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  const n = vertical ? w / 3 : h / 3;
+  for (let i = 0; i < n; i++) {
+    c.strokeStyle = `rgba(${R() < .5 ? '0,0,0' : '255,220,170'},${R() * grain * .5})`; c.lineWidth = .5 + R() * 1.4; c.beginPath();
+    if (vertical) { const xx = x + i * 3 + R() * 2; c.moveTo(xx, y); c.bezierCurveTo(xx + R() * 4 - 2, y + h * .3, xx + R() * 4 - 2, y + h * .7, xx, y + h); }
+    else { const yy = y + i * 3 + R() * 2; c.moveTo(x, yy); c.bezierCurveTo(x + w * .3, yy + R() * 3 - 1.5, x + w * .7, yy + R() * 3 - 1.5, x + w, yy); }
+    c.stroke();
+  }
+  c.restore();
+}
+
+function build() {
+  const R = rng(19);
+  CW = Math.min(W * .62, 300);
+  ENTRY = W * .9;
+  COUNTER = W * 1.15;
+  WW = ENTRY + SONGS.length * CW + COUNTER;
+  BACKW = W + (WW - W) * .72;
+  const tableY = H * .63, floorY = H * .76;
+
+  /* Pared del fondo (se mueve más despacio: parallax) */
+  let c; [back, c] = layer(BACKW, H);
+  // ladrillo cálido en penumbra
+  c.fillStyle = '#2a1812'; c.fillRect(0, 0, BACKW, H);
+  const bh = 13, bw = 34;
+  for (let y = H * .06, row = 0; y < floorY; y += bh, row++) for (let x = -(row % 2) * bw / 2; x < BACKW; x += bw) {
+    const v = 30 + R() * 22; c.fillStyle = `rgb(${v + 38},${v + 10},${v - 4})`; c.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+  }
+  // estanterías con lomos de discos a lo largo de la pared
+  for (let x = 30; x < BACKW - 60; x += 240 + R() * 80) {
+    const sw = 170 + R() * 60;
+    for (const sy of [H * .2, H * .36]) {
+      woodFill(c, x - 6, sy + 64, sw + 12, 7, '#4a2c1a', R, false, .3);
+      for (let xx = x; xx < x + sw;) { const t = 3 + R() * 4; const hgt = 52 + R() * 10; c.fillStyle = `hsl(${R() * 360},${20 + R() * 35}%,${18 + R() * 30}%)`; c.fillRect(xx, sy + 64 - hgt, t, hgt); xx += t + .6; }
+    }
+  }
+  // carteles enmarcados
+  for (let x = 150; x < BACKW - 100; x += 360 + R() * 140) {
+    const pw = 64 + R() * 30, ph = pw * 1.35, py = H * .1 + R() * 10;
+    c.fillStyle = '#120b07'; c.fillRect(x - 5, py - 5, pw + 10, ph + 10);
+    const gr = c.createLinearGradient(x, py, x + pw, py + ph); gr.addColorStop(0, `hsl(${R() * 360},45%,45%)`); gr.addColorStop(1, `hsl(${R() * 360},45%,25%)`);
+    c.fillStyle = gr; c.fillRect(x, py, pw, ph);
+    c.fillStyle = 'rgba(255,240,210,.7)'; c.beginPath(); c.arc(x + pw / 2, py + ph * .42, pw * .28, 0, 7); c.fill();
+    c.fillStyle = 'rgba(20,10,6,.8)'; c.beginPath(); c.arc(x + pw / 2, py + ph * .42, pw * .06, 0, 7); c.fill();
+    c.fillRect(x + pw * .15, py + ph * .8, pw * .7, 3); c.fillRect(x + pw * .25, py + ph * .86, pw * .5, 2);
+  }
+  // letrero de neón al fondo, sobre la caja
+  const neonX = BACKW - W * .5;
+  c.save(); c.font = `italic ${H * .055}px Georgia, serif`; c.textAlign = 'center';
+  c.shadowColor = 'rgba(255,90,120,.9)'; c.shadowBlur = 24; c.fillStyle = '#ffc6d2'; c.fillText('discos', neonX, H * .14); c.shadowBlur = 8; c.fillText('discos', neonX, H * .14); c.restore();
+  // ventana de la entrada (calle azul de noche al otro lado)
+  const dx = W * .1, dw = W * .45, dy = H * .14, dh = H * .5;
+  const sg = c.createLinearGradient(0, dy, 0, dy + dh); sg.addColorStop(0, '#0d1a2e'); sg.addColorStop(1, '#2a3550'); c.fillStyle = sg; c.fillRect(dx, dy, dw, dh);
+  for (let i = 0; i < 26; i++) glow(c, dx + R() * dw, dy + dh * (.45 + R() * .5), 6 + R() * 16, R() < .5 ? 'rgba(255,190,120,1)' : 'rgba(150,180,255,1)', .25);
+  c.strokeStyle = '#1a0f09'; c.lineWidth = 7; c.strokeRect(dx, dy, dw, dh); c.lineWidth = 4; c.beginPath(); c.moveTo(dx + dw / 2, dy); c.lineTo(dx + dw / 2, dy + dh); c.moveTo(dx, dy + dh * .45); c.lineTo(dx + dw, dy + dh * .45); c.stroke();
+  c.save(); c.font = `600 ${Math.max(11, H * .016)}px -apple-system, system-ui, sans-serif`; c.fillStyle = 'rgba(255,240,220,.55)'; c.textAlign = 'center'; c.fillText('ABIERTO', dx + dw * .25, dy + dh * .3); c.restore();
+  // oscurecer hacia el techo y el suelo (luz de ambiente baja)
+  const sh = c.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.85)'); sh.addColorStop(.35, 'rgba(0,0,0,.35)'); sh.addColorStop(.7, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,.9)');
+  c.fillStyle = sh; c.fillRect(0, 0, BACKW, H);
+
+  /* Primer plano: mesa larga con cajas, suelo y mostrador */
+  [front, c] = layer(WW, H);
+  // suelo de tarima en perspectiva
+  const fg = c.createLinearGradient(0, floorY, 0, H); fg.addColorStop(0, '#3a2214'); fg.addColorStop(1, '#170d07');
+  c.fillStyle = fg; c.fillRect(0, floorY, WW, H - floorY);
+  for (let i = 0; i < 9; i++) { const y = floorY + Math.pow(i / 9, 1.6) * (H - floorY); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(WW, y); c.stroke(); }
+  for (let x = 0; x < WW; x += 90) for (let i = 0; i < 9; i++) { const y0 = floorY + Math.pow(i / 9, 1.6) * (H - floorY), y1 = floorY + Math.pow((i + 1) / 9, 1.6) * (H - floorY); const xx = x + (i % 2) * 45 + R() * 10; c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(xx, y0); c.lineTo(xx + (xx - WW / 2) * .01, y1); c.stroke(); }
+  // mesa de las cajas
+  const t0 = ENTRY - CW * .2, t1 = ENTRY + SONGS.length * CW + CW * .05;
+  woodFill(c, t0, tableY, t1 - t0, H * .025, '#5a3720', R, false, .35);
+  woodFill(c, t0, tableY + H * .025, t1 - t0, floorY - tableY - H * .02, '#2e1b10', R, true, .25);
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(t0, tableY + H * .025, t1 - t0, 4);
+  for (let x = t0 + 8; x < t1; x += (t1 - t0 - 16) / Math.max(1, Math.round((t1 - t0) / 260))) { c.fillStyle = '#1a0f08'; c.fillRect(x, floorY - H * .01, 10, H * .03); }
+  // cajas de vinilos
+  crates.length = 0;
+  SONGS.forEach((song, i) => {
+    const cx = ENTRY + i * CW + CW / 2, w = CW * .8, h = H * .095, x = cx - w / 2, y = tableY - h;
+    // discos de detrás (cantos de fundas de colores, un poco inclinados)
+    const RR = rng(hash(song.titulo) + 3);
+    for (let k = 9; k >= 1; k--) {
+      const sw = w * .9, sx = cx - sw / 2 + (RR() - .5) * 6, sy = y - h * .55 - k * 1.6 + (RR() - .5) * 3;
+      c.save(); c.translate(cx, y); c.rotate((RR() - .5) * .03); c.translate(-cx, -y);
+      c.fillStyle = `hsl(${RR() * 360},${20 + RR() * 40}%,${25 + RR() * 40}%)`; c.fillRect(sx, sy, sw, h * .9); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(sx, sy, sw, 1.4); c.restore();
+    }
+    // portada delantera, inclinada hacia atrás
+    const cvW = w * .9, cvH = cvW, coverY = y - cvH * .62;
+    c.save(); c.translate(cx, y + h * .3); c.transform(1, 0, -.04, .86, 0, 0); c.translate(-cx, -(y + h * .3));
+    c.drawImage(covers[i], cx - cvW / 2, coverY, cvW, cvH); c.restore();
+    // sombra que proyecta el frente de la caja sobre la portada
+    const og = c.createLinearGradient(0, y - h * .5, 0, y); og.addColorStop(0, 'rgba(0,0,0,0)'); og.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = og; c.fillRect(cx - cvW / 2 - 4, y - h * .5, cvW + 8, h * .5);
+    // frente de madera de la caja
+    woodFill(c, x, y, w, h, '#7a4b2a', RR, false, .45);
+    const lg = c.createLinearGradient(0, y, 0, y + h); lg.addColorStop(0, 'rgba(255,210,150,.18)'); lg.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = lg; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 3, y, 3, h); c.fillRect(x + w, y, 3, h);
+    c.fillStyle = 'rgba(255,220,170,.25)'; c.fillRect(x, y, w, 1.5);
+    // ficha de cartón con el número
+    const lw = w * .34, lh = h * .5, lx = cx - lw / 2, ly = y + h * .22;
+    c.save(); c.translate(cx, ly + lh / 2); c.rotate((RR() - .5) * .06); c.translate(-cx, -(ly + lh / 2));
+    c.fillStyle = '#efe4cc'; c.fillRect(lx, ly, lw, lh); c.fillStyle = '#2a2018'; c.font = `${lh * .62}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(i + 1).padStart(2, '0'), cx, ly + lh * .55); c.restore();
+    // sombra de la caja sobre la mesa
+    const sg2 = c.createRadialGradient(cx, tableY + 2, 0, cx, tableY + 2, w * .6); sg2.addColorStop(0, 'rgba(0,0,0,.6)'); sg2.addColorStop(1, 'rgba(0,0,0,0)');
+    c.save(); c.translate(0, tableY); c.scale(1, .12); c.fillStyle = sg2; c.fillRect(cx - w, -w, w * 2, w * 2); c.restore();
+    crates.push({ x: cx - cvW / 2, y: coverY - 10, w: cvW, h: (y + h) - (coverY - 10), cx, i });
+  });
+  // mostrador y caja registradora al final
+  const mx = WW - COUNTER + W * .12, mw = COUNTER - W * .2, my = H * .56;
+  woodFill(c, mx, my, mw, H * .03, '#6a4026', R, false, .4);
+  woodFill(c, mx + 6, my + H * .03, mw - 12, floorY - my - H * .02, '#3b2314', R, true, .3);
+  for (let k = 0; k < 4; k++) { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; c.strokeRect(mx + 18 + k * (mw - 36) / 4, my + H * .06, (mw - 36) / 4 - 10, floorY - my - H * .1); }
+  // registradora de latón
+  const rx = mx + mw * .52, rw = Math.min(W * .34, 150), rh = rw * .75, ry = my - rh;
+  const rg = c.createLinearGradient(rx, ry, rx + rw, ry + rh); rg.addColorStop(0, '#d9b469'); rg.addColorStop(.45, '#8a6326'); rg.addColorStop(1, '#4a3212');
+  c.fillStyle = rg; c.beginPath(); c.moveTo(rx, my); c.lineTo(rx + rw * .06, ry + rh * .35); c.lineTo(rx + rw * .2, ry); c.lineTo(rx + rw * .8, ry); c.lineTo(rx + rw * .94, ry + rh * .35); c.lineTo(rx + rw, my); c.closePath(); c.fill();
+  c.fillStyle = '#1a120a'; c.fillRect(rx + rw * .28, ry + rh * .08, rw * .44, rh * .18);
+  c.fillStyle = '#ffcf7a'; c.font = `${rh * .13}px 'Courier New', monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0,00', rx + rw / 2, ry + rh * .175);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const bx = rx + rw * (.16 + k * .12), by = ry + rh * (.42 + r * .16); c.fillStyle = '#f2e7cf'; c.beginPath(); c.arc(bx, by, rw * .035, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(bx, by + 1.2, rw * .035, 0, Math.PI); c.fill(); }
+  registerBox = { x: rx - 20, y: ry - 30, w: rw + 40, h: rh + 60, cx: rx + rw / 2, cy: ry + rh / 2 };
+  // arbolito con luces en el mostrador
+  const tx = mx + mw * .18, ty = my;
+  for (let k = 0; k < 5; k++) { const w2 = (5 - k) * H * .016, y2 = ty - k * H * .022; c.fillStyle = k % 2 ? '#1f3d22' : '#25492a'; c.beginPath(); c.moveTo(tx - w2, y2); c.lineTo(tx, y2 - H * .05); c.lineTo(tx + w2, y2); c.fill(); }
+  c.fillStyle = '#3a2112'; c.fillRect(tx - 5, ty - 2, 10, 6);
+  // cartel de la caja
+  c.fillStyle = '#efe4cc'; c.fillRect(rx + rw * .1, ry - rh * .55, rw * .8, rh * .3); c.fillStyle = '#2a2018'; c.font = `${rh * .17}px Georgia, serif`; c.fillText('CAJA', rx + rw / 2, ry - rh * .4);
+  c.strokeStyle = 'rgba(30,20,10,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(rx + rw * .2, ry - rh * .55); c.lineTo(rx + rw * .3, 0); c.moveTo(rx + rw * .8, ry - rh * .55); c.lineTo(rx + rw * .7, 0); c.stroke();
+  // luz de ambiente: penumbra general que luego encienden las bombillas
+  const amb = c.createLinearGradient(0, 0, 0, H); amb.addColorStop(0, 'rgba(0,0,0,0)'); amb.addColorStop(.55, 'rgba(0,0,0,.05)'); amb.addColorStop(1, 'rgba(0,0,0,.55)');
+  c.fillStyle = amb; c.fillRect(0, 0, WW, H);
+
+  // bombillas colgantes (una cada caja y dos sobre el mostrador)
+  bulbs.length = 0;
+  SONGS.forEach((_, i) => bulbs.push({ x: ENTRY + i * CW + CW / 2 + (R() - .5) * CW * .25, y: H * (.2 + R() * .05), ph: R() * 6 }));
+  bulbs.push({ x: rx + rw / 2, y: H * .22, ph: 1 }, { x: tx, y: H * .26, ph: 2 }, { x: ENTRY * .55, y: H * .24, ph: 3 });
+  treeLights = Array.from({ length: 16 }, (_, k) => ({ x: tx + (R() - .5) * H * .07 * (1 - k / 18), y: ty - R() * H * .1, c: ['rgba(255,80,80,1)', 'rgba(255,210,120,1)', 'rgba(120,200,255,1)'][k % 3], ph: R() * 6 }));
+  // charcos de luz cálida bajo cada bombilla (horneados)
+  for (const b of bulbs) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const cone = c.createLinearGradient(0, b.y, 0, floorY);
+    cone.addColorStop(0, 'rgba(255,190,110,.16)'); cone.addColorStop(1, 'rgba(255,170,90,0)');
+    c.fillStyle = cone; c.beginPath(); c.moveTo(b.x - 8, b.y); c.lineTo(b.x - CW * .55, floorY); c.lineTo(b.x + CW * .55, floorY); c.lineTo(b.x + 8, b.y); c.fill();
+    glow(c, b.x, tableY - H * .04, CW * .55, 'rgba(255,190,120,1)', .32, .55);
+    glow(c, b.x, floorY + (H - floorY) * .3, CW * .6, 'rgba(255,170,90,1)', .18, .3);
+    c.restore();
+  }
+}
+
+const bulbs = []; let treeLights = [];
+const dust = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: .2 + Math.random() * .6, ph: Math.random() * 6, r: .6 + Math.random() * 1.2 }));
+
+/* ─────────────── Movimiento: arrastrar, inercia e inclinar el móvil ─────────────── */
+
+let tilt = 0, gyroOn = false;
+function onOrient(e) {
+  if (e.gamma == null) return; gyroOn = true;
+  const ang = screen.orientation ? screen.orientation.angle : (window.orientation || 0);
+  const v = ang % 180 === 0 ? e.gamma : (e.beta || 0) * (ang === 90 ? 1 : -1);
+  tilt = clamp(v / 30, -1, 1);
+}
+async function askMotion() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; }
+    addEventListener('deviceorientation', onOrient);
+  } catch (e) { /* se mueve arrastrando */ }
+}
+const maxCam = () => WW - W;
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, last: e.clientX, t: performance.now(), cam, moved: false }; camV = 0; camTarget = null; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true;
+  const now = performance.now(); camV = -(e.clientX - drag.last) / Math.max(1, now - drag.t) * 16; drag.last = e.clientX; drag.t = now;
+  cam = clamp(drag.cam - dx * 1.15, 0, maxCam());
+});
+canvas.addEventListener('pointerup', (e) => { if (drag && !drag.moved) tap(e.clientX, e.clientY); drag = null; });
+canvas.addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') camTarget = clamp(cam + CW, 0, maxCam()); if (e.key === 'ArrowLeft') camTarget = clamp(cam - CW, 0, maxCam()); });
+
+function tap(x, y) {
+  if (!started) return;
+  const wx = x + cam;
+  for (const cr of crates) if (wx > cr.x && wx < cr.x + cr.w && y > cr.y && y < cr.y + cr.h) return openRecord(cr.i);
+  const r = registerBox; if (r && wx > r.x && wx < r.x + r.w && y > r.y && y < r.y + r.h) return pay();
+  // tocar una caja cualquiera de la pantalla: la más cercana al dedo
+  let best = null, bd = 1e9; for (const cr of crates) { const d = Math.abs(wx - cr.cx); if (d < bd && y > H * .35 && y < H * .78) { bd = d; best = cr; } }
+  if (best && bd < CW * .5) openRecord(best.i);
+}
+
+/* ─────────────── Discos, cesta y caja ─────────────── */
+
+const bag = new Set(); let current = -1, started = false;
+function openRecord(i) {
+  current = i; const s = SONGS[i];
+  $('recImg').src = covers[i].toDataURL('image/jpeg', .88);
+  $('recTitle').textContent = s.titulo; $('recArtist').textContent = s.artista; $('recNote').textContent = s.nota || '';
+  const url = spotifyUrl(s.spotify); const l = $('recListen'); l.style.display = url ? '' : 'none'; l.href = url || '#';
+  $('recTake').textContent = bag.has(i) ? 'Ya está en la cesta ✓' : 'Me lo llevo';
+  $('recSheet').classList.add('show');
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+$('recClose').addEventListener('click', () => $('recSheet').classList.remove('show'));
+$('recSheet').addEventListener('click', (e) => { if (e.target.id === 'recSheet') $('recSheet').classList.remove('show'); });
+$('recTake').addEventListener('click', () => {
+  if (!bag.has(current)) { bag.add(current); const b = $('bagN'); b.textContent = bag.size; b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 300); }
+  $('recSheet').classList.remove('show');
+  if (bag.size === 1) showHint('Cuando termines, la caja está al fondo →', 3200);
+  if (bag.size === SONGS.length) setTimeout(() => { camTarget = maxCam(); showHint('Ya los tienes todos. A la caja.', 2600); }, 500);
+});
+$('bagBtn').addEventListener('click', () => { camTarget = maxCam(); });
+
+function pay() {
+  const items = bag.size ? [...bag].sort((a, b) => a - b) : SONGS.map((_, i) => i);
+  const now = new Date(); const fecha = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  $('ticket').innerHTML = `<h3>DISCOS</h3><div class="c">${esc(DATA.tienda || '')}</div><div class="c">${fecha}</div><hr>` +
+    items.map((i) => `<div class="l"><span>1 × ${esc(SONGS[i].titulo)}</span><span>0,00</span></div>`).join('') +
+    (bag.size && bag.size < SONGS.length ? `<div class="l"><span>+ ${SONGS.length - bag.size} de regalo</span><span>0,00</span></div>` : '') +
+    `<hr><div class="l tot"><span>TOTAL</span><span>0,00 €</span></div><div class="l"><span>Forma de pago</span><span>Gratis</span></div><div class="stamp">PAGADO</div>`;
+  $('payNote').textContent = DATA.pago || '';
+  const url = spotifyUrl(DATA.playlist); const pl = $('playlist');
+  if (url) { pl.href = url; pl.removeAttribute('aria-disabled'); pl.textContent = 'Abrir la playlist ▸'; } else { pl.href = '#'; pl.setAttribute('aria-disabled', 'true'); pl.textContent = 'La playlist llega pronto'; }
+  const sh = $('paySheet'); sh.classList.remove('show'); void sh.offsetWidth; sh.classList.add('show');
+  if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
+}
+$('payClose').addEventListener('click', () => $('paySheet').classList.remove('show'));
+
+let hintTimer = 0;
+function showHint(t, ms) { const h = $('hint'); h.textContent = t; h.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove('show'), ms); }
+
+/* ─────────────── Fotograma ─────────────── */
+
+let grain, vignette, last = performance.now(), T = 0;
+function overlays() {
+  grain = document.createElement('canvas'); grain.width = grain.height = 160; const g = grain.getContext('2d'); const id = g.createImageData(160, 160);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 20; } g.putImageData(id, 0, 0);
+  vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H; const v = vignette.getContext('2d');
+  const r = v.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .2, W / 2, H * .5, Math.max(W, H) * .75); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,.75)'); v.fillStyle = r; v.fillRect(0, 0, W, H);
+}
+
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  if (!drag) {
+    if (camTarget != null) { cam += (camTarget - cam) * Math.min(1, dt * 3.2); if (Math.abs(camTarget - cam) < 1) camTarget = null; }
+    else { cam += camV; camV *= .93; if (gyroOn && started && Math.abs(tilt) > .18) cam += (tilt - Math.sign(tilt) * .18) * 520 * dt; }
+    cam = clamp(cam, 0, maxCam());
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const bx = cam * (BACKW - W) / Math.max(1, WW - W);
+  ctx.drawImage(back, bx * DPR, 0, W * DPR, H * DPR, 0, 0, W, H);
+  ctx.drawImage(front, cam * DPR, 0, W * DPR, H * DPR, 0, 0, W, H);
+
+  // penumbra entre bombillas: el pasillo alterna luz y sombra
+  for (let i = 0; i <= SONGS.length; i++) {
+    const x = ENTRY + i * CW - cam; if (x < -CW || x > W + CW) continue;
+    const g = ctx.createLinearGradient(x - CW * .5, 0, x + CW * .5, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - CW * .5, 0, CW, H);
+  }
+  // bombillas con cable, filamento y un parpadeo muy leve
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bulbs) {
+    const x = b.x - cam; if (x < -200 || x > W + 200) continue;
+    const fl = REDUCED ? 1 : .94 + Math.sin(T * 9 + b.ph) * .03 + Math.sin(T * 23 + b.ph * 2) * .02;
+    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#0a0705'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, b.y - 8); ctx.stroke();
+    ctx.fillStyle = '#1a120c'; ctx.fillRect(x - 4, b.y - 12, 8, 6);
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, x, b.y, 11, 'rgba(255,214,150,1)', fl);
+    glow(ctx, x, b.y, 70, 'rgba(255,170,90,1)', .35 * fl);
+    glow(ctx, x, b.y, 190, 'rgba(255,150,70,1)', .12 * fl);
+  }
+  for (const l of treeLights) { const x = l.x - cam; if (x < -40 || x > W + 40) continue; glow(ctx, x, l.y, 7, l.c, .55 + Math.sin(T * 2.3 + l.ph) * .4); }
+  // polvo flotando en la luz
+  if (!REDUCED) for (const d of dust) {
+    d.y -= d.v * dt * .02; d.x += Math.sin(T * .5 + d.ph) * dt * .004; if (d.y < .1) { d.y = .75; d.x = Math.random(); }
+    const x = d.x * W, y = d.y * H; glow(ctx, x, y, d.r * 2.2, 'rgba(255,220,170,1)', .35 + Math.sin(T * 1.7 + d.ph) * .2);
+  }
+  // la caja más centrada se resalta un poco para invitar a tocarla
+  if (started) {
+    let best = null, bd = 1e9; for (const cr of crates) { const d = Math.abs(cr.cx - cam - W / 2); if (d < bd) { bd = d; best = cr; } }
+    if (best && bd < CW * .45) glow(ctx, best.cx - cam, best.y + best.h * .35, best.w * .7, 'rgba(255,210,150,1)', .08 + Math.sin(T * 2.5) * .04, .8);
+    const r = registerBox; if (r) { const x = r.cx - cam; if (x > -100 && x < W + 100) glow(ctx, x, r.cy - r.h * .2, r.w * .5, 'rgba(255,200,110,1)', .18 + Math.sin(T * 2) * .08); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(vignette, 0, 0, W, H);
+  if (!REDUCED) { const ox = (Math.random() * 160) | 0, oy = (Math.random() * 160) | 0; ctx.save(); ctx.translate(-ox, -oy); ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(ox, oy, W, H); ctx.restore(); }
+  requestAnimationFrame(frame);
+}
+
+/* ─────────────── Arranque ─────────────── */
+
+function resize() {
+  const frac = WW ? cam / Math.max(1, WW - W) : 0;
+  W = innerWidth; H = innerHeight; canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  build(); overlays(); cam = clamp(frac * (WW - W), 0, maxCam());
+}
+let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
+$('introTitle').textContent = DATA.titulo; $('introText').textContent = DATA.intro; $('shopName').textContent = DATA.tienda || 'Discos';
+resize(); requestAnimationFrame(frame);
+
+function goFullscreen() {
+  const el = document.documentElement; const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('fs').style.display = 'none';
+$('fs').addEventListener('click', () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else goFullscreen(); });
+$('start').addEventListener('click', async () => {
+  goFullscreen(); await askMotion(); started = true; $('intro').classList.add('gone');
+  camTarget = Math.min(maxCam(), ENTRY + CW * .5 - W / 2);
+  setTimeout(() => showHint(gyroOn ? 'Inclina el móvil o desliza para pasear · toca una caja' : 'Desliza para pasear · toca una caja', 3600), 900);
+});
+})();
+</script>
+</body>
+</html>

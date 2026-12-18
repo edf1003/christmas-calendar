@@ -3285,3 +3285,20 @@ mark.hl-red {
     right: 24px;
   }
 }
+
+/* ───────── Experiencias inmersivas (días 19 y 20) ───────── */
+
+.inmersiva-frame {
+  height: min(70dvh, 600px);
+}
+
+.inmersiva-open {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 18px;
+  background: #f3cf86;
+  color: #2a1b08;
+  font: 700 14px/1 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(243, 190, 100, 0.3);
+}

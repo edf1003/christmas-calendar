@@ -19,7 +19,9 @@ export type ExperienceName =
   | 'anuncio'
   | 'factura'
   | 'ramo'
-  | 'postal';
+  | 'postal'
+  | 'vinilos'
+  | 'paseo-londres';
 
 export type Block =
   | { type: 'text'; md: string }
