@@ -3610,3 +3610,84 @@ mark.hl-red {
 .paseo-go:disabled {
   opacity: 0.6;
 }
+
+/* ───────── Días 22 y 23: mapa del viaje y constelación ───────── */
+
+.viaje,
+.constelacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.viaje-mapa,
+.constelacion-cielo {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 16px;
+  background: linear-gradient(#1d1430, #120a14);
+}
+
+.viaje-punto,
+.estrella {
+  cursor: pointer;
+}
+
+.viaje-punto[aria-disabled='true'],
+.estrella[aria-disabled='true'] {
+  cursor: default;
+}
+
+.viaje-punto[data-siguiente] circle:nth-of-type(2),
+.estrella[data-siguiente] .estrella-forma {
+  animation: parpadeo 1.2s ease-in-out infinite;
+}
+
+@keyframes parpadeo {
+  50% { opacity: 0.35; }
+}
+
+.viaje-lugar {
+  fill: var(--text);
+  font: 13px var(--sans);
+}
+
+.constelacion-cuenta {
+  margin: 0;
+  color: var(--gold);
+  text-align: center;
+}
+
+.momento {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(245, 234, 216, 0.05);
+  text-align: center;
+}
+
+.momento p:last-child {
+  margin: 6px 0 0;
+}
+
+.momento-titulo {
+  margin: 2px 0 6px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.momento-foto {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viaje-punto circle,
+  .estrella-forma {
+    animation: none !important;
+  }
+}

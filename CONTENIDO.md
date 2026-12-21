@@ -31,8 +31,8 @@ Todos los textos están en `src/content/doors.ts` (puertas) y `src/content/exper
 | Sáb 19 | Recuperación | Día sin deberes, vale de sofá y pista de mañana | Falta la pista |
 | Dom 20 | **Primer mes** | 31 flores y carta (Oxford Street, viendo las luces) | Falta la foto y programar las 31 flores |
 | Lun 21 | **Último examen 10:00** | Ficha «Balance de diciembre»: 8 hechos, 0 pendientes | Listo |
-| Mar 22 | Trabajas · viaje por la tarde | Elige 1 de 4 vales para hacerlo el 23 | Listo |
-| Mié 23 | El plan elegido | Juego «¿Quién es más probable que…?» | Listo |
+| Mar 22 | Trabajas · viaje por la tarde | Mapa de Madrid a Burgos con un recuerdo por parada (`viaje.ts`) | Revisar textos |
+| Mié 23 | Víspera de Nochebuena | Constelación de ocho momentos (`viaje.ts`) | Revisar textos |
 | Jue 24 | **Gran final** | Ramo de lirios, carta final y foto | Falta la foto |
 
 ## Fotos

@@ -23,7 +23,9 @@ export type ExperienceName =
   | 'ramo'
   | 'postal'
   | 'vinilos'
-  | 'paseo-londres';
+  | 'paseo-londres'
+  | 'mapa-viaje'
+  | 'constelacion';
 
 export type Block =
   | { type: 'text'; md: string }

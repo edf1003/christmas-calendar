@@ -23,7 +23,7 @@ const md = (s: string) =>
  *   5-6: finde, viaje a casa (Burgos), aún sin saber si sábado o domingo · 7 y 8 en Burgos.
  *   Exámenes: 11 (10:00), 14 (10:00), 15 (10:00), 16 (12:30), 17 (13:00), 18 (10:00 y 12:30), 21 (10:00).
  *   4 (viernes): cena, la recojo yo (vale del día 3) · 18 por la tarde: luces de Torrejón (entradas compradas) · 20: primer mes.
- *   22: Kike trabaja y por la tarde viaje a Burgos por Navidad · 23: el plan del vale elegido · 24: de día juntos.
+ *   22: Kike trabaja y por la tarde viaje a Burgos por Navidad · 24: de día juntos.
  *   Regla: los días de examen la puerta se lee en menos de 30 segundos y no pide nada.
  *
  * FORMATO DE TEXTO: **negrita**, *cursiva*, ==resaltado en dorado==, !!resaltado en rojo!!, línea en blanco = párrafo nuevo.
@@ -418,64 +418,29 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Martes 22 · Kike trabaja, por la tarde viaje a Burgos · elige un vale para el 23 ───
+  // ─── Martes 22 · Kike trabaja, por la tarde viaje a Burgos · mapa del viaje ───
   {
     day: 22,
     size: 'm',
     blocks: [
       {
         type: 'text',
-        md: md(`
-          Se acabaron los exámenes y hoy volvemos a casa por Navidad.
-
-          Mañana lo celebramos. **Elige uno de estos cuatro** y el 23 lo hacemos.
-        `),
+        md: 'Se acabaron los exámenes y hoy volvemos a casa por Navidad. **El camino es largo: vamos parando.**',
       },
-      {
-        type: 'voucher',
-        id: 'celebra-cena',
-        group: 'celebra',
-        label: 'Una cena por ahí (el sitio lo elijo yo)',
-        whatsappText: 'Para mañana elijo: una cena por ahí. Tú eliges el sitio',
-      },
-      {
-        type: 'voucher',
-        id: 'celebra-sorpresa',
-        group: 'celebra',
-        label: 'Un plan sorpresa: yo me encargo de todo',
-        whatsappText: 'Para mañana elijo: plan sorpresa',
-      },
-      {
-        type: 'voucher',
-        id: 'celebra-peli',
-        group: 'celebra',
-        label: 'Tarde de peli y manta (la peli la eliges tú, sin quejas)',
-        whatsappText: 'Para mañana elijo: peli y manta. Elijo yo.',
-      },
-      {
-        type: 'voucher',
-        id: 'celebra-desayuno',
-        group: 'celebra',
-        label: 'Un desayuno largo, sin prisa y sin móviles',
-        whatsappText: 'Para mañana elijo: desayuno largo sin móviles',
-      },
+      { type: 'experience', name: 'mapa-viaje' },
     ],
   },
 
-  // ─── Miércoles 23 · el plan elegido · juego para dos ───
+  // ─── Miércoles 23 · constelación ───
   {
     day: 23,
     size: 'm',
     blocks: [
       {
         type: 'text',
-        md: md(`
-          Hoy toca el plan que elegiste. Y para cuando estemos juntos, un juego.
-
-          Saca una carta, contamos hasta tres y señalamos a quién le pega más. Si coincidimos, punto para los dos.
-        `),
+        md: 'Esta noche toca mirar al cielo. **Une las estrellas una a una:** cada una guarda un momento.',
       },
-      { type: 'experience', name: 'quien-es-mas' },
+      { type: 'experience', name: 'constelacion' },
     ],
   },
 
