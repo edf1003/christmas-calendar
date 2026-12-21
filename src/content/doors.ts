@@ -431,16 +431,16 @@ export const doors: Door[] = [
     ],
   },
 
-  // ─── Miércoles 23 · constelación ───
+  // ─── Miércoles 23 · galletas de jengibre ───
   {
     day: 23,
     size: 'm',
     blocks: [
       {
         type: 'text',
-        md: 'Esta noche toca mirar al cielo. **Une las estrellas una a una:** cada una guarda un momento.',
+        md: 'Hoy huele a Navidad. **Decora una galleta para cada uno** y mételas al horno.',
       },
-      { type: 'experience', name: 'constelacion' },
+      { type: 'experience', name: 'galletas' },
     ],
   },
 

@@ -32,7 +32,7 @@ Todos los textos están en `src/content/doors.ts` (puertas) y `src/content/exper
 | Dom 20 | **Primer mes** | 31 flores y carta (Oxford Street, viendo las luces) | Falta la foto y programar las 31 flores |
 | Lun 21 | **Último examen 10:00** | Ficha «Balance de diciembre»: 8 hechos, 0 pendientes | Listo |
 | Mar 22 | Trabajas · viaje por la tarde | Mapa de Madrid a Burgos con un recuerdo por parada (`viaje.ts`) | Revisar textos |
-| Mié 23 | Víspera de Nochebuena | Constelación de ocho momentos (`viaje.ts`) | Revisar textos |
+| Mié 23 | Víspera de Nochebuena | Decorar galletas de jengibre (`galletas.ts`) | Revisar mensaje |
 | Jue 24 | **Gran final** | Ramo de lirios, carta final y foto | Falta la foto |
 
 ## Fotos

@@ -3611,18 +3611,17 @@ mark.hl-red {
   opacity: 0.6;
 }
 
-/* ───────── Días 22 y 23: mapa del viaje y constelación ───────── */
+/* ───────── Días 22 y 23: mapa del viaje y galletas ───────── */
 
 .viaje,
-.constelacion {
+.galletas {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
 }
 
-.viaje-mapa,
-.constelacion-cielo {
+.viaje-mapa {
   width: 100%;
   max-width: 420px;
   border-radius: 16px;
@@ -3630,18 +3629,15 @@ mark.hl-red {
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 
-.viaje-punto,
-.estrella {
+.viaje-punto {
   cursor: pointer;
 }
 
-.viaje-punto[aria-disabled='true'],
-.estrella[aria-disabled='true'] {
+.viaje-punto[aria-disabled='true'] {
   cursor: default;
 }
 
-.viaje-punto[data-siguiente] circle:nth-of-type(2),
-.estrella[data-siguiente] .estrella-forma {
+.viaje-punto[data-siguiente] circle:nth-of-type(2) {
   animation: parpadeo 1.2s ease-in-out infinite;
 }
 
@@ -3655,12 +3651,6 @@ mark.hl-red {
   paint-order: stroke;
   stroke: #140f2a;
   stroke-width: 3px;
-}
-
-.constelacion-cuenta {
-  margin: 0;
-  color: var(--gold);
-  text-align: center;
 }
 
 .momento {
@@ -3690,8 +3680,7 @@ mark.hl-red {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .viaje-punto circle,
-  .estrella-forma {
+  .viaje-punto circle {
     animation: none !important;
   }
 }
@@ -3708,33 +3697,105 @@ mark.hl-red {
   to { transform: translate(14px, var(--caida)); }
 }
 
-.fugaz {
-  opacity: 0;
-  animation: fugaz 6s ease-out infinite;
-}
-
-@keyframes fugaz {
-  0% { opacity: 0; transform: translate(0, 0); }
-  4% { opacity: 1; }
-  16%, 100% { opacity: 0; transform: translate(170px, 66px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .titila,
-  .copo,
-  .fugaz {
+  .copo {
     animation: none;
   }
 }
 
 /* el foco de teclado se marca sobre la propia figura, no con un recuadro */
-.estrella:focus-visible,
 .viaje-punto:focus-visible {
   outline: none;
 }
 
-.estrella:focus-visible .estrella-forma,
 .viaje-punto:focus-visible circle:nth-of-type(2) {
   stroke: #fff;
   stroke-width: 2px;
+}
+
+.galletas-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.galletas .chip {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.galletas .chip[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.galletas .chip-opcion {
+  background: var(--surface-2);
+}
+
+/* mantel de cuadros */
+.galletas-tabla,
+.galletas-horno {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+
+.galletas-tabla {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background:
+    repeating-linear-gradient(0deg, rgba(216, 67, 90, 0.28) 0 22px, transparent 22px 44px),
+    repeating-linear-gradient(90deg, rgba(216, 67, 90, 0.28) 0 22px, transparent 22px 44px),
+    #f3e3cc;
+}
+
+.galletas-tabla svg {
+  display: block;
+  width: 210px;
+}
+
+.galletas-horno {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 18px 10px 12px;
+  background: linear-gradient(#3a2230, #2a1822);
+  transition: box-shadow 0.6s;
+}
+
+.galletas-horno[data-encendido] {
+  background: radial-gradient(90% 80% at 50% 100%, #e0662a, #5a2018 70%, #2a1210);
+  box-shadow: 0 0 36px rgba(240, 130, 50, 0.55);
+}
+
+.galletas-horno figure {
+  margin: 0;
+  text-align: center;
+}
+
+.galletas-horno svg {
+  width: 100%;
+}
+
+.galletas-horno figcaption {
+  font-family: var(--serif);
+  color: var(--text);
+}
+
+.galletas-estado {
+  margin: 0;
+  color: var(--gold);
+}
+
+.galletas .btn:disabled {
+  opacity: 0.45;
 }

@@ -25,7 +25,7 @@ export type ExperienceName =
   | 'vinilos'
   | 'paseo-londres'
   | 'mapa-viaje'
-  | 'constelacion';
+  | 'galletas';
 
 export type Block =
   | { type: 'text'; md: string }
