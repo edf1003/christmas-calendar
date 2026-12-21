@@ -1,19 +1,76 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { paradas } from '../content/viaje';
 import { burst, originOf } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
+import { Estrellitas, Nieve } from './cielo';
+import { Barrio, Catedral, Palacio, Pino, Sierra, Torres, Vinas } from './paisaje';
 
 // Puntos de la carretera, de Madrid (abajo) a Burgos (arriba), uno por parada.
 const P: [number, number][] = [
-  [90, 392], [228, 326], [96, 256], [232, 188], [100, 120], [200, 46],
+  [90, 448], [228, 372], [96, 292], [232, 212], [100, 138], [214, 68],
 ];
 
-const tramo = (i: number) => {
+const curva = (i: number) => {
   const [x1, y1] = P[i - 1];
   const [x2, y2] = P[i];
   const m = (y1 + y2) / 2;
-  return `M${x1} ${y1} C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;
+  return `C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;
 };
+const tramo = (i: number) => `M${P[i - 1].join(' ')} ${curva(i)}`;
+const carretera = `M${P[0].join(' ')} ${P.slice(1).map((_, i) => curva(i + 1)).join(' ')}`;
+
+/** El coche recorre la carretera (hacia delante o hacia atrás) hasta la parada elegida. */
+function Coche({ destino }: { destino: number }) {
+  const via = useRef<SVGPathElement>(null);
+  const coche = useRef<SVGGElement>(null);
+  const pos = useRef<number | null>(null);
+  const quieto = useReducedMotion();
+
+  useEffect(() => {
+    const path = via.current!;
+    const medir = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const fin = P.slice(1, destino + 1).reduce((total, _, i) => {
+      medir.setAttribute('d', tramo(i + 1));
+      return total + medir.getTotalLength();
+    }, 0);
+    let anterior = pos.current ?? fin;
+    const pintar = (l: number) => {
+      const { x, y } = path.getPointAtLength(l);
+      const dx = path.getPointAtLength(l + 2).x - path.getPointAtLength(Math.max(0, l - 2)).x;
+      // mira hacia donde avanza
+      const giro = (l >= anterior ? dx : -dx) < -0.5 ? -1 : 1;
+      coche.current!.setAttribute('transform', `translate(${x} ${y - 13}) scale(${giro} 1)`);
+      pos.current = anterior = l;
+    };
+    if (pos.current == null || quieto) {
+      pintar(fin);
+      return;
+    }
+    const a = animate(pos.current, fin, { duration: 1.4, ease: 'easeInOut', onUpdate: pintar });
+    return () => a.stop();
+  }, [destino, quieto]);
+
+  return (
+    <g pointerEvents="none">
+      <path ref={via} d={carretera} fill="none" />
+      <g ref={coche}>
+        <path d="M13 1 L44-7 V13Z" fill="url(#vj-faro)" />
+        {/* el árbol atado en el techo */}
+        <path d="M-12-13 L8-18 L6-10Z" fill="#3f7a5e" />
+        <path d="M-15 5 V-2 Q-15-4-12-4 L-9-4 L-5-11 H6 L11-4 Q15-3 15 0 V5Z" fill="#e8798f" />
+        <path d="M-6-5 L-3.5-9.5 H0 V-5ZM2-5 V-9.5 H5 L8.5-5Z" fill="#ffeccc" />
+        <circle cx="14" cy="0" r="1.8" fill="#fff3c4" />
+        {[-8, 8].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy="5" r="4" fill="#1a0f1c" />
+            <circle cx={x} cy="5" r="1.6" fill="#bfaeb6" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
 
 /** Día 22: el viaje a Burgos. Cada toque avanza hasta la siguiente parada y cuenta un recuerdo. */
 export default function MapaViaje() {
@@ -22,7 +79,6 @@ export default function MapaViaje() {
   const last = paradas.length - 1;
   const actual = Math.min(sel, last);
   const parada = paradas[actual];
-  const [cx, cy] = P[actual];
 
   const ir = (i: number, el?: Element) => {
     if (i > max) {
@@ -34,13 +90,48 @@ export default function MapaViaje() {
 
   return (
     <div className="viaje">
-      <svg className="viaje-mapa" viewBox="0 0 320 430" role="group" aria-label="Mapa de Madrid a Burgos">
+      <svg className="viaje-mapa" viewBox="0 0 320 480" role="group" aria-label="Mapa de Madrid a Burgos">
+        <defs>
+          <linearGradient id="vj-cielo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#141034" />
+            <stop offset="0.55" stopColor="#2b1c46" />
+            <stop offset="1" stopColor="#5a2c4e" />
+          </linearGradient>
+          <radialGradient id="vj-halo">
+            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="vj-faro">
+            <stop offset="0" stopColor="#fff3c4" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#fff3c4" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="320" height="480" fill="url(#vj-cielo)" />
+        <Estrellitas n={60} w={320} h={300} />
+        {/* la luna */}
+        <circle cx="286" cy="34" r="30" fill="url(#vj-halo)" />
+        <path d="M290 20 a15 15 0 1 0 12 24 a12 12 0 0 1 -12 -24z" fill="#fbe6bf" />
+        {/* lomas nevadas */}
+        <g fill="#e6ecfa">
+          <path d="M0 120 Q80 92 170 116 T320 104 V480 H0Z" opacity="0.05" />
+          <path d="M0 260 Q90 224 190 252 T320 240 V480 H0Z" opacity="0.06" />
+          <path d="M0 400 Q100 366 200 394 T320 384 V480 H0Z" opacity="0.08" />
+        </g>
+        <Catedral x={66} y={84} />
+        <Palacio x={256} y={146} />
+        <Vinas x={52} y={214} />
+        <Sierra x={258} y={294} />
+        <Barrio x={54} y={382} />
+        <Torres x={264} y={458} />
+        {[[160, 98, 0.6], [146, 104, 0.45], [20, 270, 0.7], [160, 338, 0.6], [298, 390, 0.8], [30, 462, 0.9], [176, 460, 0.6]].map(([x, y, k]) => (
+          <Pino key={`${x}-${y}`} x={x} y={y} s={k} />
+        ))}
         {P.slice(1).map((_, i) => (
           <g key={i} fill="none" strokeLinecap="round">
-            <path d={tramo(i + 1)} stroke="rgba(245,234,216,0.12)" strokeWidth="14" />
+            <path d={tramo(i + 1)} stroke="#0f0a18" strokeWidth="17" />
             <path d={tramo(i + 1)} stroke="rgba(245,234,216,0.45)" strokeWidth="1.5" strokeDasharray="5 7" />
             {i < max && (
-              <motion.path d={tramo(i + 1)} stroke="var(--gold)" strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} />
+              <motion.path d={tramo(i + 1)} stroke="var(--gold)" strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
             )}
           </g>
         ))}
@@ -69,12 +160,8 @@ export default function MapaViaje() {
             </g>
           );
         })}
-        {/* el coche */}
-        <motion.g initial={false} animate={{ x: cx, y: cy - 16 }} transition={{ duration: 0.9, ease: 'easeInOut' }} pointerEvents="none">
-          <path d="M-13 3 v-6 l5 -1 4 -6 h10 l5 6 4 1 v6z" fill="#f2c4ce" />
-          <circle cx="-7" cy="4" r="3.4" fill="#1a0f1c" stroke="#f2c4ce" />
-          <circle cx="8" cy="4" r="3.4" fill="#1a0f1c" stroke="#f2c4ce" />
-        </motion.g>
+        <Coche destino={actual} />
+        <Nieve n={45} w={320} h={480} />
       </svg>
 
       <AnimatePresence mode="wait" initial={false}>

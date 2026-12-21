@@ -3626,7 +3626,8 @@ mark.hl-red {
   width: 100%;
   max-width: 420px;
   border-radius: 16px;
-  background: linear-gradient(#1d1430, #120a14);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 
 .viaje-punto,
@@ -3650,7 +3651,10 @@ mark.hl-red {
 
 .viaje-lugar {
   fill: var(--text);
-  font: 13px var(--sans);
+  font: 500 13px var(--sans);
+  paint-order: stroke;
+  stroke: #140f2a;
+  stroke-width: 3px;
 }
 
 .constelacion-cuenta {
@@ -3690,4 +3694,47 @@ mark.hl-red {
   .estrella-forma {
     animation: none !important;
   }
+}
+
+.titila {
+  animation: parpadeo 3s ease-in-out infinite;
+}
+
+.copo {
+  animation: copo linear infinite;
+}
+
+@keyframes copo {
+  to { transform: translate(14px, var(--caida)); }
+}
+
+.fugaz {
+  opacity: 0;
+  animation: fugaz 6s ease-out infinite;
+}
+
+@keyframes fugaz {
+  0% { opacity: 0; transform: translate(0, 0); }
+  4% { opacity: 1; }
+  16%, 100% { opacity: 0; transform: translate(170px, 66px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titila,
+  .copo,
+  .fugaz {
+    animation: none;
+  }
+}
+
+/* el foco de teclado se marca sobre la propia figura, no con un recuadro */
+.estrella:focus-visible,
+.viaje-punto:focus-visible {
+  outline: none;
+}
+
+.estrella:focus-visible .estrella-forma,
+.viaje-punto:focus-visible circle:nth-of-type(2) {
+  stroke: #fff;
+  stroke-width: 2px;
 }
