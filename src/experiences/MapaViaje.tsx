@@ -1,5 +1,6 @@
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { paradas } from '../content/viaje';
 import { burst, originOf } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
@@ -72,8 +73,8 @@ function Coche({ destino }: { destino: number }) {
   );
 }
 
-/** Día 22: el viaje a Burgos. Cada toque avanza hasta la siguiente parada y cuenta un recuerdo. */
-export default function MapaViaje() {
+/** El mapa: cada toque avanza hasta la siguiente parada y cuenta un recuerdo. */
+function Mapa() {
   const [max, setMax] = useStored('mapa-viaje', 0);
   const [sel, setSel] = useStored('mapa-viaje-vista', 0);
   const last = paradas.length - 1;
@@ -182,6 +183,65 @@ export default function MapaViaje() {
           Volver a la salida
         </button>
       )}
+    </div>
+  );
+}
+
+/** El viaje a pantalla completa. */
+function Pantalla({ onClose }: { onClose: () => void }) {
+  const cerrar = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cerrar.current?.focus({ preventScroll: true });
+    // Escape cierra solo el mapa, no la puerta que hay debajo
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  return (
+    <div className="ruta" role="dialog" aria-modal="true" aria-label="Camino a Burgos">
+      <header className="ruta-barra">
+        <h3>Camino a Burgos</h3>
+        <button ref={cerrar} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+      <Mapa />
+    </div>
+  );
+}
+
+/** Día 22: el viaje a Burgos. */
+export default function MapaViaje() {
+  const [abierto, setAbierto] = useState(false);
+  const [max] = useStored('mapa-viaje', 0);
+  const cerrar = useCallback(() => setAbierto(false), []);
+
+  return (
+    <div className="ruta-portada">
+      <svg viewBox="-60 -74 120 80" aria-hidden>
+        <defs>
+          <radialGradient id="vj-halo">
+            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <Catedral x={0} y={0} />
+        <Pino x={-40} y={2} />
+        <Pino x={42} y={2} s={0.7} />
+      </svg>
+      <p className="kicker">Madrid → Burgos</p>
+      <button type="button" className="btn btn-gold" onClick={() => setAbierto(true)}>
+        {max === 0 ? 'Empezar el viaje' : 'Seguir el viaje'}
+      </button>
+      {abierto && createPortal(<Pantalla onClose={cerrar} />, document.body)}
     </div>
   );
 }
