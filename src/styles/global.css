@@ -3714,88 +3714,196 @@ mark.hl-red {
   stroke-width: 2px;
 }
 
-.galletas-fila {
+.galletas-portada {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-}
-
-.galletas .chip {
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.galletas .chip[aria-pressed='true'] {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.galletas .chip-opcion {
-  background: var(--surface-2);
-}
-
-/* mantel de cuadros */
-.galletas-tabla,
-.galletas-horno {
   width: 100%;
-  max-width: 420px;
+  padding: 14px;
   border-radius: 16px;
-  border: 1px solid var(--line);
-}
-
-.galletas-tabla {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
   background:
     repeating-linear-gradient(0deg, rgba(216, 67, 90, 0.28) 0 22px, transparent 22px 44px),
     repeating-linear-gradient(90deg, rgba(216, 67, 90, 0.28) 0 22px, transparent 22px 44px),
     #f3e3cc;
 }
 
-.galletas-tabla svg {
+.galletas-portada svg {
+  width: 42%;
+  max-width: 160px;
+}
+
+/* juego a pantalla completa (por encima de la puerta, por debajo del confeti) */
+.cocina {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  padding: var(--safe-top) 0 0;
+}
+
+.cocina-barra,
+.cocina-quien,
+.cocina-menu,
+.cocina-pie {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+.cocina-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--gutter);
+}
+
+.cocina-barra h3 {
+  margin: 0;
+  font-family: var(--serif);
+}
+
+.cocina button:not(.btn):not(.icon-btn) {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cocina button[aria-pressed='true']:not(.btn) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.cocina-quien {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 var(--gutter) 8px;
+}
+
+.cocina-quien button {
+  padding: 8px;
+  font-size: 14px;
+}
+
+.cocina-mesa {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  background:
+    repeating-linear-gradient(0deg, rgba(216, 67, 90, 0.28) 0 26px, transparent 26px 52px),
+    repeating-linear-gradient(90deg, rgba(216, 67, 90, 0.28) 0 26px, transparent 26px 52px),
+    #f3e3cc;
+}
+
+.cocina-mesa svg {
   display: block;
-  width: 210px;
+  width: 100%;
+  height: 100%;
+}
+
+.cocina-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--gutter) calc(12px + var(--safe-bottom));
+}
+
+.cocina-pestanas,
+.cocina-opciones {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+}
+
+.cocina-pestanas {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.cocina-pestanas button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 11px;
+}
+
+.cocina-pestanas span {
+  font-size: 20px;
+}
+
+.cocina-opciones {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.cocina-opciones button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  font-size: 12px;
+}
+
+.cocina-opciones svg {
+  width: 100%;
+  height: 58px;
+}
+
+.cocina .btn:disabled {
+  opacity: 0.45;
+}
+
+.cocina-horneando {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: var(--gutter);
+  color: var(--gold);
 }
 
 .galletas-horno {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 18px 10px 12px;
-  background: linear-gradient(#3a2230, #2a1822);
-  transition: box-shadow 0.6s;
-}
-
-.galletas-horno[data-encendido] {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 12px;
+  border-radius: 20px;
   background: radial-gradient(90% 80% at 50% 100%, #e0662a, #5a2018 70%, #2a1210);
-  box-shadow: 0 0 36px rgba(240, 130, 50, 0.55);
-}
-
-.galletas-horno figure {
-  margin: 0;
-  text-align: center;
+  box-shadow: 0 0 40px rgba(240, 130, 50, 0.55);
 }
 
 .galletas-horno svg {
   width: 100%;
 }
 
-.galletas-horno figcaption {
-  font-family: var(--serif);
-  color: var(--text);
+.cocina-burgos {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
 }
 
-.galletas-estado {
+.cocina-nombre {
+  fill: #4a2410;
+  font: 600 15px var(--serif);
+}
+
+.cocina-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px var(--gutter) calc(14px + var(--safe-bottom));
+  text-align: center;
+}
+
+.cocina-pie p {
   margin: 0;
-  color: var(--gold);
-}
-
-.galletas .btn:disabled {
-  opacity: 0.45;
 }

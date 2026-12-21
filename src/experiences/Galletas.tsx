@@ -1,8 +1,10 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { galletas } from '../content/galletas';
-import { hearts, originOf } from '../lib/celebrate';
+import { hearts } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
+import { BurgosJengibre } from './BurgosJengibre';
 
 const glaseado = '#fffaf0';
 const rojo = '#d8435a';
@@ -10,14 +12,17 @@ const verde = '#3f8a64';
 
 // Cada adorno tiene tres opciones; la galleta guarda el índice elegido (-1 = sin poner).
 const adornos = [
-  { nombre: 'Ojos', opciones: ['Puntitos', 'Felices', 'Guiño'] },
-  { nombre: 'Boca', opciones: ['Sonrisa', 'Risa', 'Besito'] },
-  { nombre: 'Gorro', opciones: ['Papá Noel', 'De lana', 'Lazo'] },
-  { nombre: 'Bufanda', opciones: ['Roja', 'Verde', 'Rayas'] },
-  { nombre: 'Botones', opciones: ['Gominolas', 'Corazones', 'Glaseado'] },
+  { nombre: 'Ojos', icono: '👀', opciones: ['Puntitos', 'Felices', 'Guiño'] },
+  { nombre: 'Boca', icono: '👄', opciones: ['Sonrisa', 'Risa', 'Besito'] },
+  { nombre: 'Gorro', icono: '🎅', opciones: ['Papá Noel', 'De lana', 'Lazo'] },
+  { nombre: 'Bufanda', icono: '🧣', opciones: ['Roja', 'Verde', 'Rayas'] },
+  { nombre: 'Botones', icono: '🍬', opciones: ['Gominolas', 'Corazones', 'Glaseado'] },
 ];
 
 type Galleta = number[];
+// zona de la galleta que enseña la miniatura de cada adorno
+const zonas = ['55 35 90 70', '55 50 90 70', '45 -8 120 90', '50 80 100 90', '55 120 90 90'];
+
 const vacia = (): Galleta => adornos.map(() => -1);
 
 const corazon = (x: number, y: number) =>
@@ -26,11 +31,13 @@ const corazon = (x: number, y: number) =>
 const cuerpo =
   'M100 22 C128 22 146 42 146 66 C146 82 138 94 128 101 C142 108 162 106 176 112 C194 120 188 148 168 146 C156 145 144 142 136 142 C134 160 138 172 148 190 C160 212 162 232 142 240 C122 248 110 228 100 206 C90 228 78 248 58 240 C38 232 40 212 52 190 C62 172 66 160 64 142 C56 142 44 145 32 146 C12 148 6 120 24 112 C38 106 58 108 72 101 C62 94 54 82 54 66 C54 42 72 22 100 22Z';
 
-function Dibujo({ g, horneada }: { g: Galleta; horneada?: boolean }) {
+type DibujoProps = { g: Galleta; horneada?: boolean; vista?: string; x?: number; y?: number; width?: number; height?: number };
+
+function Dibujo({ g, horneada, vista = '0 -10 200 270', ...caja }: DibujoProps) {
   const [ojos, boca, gorro, bufanda, botones] = g;
   const trazo = { fill: 'none', stroke: glaseado, strokeWidth: 4, strokeLinecap: 'round' as const };
   return (
-    <svg viewBox="0 0 200 260" aria-hidden>
+    <svg viewBox={vista} aria-hidden {...caja}>
       <ellipse cx="100" cy="248" rx="70" ry="7" fill="#000" opacity="0.25" />
       <path d={cuerpo} fill={horneada ? '#b56a32' : '#dca66c'} stroke={horneada ? '#8c4b1f' : '#c38b52'} strokeWidth="5" />
       {/* ribetes de glaseado en manos y pies */}
@@ -80,115 +87,177 @@ function Dibujo({ g, horneada }: { g: Galleta; horneada?: boolean }) {
   );
 }
 
-/** Día 23: decorar una galleta para cada uno y meterlas al horno. */
-export default function Galletas() {
+type Paso = 'decorar' | 'horno' | 'burgos';
+
+/** Las dos galletas salen por la puerta de la casa y se acercan andando. */
+function Salida({ hechas }: { hechas: Galleta[] }) {
+  const quieto = useReducedMotion();
+  return (
+    <svg className="cocina-burgos" viewBox="0 0 360 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Las dos galletas saliendo de una casa de jengibre en Burgos">
+      <BurgosJengibre />
+      {hechas.map((g, i) => {
+        const lado = i ? 1 : -1;
+        const retraso = 0.6 + i * 1.1;
+        return (
+          <motion.g
+            key={i}
+            initial={quieto ? false : { x: 180, y: 418, scale: 0.3, opacity: 0 }}
+            animate={{ x: 180 + lado * 66, y: 500, scale: 1, opacity: 1 }}
+            transition={{ duration: 2.4, delay: retraso, ease: 'easeInOut', opacity: { delay: retraso, duration: 0.3 } }}
+          >
+            {/* balanceo al andar */}
+            <motion.g animate={quieto ? undefined : { rotate: [0, -7, 7, -7, 7, -5, 0] }} transition={{ duration: 2.4, delay: retraso }}>
+              <Dibujo g={g} horneada x={-55} y={-145} width={110} height={149} />
+              <text y="12" textAnchor="middle" className="cocina-nombre">
+                {galletas.nombres[i]}
+              </text>
+            </motion.g>
+          </motion.g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** El juego a pantalla completa. */
+function Cocina({ onClose }: { onClose: () => void }) {
   const [hechas, setHechas] = useStored<Galleta[]>('galletas', [vacia(), vacia()]);
   const [lista, setLista] = useStored('galletas-horneadas', false);
+  const [paso, setPaso] = useState<Paso>(lista ? 'burgos' : 'decorar');
   const [quien, setQuien] = useState(0);
   const [cual, setCual] = useState(0);
-  const [horno, setHorno] = useState(false);
-  const boton = useRef<HTMLButtonElement>(null);
-
-  const completa = (g: Galleta) => g.every((v) => v >= 0);
+  const cerrar = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!horno) return;
+    cerrar.current?.focus({ preventScroll: true });
+    // Escape cierra solo el juego, no la puerta que hay debajo
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (paso !== 'horno') return;
     const t = window.setTimeout(() => {
-      setHorno(false);
+      setPaso('burgos');
       setLista(true);
-      hearts(originOf(boton.current));
+      hearts({ x: 0.5, y: 0.6 });
     }, 3200);
     return () => window.clearTimeout(t);
-  }, [horno, setLista]);
+  }, [paso, setLista]);
 
-  const poner = (opcion: number) => {
-    setHechas((h) => h.map((g, i) => (i === quien ? g.map((v, j) => (j === cual ? opcion : v)) : g)));
-  };
-
-  if (horno || lista) {
-    return (
-      <div className="galletas">
-        <div className="galletas-horno" data-encendido={horno || undefined}>
-          {hechas.map((g, i) => (
-            <motion.figure key={i} initial={{ scale: 0.92 }} animate={{ scale: horno ? [0.92, 1.03, 1] : 1, rotate: horno ? 0 : i ? 4 : -4 }} transition={{ duration: horno ? 3 : 0.5 }}>
-              <Dibujo g={g} horneada={lista} />
-              <figcaption>{galletas.nombres[i]}</figcaption>
-            </motion.figure>
-          ))}
-        </div>
-        <AnimatePresence>
-          {lista ? (
-            <motion.div key="mensaje" className="momento" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="momento-titulo">{galletas.titulo}</h3>
-              <p>{galletas.mensaje}</p>
-            </motion.div>
-          ) : (
-            <p className="galletas-estado" role="status">Horneando…</p>
-          )}
-        </AnimatePresence>
-        {lista && (
-          <button ref={boton} type="button" className="btn btn-gold" onClick={() => setLista(false)}>
-            Cambiar la decoración
-          </button>
-        )}
-      </div>
-    );
-  }
-
+  const completa = (g: Galleta) => g.every((v) => v >= 0);
   const g = hechas[quien];
   const otra = 1 - quien;
+  const con = (opcion: number) => g.map((v, j) => (j === cual ? opcion : v));
+
+  return (
+    <div className="cocina" role="dialog" aria-modal="true" aria-label="Galletas de jengibre">
+      <header className="cocina-barra">
+        <h3>{paso === 'burgos' ? `${galletas.titulo}, en Burgos` : 'La cocina'}</h3>
+        <button ref={cerrar} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+
+      {paso === 'decorar' && (
+        <>
+          <div className="cocina-quien" role="group" aria-label="Qué galleta decoras">
+            {galletas.nombres.map((nombre, i) => (
+              <button key={nombre} type="button" aria-pressed={quien === i} onClick={() => setQuien(i)}>
+                Galleta de {nombre} {completa(hechas[i]) ? '✓' : ''}
+              </button>
+            ))}
+          </div>
+          <div className="cocina-mesa">
+            <Dibujo g={g} />
+          </div>
+          <div className="cocina-menu">
+            <div className="cocina-pestanas" role="group" aria-label="Adornos">
+              {adornos.map((a, i) => (
+                <button key={a.nombre} type="button" aria-pressed={cual === i} onClick={() => setCual(i)}>
+                  <span aria-hidden>{a.icono}</span>
+                  {a.nombre}
+                </button>
+              ))}
+            </div>
+            <div className="cocina-opciones" role="group" aria-label={adornos[cual].nombre}>
+              {adornos[cual].opciones.map((o, i) => (
+                <button
+                  key={o}
+                  type="button"
+                  aria-pressed={g[cual] === i}
+                  onClick={() => setHechas((h) => h.map((x, j) => (j === quien ? con(i) : x)))}
+                >
+                  <Dibujo g={con(i)} vista={zonas[cual]} />
+                  {o}
+                </button>
+              ))}
+            </div>
+            {completa(g) && !completa(hechas[otra]) ? (
+              <button type="button" className="btn btn-gold" onClick={() => { setQuien(otra); setCual(0); }}>
+                Ahora la de {galletas.nombres[otra]}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-gold" disabled={!hechas.every(completa)} onClick={() => setPaso('horno')}>
+                Al horno
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {paso === 'horno' && (
+        <div className="cocina-horneando">
+          <div className="galletas-horno">
+            {hechas.map((x, i) => (
+              <motion.div key={i} animate={{ scale: [0.92, 1.04, 1] }} transition={{ duration: 3 }}>
+                <Dibujo g={x} />
+              </motion.div>
+            ))}
+          </div>
+          <p role="status">Horneando…</p>
+        </div>
+      )}
+
+      {paso === 'burgos' && (
+        <>
+          <Salida hechas={hechas} />
+          <div className="cocina-pie">
+            <p>{galletas.mensaje}</p>
+            <button type="button" className="btn btn-gold" onClick={() => { setPaso('decorar'); setLista(false); }}>
+              Cambiar la decoración
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Día 23: decorar una galleta para cada uno, hornearlas y verlas salir por Burgos. */
+export default function Galletas() {
+  const [abierta, setAbierta] = useState(false);
+  const [hechas] = useStored<Galleta[]>('galletas', [vacia(), vacia()]);
+  const [lista] = useStored('galletas-horneadas', false);
 
   return (
     <div className="galletas">
-      <div className="galletas-fila" role="group" aria-label="Qué galleta decoras">
-        {galletas.nombres.map((nombre, i) => (
-          <button key={nombre} type="button" className="chip" aria-pressed={quien === i} onClick={() => { setQuien(i); setCual(0); }}>
-            Galleta de {nombre} {completa(hechas[i]) ? '✓' : ''}
-          </button>
+      <div className="galletas-portada">
+        {hechas.map((g, i) => (
+          <Dibujo key={i} g={g} horneada={lista} />
         ))}
       </div>
-
-      <div className="galletas-tabla">
-        <motion.div key={`${quien}-${g.join()}`} initial={{ scale: 0.97 }} animate={{ scale: 1 }}>
-          <Dibujo g={g} />
-        </motion.div>
-      </div>
-
-      <div className="galletas-fila" role="group" aria-label="Adorno">
-        {adornos.map((a, i) => (
-          <button key={a.nombre} type="button" className="chip" aria-pressed={cual === i} onClick={() => setCual(i)}>
-            {a.nombre}
-          </button>
-        ))}
-      </div>
-      <div className="galletas-fila" role="group" aria-label={adornos[cual].nombre}>
-        {adornos[cual].opciones.map((o, i) => (
-          <button
-            key={o}
-            type="button"
-            className="chip chip-opcion"
-            aria-pressed={g[cual] === i}
-            onClick={() => {
-              poner(i);
-              // pasa solo al siguiente adorno que falte
-              const falta = g.findIndex((v, j) => j !== cual && v < 0);
-              if (g[cual] < 0 && falta >= 0) setCual(falta);
-            }}
-          >
-            {o}
-          </button>
-        ))}
-      </div>
-
-      {completa(g) && !completa(hechas[otra]) ? (
-        <button type="button" className="btn btn-gold" onClick={() => { setQuien(otra); setCual(0); }}>
-          Ahora la de {galletas.nombres[otra]}
-        </button>
-      ) : (
-        <button ref={boton} type="button" className="btn btn-gold" disabled={!hechas.every(completa)} onClick={() => setHorno(true)}>
-          Al horno
-        </button>
-      )}
+      <button type="button" className="btn btn-gold" onClick={() => setAbierta(true)}>
+        {lista ? 'Volver a Burgos' : 'Entrar en la cocina'}
+      </button>
+      {abierta && createPortal(<Cocina onClose={() => setAbierta(false)} />, document.body)}
     </div>
   );
 }
