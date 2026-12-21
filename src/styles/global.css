@@ -3789,16 +3789,26 @@ mark.hl-red {
 }
 
 .cocina-mesa {
+  position: relative;
   flex: 1;
   min-height: 0;
-  padding: 10px;
-  background:
-    repeating-linear-gradient(0deg, rgba(216, 67, 90, 0.28) 0 26px, transparent 26px 52px),
-    repeating-linear-gradient(90deg, rgba(216, 67, 90, 0.28) 0 26px, transparent 26px 52px),
-    #f3e3cc;
+  overflow: hidden;
 }
 
-.cocina-mesa svg {
+.cocina-fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* la galleta, encajada en la bandeja del fondo */
+.cocina-galleta {
+  position: absolute;
+  inset: 12% 24% 13%;
+}
+
+.cocina-galleta svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -3868,20 +3878,65 @@ mark.hl-red {
   color: var(--gold);
 }
 
-.galletas-horno {
+.horno {
+  width: 100%;
+  max-width: 420px;
+  padding: 14px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #d8435a, #8e2238);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.horno-mandos {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px 12px;
+  color: #ffd27a;
+  font-weight: 700;
+}
+
+.horno-mandos i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(#f5ead8 45%, #4a3040 45% 55%, #f5ead8 55%);
+}
+
+.horno-cristal {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  width: 100%;
-  max-width: 420px;
-  padding: 24px 12px;
-  border-radius: 20px;
-  background: radial-gradient(90% 80% at 50% 100%, #e0662a, #5a2018 70%, #2a1210);
+  padding: 20px 12px 30px;
+  position: relative;
+  border: 6px solid #2a1a22;
+  border-radius: 16px;
+  background: radial-gradient(90% 80% at 50% 100%, #f08030, #6a2418 68%, #2a1210);
   box-shadow: 0 0 40px rgba(240, 130, 50, 0.55);
 }
 
-.galletas-horno svg {
+.horno-cristal svg {
   width: 100%;
+}
+
+.horno-resistencia {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffd27a;
+  box-shadow: 0 0 18px 6px rgba(255, 140, 50, 0.8);
+  animation: parpadeo 1.4s ease-in-out infinite;
+}
+
+.horno-tirador {
+  width: 60%;
+  height: 10px;
+  margin: 12px auto 0;
+  border-radius: 6px;
+  background: #f5ead8;
 }
 
 .cocina-burgos {
@@ -3892,7 +3947,10 @@ mark.hl-red {
 
 .cocina-nombre {
   fill: #4a2410;
-  font: 600 15px var(--serif);
+  font: 600 16px var(--serif);
+  paint-order: stroke;
+  stroke: #fffaf0;
+  stroke-width: 4px;
 }
 
 .cocina-pie {
@@ -3906,4 +3964,35 @@ mark.hl-red {
 
 .cocina-pie p {
   margin: 0;
+}
+
+.humo {
+  opacity: 0;
+  animation: humo 4s ease-out infinite;
+}
+
+@keyframes humo {
+  10% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(14px, -48px); }
+}
+
+.trineo {
+  animation: trineo 14s linear infinite;
+}
+
+@keyframes trineo {
+  from { transform: translate(-110px, 66px); }
+  to { transform: translate(400px, 22px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .humo,
+  .horno-resistencia {
+    animation: none;
+  }
+
+  .trineo {
+    animation: none;
+    transform: translate(30px, 44px);
+  }
 }

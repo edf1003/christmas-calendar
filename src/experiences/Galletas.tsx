@@ -5,6 +5,8 @@ import { galletas } from '../content/galletas';
 import { hearts } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
 import { BurgosJengibre } from './BurgosJengibre';
+import { azar } from './cielo';
+import { FondoCocina, Horno } from './CocinaDecorado';
 
 const glaseado = '#fffaf0';
 const rojo = '#d8435a';
@@ -40,6 +42,14 @@ function Dibujo({ g, horneada, vista = '0 -10 200 270', ...caja }: DibujoProps) 
     <svg viewBox={vista} aria-hidden {...caja}>
       <ellipse cx="100" cy="248" rx="70" ry="7" fill="#000" opacity="0.25" />
       <path d={cuerpo} fill={horneada ? '#b56a32' : '#dca66c'} stroke={horneada ? '#8c4b1f' : '#c38b52'} strokeWidth="5" />
+      {/* brillo, miguitas y azúcar */}
+      <path d="M64 62 C68 40 82 30 100 30 M34 120 Q48 116 70 116 M54 228 Q52 214 62 196" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity="0.22" />
+      <g>
+        {Array.from({ length: 34 }, (_, i) => (
+          <circle key={i} cx={72 + azar(i * 2 + 1) * 56} cy={36 + azar(i * 2 + 2) * 170} r={0.7 + azar(i + 3)} fill={i % 3 ? '#8c4b1f' : '#fff6e0'} opacity="0.55" />
+        ))}
+      </g>
+      <path d={cuerpo} fill="none" stroke={glaseado} strokeWidth="1.6" strokeDasharray="0.1 7" strokeLinecap="round" transform="translate(5 6.6) scale(0.95)" />
       {/* ribetes de glaseado en manos y pies */}
       <path d="M26 118 q10 12 0 24 M174 118 q-10 12 0 24 M50 214 q18 2 30 20 M150 214 q-18 2 -30 20" {...trazo} />
 
@@ -176,7 +186,10 @@ function Cocina({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <div className="cocina-mesa">
-            <Dibujo g={g} />
+            <FondoCocina />
+            <motion.div key={`${quien}-${g.join()}`} className="cocina-galleta" initial={{ scale: 0.96 }} animate={{ scale: 1 }}>
+              <Dibujo g={g} />
+            </motion.div>
           </div>
           <div className="cocina-menu">
             <div className="cocina-pestanas" role="group" aria-label="Adornos">
@@ -215,13 +228,13 @@ function Cocina({ onClose }: { onClose: () => void }) {
 
       {paso === 'horno' && (
         <div className="cocina-horneando">
-          <div className="galletas-horno">
+          <Horno>
             {hechas.map((x, i) => (
               <motion.div key={i} animate={{ scale: [0.92, 1.04, 1] }} transition={{ duration: 3 }}>
                 <Dibujo g={x} />
               </motion.div>
             ))}
-          </div>
+          </Horno>
           <p role="status">Horneando…</p>
         </div>
       )}
