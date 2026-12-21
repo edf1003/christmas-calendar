@@ -3996,3 +3996,103 @@ mark.hl-red {
     transform: translate(30px, 44px);
   }
 }
+
+/* ───────── Días 22 y 23 en ordenador: dos columnas y todo a la vista ───────── */
+
+@media (min-width: 900px) and (min-height: 560px) {
+  /* mapa a la izquierda, recuerdo a la derecha */
+  .sheet:has(.viaje) {
+    width: min(880px, calc(100vw - 64px));
+    max-width: none;
+    max-height: 94dvh;
+  }
+
+  .giftinside-card:has(.viaje) {
+    width: min(100%, 880px);
+  }
+
+  .viaje {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .viaje-mapa {
+    grid-row: 1 / span 2;
+    width: auto;
+    height: min(68dvh, 620px);
+    aspect-ratio: 320 / 480;
+  }
+
+  .viaje > .momento {
+    align-self: end;
+  }
+
+  .viaje > .btn {
+    align-self: start;
+    justify-self: center;
+  }
+
+  /* cocina y Burgos: la escena como una lámina y los controles al lado */
+  .cocina {
+    --alto: min(calc(100dvh - 112px), 760px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 400px);
+    grid-template-rows: auto 1fr 1fr;
+    justify-content: center;
+    column-gap: 40px;
+    padding: 0 32px 32px;
+  }
+
+  .cocina-barra {
+    grid-column: 1 / -1;
+    max-width: none;
+    padding: 16px 0;
+  }
+
+  .cocina-mesa,
+  .cocina-burgos {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    align-self: center;
+    height: var(--alto);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .cocina-mesa {
+    width: calc(var(--alto) * 0.9);
+    max-width: calc(100vw - 504px);
+  }
+
+  .cocina-burgos {
+    width: calc(var(--alto) * 0.692);
+  }
+
+  .cocina-quien {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    padding: 0 0 16px;
+  }
+
+  .cocina-menu {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    padding: 0;
+  }
+
+  .cocina-pie {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+    font-size: 18px;
+  }
+
+  .cocina-horneando {
+    grid-column: 1 / -1;
+    grid-row: 2 / span 2;
+  }
+}
