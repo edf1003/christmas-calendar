@@ -106,13 +106,14 @@ function Salida({ hechas }: { hechas: Galleta[] }) {
     <svg className="cocina-burgos" viewBox="0 0 360 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Las dos galletas saliendo de una casa de jengibre en Burgos">
       <BurgosJengibre />
       {hechas.map((g, i) => {
-        const lado = i ? 1 : -1;
+        // cada una acaba a su altura y a su tamaño
+        const fin = i ? { x: 236, y: 476, scale: 0.86 } : { x: 138, y: 502, scale: 1 };
         const retraso = 0.6 + i * 1.1;
         return (
           <motion.g
             key={i}
-            initial={quieto ? false : { x: 180, y: 418, scale: 0.3, opacity: 0 }}
-            animate={{ x: 180 + lado * 66, y: 500, scale: 1, opacity: 1 }}
+            initial={quieto ? false : { x: 112, y: 424, scale: 0.3, opacity: 0 }}
+            animate={{ ...fin, opacity: 1 }}
             transition={{ duration: 2.4, delay: retraso, ease: 'easeInOut', opacity: { delay: retraso, duration: 0.3 } }}
           >
             {/* balanceo al andar */}

@@ -61,23 +61,14 @@ export function FondoCocina() {
         <path d="M46 0 V112 M0 56 H92" stroke="#c98d54" strokeWidth="4" />
         <path d="M-2 2 q22 8 10 50 l-14 6Z M94 2 q-22 8 -10 50 l14 6Z" fill="#d8435a" />
       </g>
-      {/* estantería con tarros */}
-      <g>
-        <Tarro x={276} y={122} semilla={1} />
-        <Tarro x={318} y={122} semilla={3} />
-        <rect x="248" y="122" width="100" height="8" rx="3" fill="#c98d54" />
-        <path d="M258 130 v12 l14 -12Z M338 130 v12 l-14 -12Z" fill="#9c6436" />
-        {/* tazas colgadas */}
-        {[268, 302, 334].map((x, i) => (
-          <g key={x} transform={`translate(${x} 150)`}>
-            <path d="M0 -20 v10" stroke="#c98d54" strokeWidth="2" />
-            <path d="M-9 -10 h18 v13 q0 7 -9 7 t-9 -7Z" fill={colores(i)} />
-            <path d="M9 -6 q9 1 0 10" fill="none" stroke={colores(i)} strokeWidth="3" />
-            <path d="M-9 -3 h18" stroke={hielo} strokeWidth="2" />
-          </g>
-        ))}
+      {/* estantería con un tarro y una taza */}
+      <Tarro x={318} y={132} semilla={1} />
+      <rect x="284" y="132" width="70" height="8" rx="3" fill="#c98d54" />
+      <g transform="translate(298 122)">
+        <path d="M-9 -10 h18 v13 q0 7 -9 7 t-9 -7Z" fill="#3f8a64" />
+        <path d="M9 -6 q9 1 0 10" fill="none" stroke="#3f8a64" strokeWidth="3" />
       </g>
-      <Guirnalda y={10} w={360} />
+      <Guirnalda y={-6} w={250} caida={16} n={7} />
       {/* encimera de madera */}
       <rect y="300" width="360" height="100" fill="#a8693a" />
       <rect y="296" width="360" height="9" fill="#c98d54" />
@@ -90,27 +81,15 @@ export function FondoCocina() {
         <rect x="-28" y="-12" width="56" height="24" rx="9" fill="#e3b878" />
         <path d="M-22 -5 H22" stroke={hielo} strokeWidth="2" opacity="0.6" />
       </g>
-      {/* cuenco de gominolas y manga pastelera */}
-      <g transform="translate(318 356)">
-        {Array.from({ length: 11 }, (_, i) => (
-          <circle key={i} cx={-24 + (i % 6) * 9.5} cy={-6 - Math.floor(i / 6) * 8} r="6" fill={colores(i)} />
-        ))}
-        <path d="M-32 -4 H32 Q28 26 0 26 T-32 -4Z" fill="#5f8fb0" />
-        <path d="M-30 5 H30" stroke={hielo} strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
-      </g>
-      <g transform="translate(314 268) rotate(24)">
+      {/* manga pastelera y un cortador */}
+      <g transform="translate(318 330) rotate(38)">
         <path d="M-12 -28 H12 L3 20 H-3Z" fill={hielo} />
         <path d="M-3 20 H3 L0 30Z" fill="#bfaeb6" />
         <path d="M-9 -16 H9" stroke="#d8435a" strokeWidth="4" />
       </g>
-      {/* cortadores y harina */}
       <path d="M42 262 l7 14 15 2 -11 11 3 15 -14 -7 -14 7 3 -15 -11 -11 15 -2Z" fill="none" stroke="#f5ead8" strokeWidth="3" strokeLinejoin="round" />
-      <g fill={hielo} opacity="0.5">
-        {Array.from({ length: 60 }, (_, i) => (
-          <circle key={i} cx={azar(i * 2 + 1) * 360} cy={310 + azar(i * 2 + 2) * 85} r={azar(i + 5) * 2} />
-        ))}
-      </g>
-      {/* bandeja donde se decora */}
+      {/* bandeja donde se decora, un poco torcida */}
+      <g transform="rotate(-2.5 180 200)">
       <ellipse cx="180" cy="352" rx="112" ry="20" fill="#000" opacity="0.2" />
       <rect x="72" y="42" width="216" height="312" rx="24" fill="#cfc6c9" />
       <rect x="80" y="50" width="200" height="296" rx="18" fill="#f3e3cc" />
@@ -121,6 +100,7 @@ export function FondoCocina() {
             <rect x="80" y={70 + i * 70} width="200" height="35" />
           </g>
         ))}
+      </g>
       </g>
     </svg>
   );

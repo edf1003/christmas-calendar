@@ -1,6 +1,5 @@
 /** Un Burgos de jengibre: catedral, casitas con glaseado y la casa de la que salen las galletas. */
 import { azar, Estrellitas, Nieve } from './cielo';
-import { Guirnalda } from './CocinaDecorado';
 
 const masa = '#b56a32';
 const borde = '#8c4b1f';
@@ -47,26 +46,6 @@ function Piruleta({ x, y, r = 16, c = '#d8435a' }: { x: number; y: number; r?: n
   );
 }
 
-/** El Arco de Santa María, en versión galleta. */
-function Arco() {
-  return (
-    <g fill={masa} stroke={borde} strokeWidth="2">
-      <path d="M8 318 V222 H96 V318 H70 V286 Q52 258 34 286 V318Z" />
-      {[8, 34, 60, 82].map((x) => (
-        <g key={x}>
-          <rect x={x} y="206" width="14" height="18" />
-          <path d={`M${x - 2} 206 L${x + 7} 188 L${x + 16} 206Z`} fill={hielo} />
-        </g>
-      ))}
-      <path d={feston(8, 224, 88, 8)} fill="none" stroke={hielo} strokeWidth="3" />
-      <path d="M34 286 Q52 258 70 286" fill="none" stroke={hielo} strokeWidth="4" />
-      {[16, 36, 56, 76].map((x) => (
-        <path key={x} d={`M${x} 256 v-10 q6 -10 12 0 v10Z`} fill={luz} stroke={hielo} />
-      ))}
-    </g>
-  );
-}
-
 function Arbol({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -79,27 +58,6 @@ function Arbol({ x, y }: { x: number; y: number }) {
       ))}
       <Bolas puntos={[[-18, -20], [14, -26], [0, -38], [-12, -48], [12, -52], [-4, -70], [24, -18]]} />
       <path d="M0 -108 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1Z" fill={luz} stroke={hielo} strokeWidth="1" />
-    </g>
-  );
-}
-
-function Muneco({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <g fill="#fff" stroke="#c7d2ea" strokeWidth="1.5">
-        <circle cy="-16" r="18" />
-        <circle cy="-42" r="12" />
-      </g>
-      <path d="M-10 -34 q10 6 20 0 l1 6 q-11 6 -22 0Z M4 -30 l8 16 -7 2 -5 -16Z" fill="#d8435a" />
-      <path d="M-12 -52 H12 V-55 H7 V-68 H-7 V-55 H-12Z" fill="#2a1a30" />
-      <g fill="#2a1a30">
-        <circle cx="-4" cy="-45" r="1.6" />
-        <circle cx="4" cy="-45" r="1.6" />
-        <circle cy="-18" r="2" />
-        <circle cy="-9" r="2" />
-      </g>
-      <path d="M0 -42 l11 3 -11 2Z" fill="#e7843a" />
-      <path d="M-17 -22 l-14 -12 M17 -22 l14 -12" stroke={borde} strokeWidth="2.5" strokeLinecap="round" />
     </g>
   );
 }
@@ -166,43 +124,28 @@ export function BurgosJengibre() {
       </defs>
       <rect x="-200" y="-200" width="760" height="760" fill="url(#bj-cielo)" />
       <Estrellitas n={60} w={360} h={200} />
-      <path d="M306 34 a18 18 0 1 0 15 29 a14 14 0 0 1 -15 -29z" fill="#fbe6bf" />
-      {/* el trineo cruza por delante de la luna */}
-      <g className="trineo" fill="#1a1030">
-        <path d="M0 0 q4 10 18 8 l8 -8 -8 2 q-4 -8 -10 -2Z M2 12 h24 q6 0 6 -6" stroke="#1a1030" strokeWidth="2" />
-        {[40, 58, 76].map((x) => (
-          <path key={x} d={`M${x} 2 q8 -6 14 0 l4 -6 3 2 -3 7 -3 1 1 7 -3 0 -3 -6 h-6 l-3 6 -3 0 2 -8Z`} />
-        ))}
-        <path d="M20 4 L40 3 H90" stroke="#e7a93a" strokeWidth="0.8" fill="none" />
-      </g>
-      {/* lomas lejanas con bosque */}
-      <path d="M-200 270 Q60 214 180 262 T560 250 V400 H-200Z" fill="#8a4a74" opacity="0.6" />
-      {Array.from({ length: 16 }, (_, i) => (
-        <path key={i} d={`M${i * 24} ${258 + azar(i) * 18} l8 -22 8 22Z`} fill="#4d2a5a" />
+      <path d="M54 52 a20 20 0 1 0 17 32 a16 16 0 0 1 -17 -32z" fill="#fbe6bf" />
+      {/* lomas lejanas con un poco de bosque */}
+      <path d="M-200 292 Q40 232 150 280 T560 236 V400 H-200Z" fill="#8a4a74" opacity="0.6" />
+      {[8, 30, 46, 92, 322, 346].map((x, i) => (
+        <path key={x} d={`M${x} ${272 + azar(i) * 20} l9 ${-20 - azar(i + 4) * 14} 9 ${20 + azar(i + 4) * 14}Z`} fill="#4d2a5a" />
       ))}
-      <Catedral />
-      <Arco />
-      <Casita x={96} y={334} w={34} h={34} />
-      <Casita x={240} y={334} w={38} h={42} />
-      <Humo x={336} y={226} />
-      <Casita x={310} y={330} w={46} h={68} />
-      <Arbol x={286} y={350} />
-      <Guirnalda y={112} w={116} caida={16} n={6} />
-      <g transform="translate(244 0)">
-        <Guirnalda y={112} w={116} caida={16} n={6} />
+      <g transform="translate(62 -4)">
+        <Catedral />
       </g>
+      <Casita x={14} y={326} w={38} h={32} />
+      <Casita x={316} y={338} w={34} h={50} />
       {/* nieve del suelo */}
-      <path d="M-200 318 Q80 296 180 316 T560 312 V760 H-200Z" fill="#e9eef9" />
+      <path d="M-200 322 Q70 296 190 320 T560 306 V760 H-200Z" fill="#e9eef9" />
 
       {/* el Arlanzón helado y su puente */}
       <path d="M-200 356 Q70 338 180 358 T560 348 V378 Q300 392 180 382 T-200 390Z" fill="#9fc4e8" />
       <path d="M20 366 h30 M70 374 h22 M290 366 h34 M250 376 h20" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-      <Piruleta x={76} y={420} r={13} c="#3f8a64" />
-      <Piruleta x={288} y={418} r={15} />
+      <Arbol x={306} y={440} />
 
       {/* la casa, con la puerta abierta */}
-      <Humo x={226} y={292} />
-      <g>
+      <g transform="translate(-68 4)">
+        <Humo x={226} y={292} />
         <path d="M110 420 V340 L180 282 L250 340 V420Z" fill={masa} stroke={borde} strokeWidth="3" />
         <path d="M98 346 L180 278 L262 346" fill="none" stroke={hielo} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
         <Bolas puntos={[[122, 327], [144, 308], [166, 290], [194, 290], [216, 308], [238, 327]]} r={4.5} />
@@ -222,21 +165,10 @@ export function BurgosJengibre() {
           </g>
         ))}
       </g>
-      {/* camino desde la puerta */}
-      <path d="M160 420 H200 L270 560 H90Z" fill="#d9c3a5" opacity="0.7" />
-      {Array.from({ length: 10 }, (_, i) => {
-        const y = 428 + i * 11;
-        const half = 22 + (y - 420) * 0.5;
-        return <Bolas key={i} puntos={[[180 - half - 4, y], [180 + half + 4, y]]} r={2.5 + i * 0.2} />;
-      })}
-      <Muneco x={32} y={470} />
-      <Piruleta x={338} y={476} r={17} c="#8d6bd8" />
-      <Piruleta x={312} y={500} r={11} c="#e7a93a" />
-      {/* vallas de barquillo */}
-      {[0, 14, 28, 42, 300, 314, 328, 342].map((x) => (
-        <path key={x} d={`M${x + 4} 516 V494 l5 -6 5 6 V516Z`} fill={masa} stroke={hielo} strokeWidth="1.5" />
-      ))}
-      <Nieve n={70} w={360} h={520} />
+      {/* camino desde la puerta, haciendo curva */}
+      <path d="M92 424 H132 C140 462 260 470 300 560 H130 C130 492 92 474 92 424Z" fill="#d9c3a5" opacity="0.7" />
+      <Piruleta x={30} y={468} r={14} c="#3f8a64" />
+      <Nieve n={45} w={360} h={520} />
     </>
   );
 }
