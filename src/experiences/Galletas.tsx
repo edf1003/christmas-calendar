@@ -1,37 +1,21 @@
-import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { galletas } from '../content/galletas';
 import { hearts } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
-import { BurgosJengibre } from './BurgosJengibre';
 import { azar } from './cielo';
-import { FondoCocina, Horno } from './CocinaDecorado';
+import { adornos, completa, cuerpo, vacia, type Galleta } from './galletas/adornos';
+import { EscenaGalletas, type Paso } from './galletas/EscenaGalletas';
 
 const glaseado = '#fffaf0';
 const rojo = '#d8435a';
 const verde = '#3f8a64';
 
-// Cada adorno tiene tres opciones; la galleta guarda el índice elegido (-1 = sin poner).
-const adornos = [
-  { nombre: 'Ojos', icono: '👀', opciones: ['Puntitos', 'Felices', 'Guiño'] },
-  { nombre: 'Boca', icono: '👄', opciones: ['Sonrisa', 'Risa', 'Besito'] },
-  { nombre: 'Gorro', icono: '🎅', opciones: ['Papá Noel', 'De lana', 'Lazo'] },
-  { nombre: 'Bufanda', icono: '🧣', opciones: ['Roja', 'Verde', 'Rayas'] },
-  { nombre: 'Botones', icono: '🍬', opciones: ['Gominolas', 'Corazones', 'Glaseado'] },
-];
-
-type Galleta = number[];
 // zona de la galleta que enseña la miniatura de cada adorno
 const zonas = ['55 35 90 70', '55 50 90 70', '45 -8 120 90', '50 80 100 90', '55 120 90 90'];
 
-const vacia = (): Galleta => adornos.map(() => -1);
-
 const corazon = (x: number, y: number) =>
   `M${x} ${y + 6} C${x - 11} ${y - 1} ${x - 5} ${y - 10} ${x} ${y - 3} C${x + 5} ${y - 10} ${x + 11} ${y - 1} ${x} ${y + 6}z`;
-
-const cuerpo =
-  'M100 22 C128 22 146 42 146 66 C146 82 138 94 128 101 C142 108 162 106 176 112 C194 120 188 148 168 146 C156 145 144 142 136 142 C134 160 138 172 148 190 C160 212 162 232 142 240 C122 248 110 228 100 206 C90 228 78 248 58 240 C38 232 40 212 52 190 C62 172 66 160 64 142 C56 142 44 145 32 146 C12 148 6 120 24 112 C38 106 58 108 72 101 C62 94 54 82 54 66 C54 42 72 22 100 22Z';
 
 type DibujoProps = { g: Galleta; horneada?: boolean; vista?: string; x?: number; y?: number; width?: number; height?: number };
 
@@ -97,38 +81,8 @@ function Dibujo({ g, horneada, vista = '0 -10 200 270', ...caja }: DibujoProps) 
   );
 }
 
-type Paso = 'decorar' | 'horno' | 'burgos';
-
-/** Las dos galletas salen por la puerta de la casa y se acercan andando. */
-function Salida({ hechas }: { hechas: Galleta[] }) {
-  const quieto = useReducedMotion();
-  return (
-    <svg className="cocina-burgos" viewBox="0 0 360 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Las dos galletas saliendo de una casa de jengibre en Burgos">
-      <BurgosJengibre />
-      {hechas.map((g, i) => {
-        // cada una acaba a su altura y a su tamaño
-        const fin = i ? { x: 236, y: 476, scale: 0.86 } : { x: 138, y: 502, scale: 1 };
-        const retraso = 0.6 + i * 1.1;
-        return (
-          <motion.g
-            key={i}
-            initial={quieto ? false : { x: 112, y: 424, scale: 0.3, opacity: 0 }}
-            animate={{ ...fin, opacity: 1 }}
-            transition={{ duration: 2.4, delay: retraso, ease: 'easeInOut', opacity: { delay: retraso, duration: 0.3 } }}
-          >
-            {/* balanceo al andar */}
-            <motion.g animate={quieto ? undefined : { rotate: [0, -7, 7, -7, 7, -5, 0] }} transition={{ duration: 2.4, delay: retraso }}>
-              <Dibujo g={g} horneada x={-55} y={-145} width={110} height={149} />
-              <text y="12" textAnchor="middle" className="cocina-nombre">
-                {galletas.nombres[i]}
-              </text>
-            </motion.g>
-          </motion.g>
-        );
-      })}
-    </svg>
-  );
-}
+/** Lo que tardan en hornearse. */
+const HORNEAR = 5200;
 
 /** El juego a pantalla completa. */
 function Cocina({ onClose }: { onClose: () => void }) {
@@ -138,6 +92,8 @@ function Cocina({ onClose }: { onClose: () => void }) {
   const [quien, setQuien] = useState(0);
   const [cual, setCual] = useState(0);
   const cerrar = useRef<HTMLButtonElement>(null);
+  // el hueco que dejan los controles: ahí se encuadra la escena
+  const hueco = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     cerrar.current?.focus({ preventScroll: true });
@@ -157,19 +113,21 @@ function Cocina({ onClose }: { onClose: () => void }) {
       setPaso('burgos');
       setLista(true);
       hearts({ x: 0.5, y: 0.6 });
-    }, 3200);
+    }, HORNEAR);
     return () => window.clearTimeout(t);
   }, [paso, setLista]);
 
-  const completa = (g: Galleta) => g.every((v) => v >= 0);
   const g = hechas[quien];
   const otra = 1 - quien;
   const con = (opcion: number) => g.map((v, j) => (j === cual ? opcion : v));
 
   return (
-    <div className="cocina" role="dialog" aria-modal="true" aria-label="Galletas de jengibre">
+    <div className="cocina" role="dialog" aria-modal="true" aria-label="Galletas de jengibre" data-paso={paso}>
+      <div className="cocina-escena" aria-hidden>
+        <EscenaGalletas paso={paso} hechas={hechas} quien={quien} ms={HORNEAR} hueco={hueco} />
+      </div>
       <header className="cocina-barra">
-        <h3>{paso === 'burgos' ? `${galletas.titulo}, en Burgos` : 'La cocina'}</h3>
+        <h3>{paso === 'burgos' ? `${galletas.titulo}, en Burgos` : paso === 'horno' ? 'El horno' : 'La cocina'}</h3>
         <button ref={cerrar} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
@@ -185,12 +143,6 @@ function Cocina({ onClose }: { onClose: () => void }) {
                 Galleta de {nombre} {completa(hechas[i]) ? '✓' : ''}
               </button>
             ))}
-          </div>
-          <div className="cocina-mesa">
-            <FondoCocina />
-            <motion.div key={`${quien}-${g.join()}`} className="cocina-galleta" initial={{ scale: 0.96 }} animate={{ scale: 1 }}>
-              <Dibujo g={g} />
-            </motion.div>
           </div>
           <div className="cocina-menu">
             <div className="cocina-pestanas" role="group" aria-label="Adornos">
@@ -227,29 +179,21 @@ function Cocina({ onClose }: { onClose: () => void }) {
         </>
       )}
 
+      <div ref={hueco} className="cocina-hueco" />
+
       {paso === 'horno' && (
-        <div className="cocina-horneando">
-          <Horno>
-            {hechas.map((x, i) => (
-              <motion.div key={i} animate={{ scale: [0.92, 1.04, 1] }} transition={{ duration: 3 }}>
-                <Dibujo g={x} />
-              </motion.div>
-            ))}
-          </Horno>
-          <p role="status">Horneando…</p>
-        </div>
+        <p className="cocina-estado" role="status">
+          Horneando…
+        </p>
       )}
 
       {paso === 'burgos' && (
-        <>
-          <Salida hechas={hechas} />
           <div className="cocina-pie">
             <p>{galletas.mensaje}</p>
             <button type="button" className="btn btn-gold" onClick={() => { setPaso('decorar'); setLista(false); }}>
               Cambiar la decoración
             </button>
           </div>
-        </>
       )}
     </div>
   );

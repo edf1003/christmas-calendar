@@ -10,7 +10,7 @@ type Lado = 1 | -1;
 const Mat = ({ c, r = 0.85 }: { c: string; r?: number }) => <meshStandardMaterial color={c} roughness={r} />;
 
 /** Gorro de lana con vuelta acanalada y pompón. */
-function Gorro({ color }: { color: string }) {
+export function Gorro({ color }: { color: string }) {
   const [copa, vuelta] = useMemo(() => {
     const canales = (g: THREE.BufferGeometry, n: number, k: number) => {
       const p = g.attributes.position;

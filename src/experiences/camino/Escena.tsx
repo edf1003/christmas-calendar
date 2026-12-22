@@ -1,11 +1,8 @@
-import { PerformanceMonitor } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
-import { useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { azar } from '../cielo';
-import { quality, type Quality } from '../londres/config';
+import { Lienzo } from './Lienzo';
 import { Lugares, Luz, encendido, farolas, texBrillo } from './Lugares';
 import { Pareja, type Paso } from './Pareja';
 import { FIN, cota, curva, geoAsfalto, geoRayas, geoSuelo, rumbo } from './terreno';
@@ -60,7 +57,7 @@ function geoHorizonte(radio: number, alto: number, semilla: number) {
   return g;
 }
 
-function Cielo({ dist }: { dist: MutableRefObject<number> }) {
+export function Cielo({ dist }: { dist: MutableRefObject<number> }) {
   const grupo = useRef<THREE.Group>(null);
   const estrellas = useRef<THREE.PointsMaterial>(null);
   const { scene, camera } = useThree();
@@ -144,7 +141,7 @@ function Cielo({ dist }: { dist: MutableRefObject<number> }) {
   );
 }
 
-function Copos({ dist }: { dist: MutableRefObject<number> }) {
+export function Copos() {
   const ref = useRef<THREE.Points>(null);
   const n = 420;
   const caja = 26;
@@ -157,7 +154,7 @@ function Copos({ dist }: { dist: MutableRefObject<number> }) {
     for (let i = 0; i < n; i++) {
       pos[i * 3] = vuelta(datos[i * 3] + Math.sin(t * 0.7 + i) * 0.5, camera.position.x);
       pos[i * 3 + 1] = vuelta(datos[i * 3 + 1] - t * (1 + (i % 5) * 0.18), camera.position.y);
-      pos[i * 3 + 2] = vuelta(datos[i * 3 + 2], -dist.current - 4);
+      pos[i * 3 + 2] = vuelta(datos[i * 3 + 2], camera.position.z - 10);
     }
     ref.current!.geometry.attributes.position.needsUpdate = true;
   });
@@ -267,35 +264,21 @@ function Suelo() {
 
 export function Escena({ paseo }: { paseo: MutableRefObject<Paseo> }) {
   const dist = useRef(paseo.current.a);
-  // empieza según el dispositivo y baja sola si no va fluido
-  // (para revisar una calidad concreta: ?calidad=alta en la dirección)
-  const fija = new URLSearchParams(location.search).get('calidad') as Quality | null;
-  const [q, setQ] = useState<Quality>(fija ?? quality());
-  const bajar = () => !fija && setQ((v) => (v === 'alta' ? 'media' : 'baja'));
   return (
-    <Canvas
-      flat
-      shadows={{ type: THREE.PCFSoftShadowMap }}
-      dpr={q === 'baja' ? 1 : [1, q === 'alta' ? 2 : 1.6]}
-      camera={{ fov: 55, near: 0.1, far: 400 }}
-      gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}
-    >
-      <PerformanceMonitor onDecline={bajar} />
-      <fog attach="fog" args={['#a55f86', 18, 120]} />
-      <hemisphereLight args={['#c3caff', '#a987b8', 2.1]} />
-      {/* contraluz para recortar las siluetas */}
-      <directionalLight position={[-10, 8, -14]} intensity={0.75} color="#c79cff" />
-      <Marcha paseo={paseo} dist={dist} sombras={q !== 'baja'} />
-      <Cielo dist={dist} />
-      <Suelo />
-      <Lugares />
-      <Copos dist={dist} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.25} radius={0.72} />
-        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-        <Vignette darkness={0.42} offset={0.25} />
-        {q === 'baja' ? <></> : <SMAA />}
-      </EffectComposer>
-    </Canvas>
+    <Lienzo>
+      {(sombras) => (
+        <>
+          <fog attach="fog" args={['#a55f86', 18, 120]} />
+          <hemisphereLight args={['#c3caff', '#a987b8', 2.1]} />
+          {/* contraluz para recortar las siluetas */}
+          <directionalLight position={[-10, 8, -14]} intensity={0.75} color="#c79cff" />
+          <Marcha paseo={paseo} dist={dist} sombras={sombras} />
+          <Cielo dist={dist} />
+          <Suelo />
+          <Lugares />
+          <Copos />
+        </>
+      )}
+    </Lienzo>
   );
 }
