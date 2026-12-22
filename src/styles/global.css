@@ -4092,19 +4092,143 @@ mark.hl-red {
   gap: 18px;
 }
 
+/* la portada es una imagen de la propia escena; al terminar cambia a la del amanecer */
 .jardin-portada {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: 22px;
+  --pie: #1b1240;
+  padding-bottom: 104px;
+  background: var(--pie);
+  color: #fffaf0;
+  text-align: center;
+  cursor: pointer;
+  box-shadow:
+    0 24px 60px rgba(10, 4, 30, 0.55),
+    0 0 0 1px rgba(231, 196, 119, 0.28);
+}
+
+.jardin-portada img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: portada 22s ease-in-out infinite alternate;
+}
+
+@keyframes portada {
+  from { transform: scale(1.01); }
+  to { transform: scale(1.09) translateY(-1.5%); }
+}
+
+/* filo dorado por dentro y sombra para que se lea el texto */
+.jardin-portada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(to top, var(--pie) 104px, color-mix(in srgb, var(--pie) 72%, transparent) 150px, transparent 235px);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.16);
+}
+
+.jardin-portada[data-dia] {
+  --pie: #3a1636;
+}
+
+/* nieve en dos planos; de día, pétalos */
+.jardin-portada-aire,
+.jardin-portada-aire::before {
+  position: absolute;
+  inset: -240px 0 0;
+  background-image:
+    radial-gradient(circle at 24px 38px, rgba(255, 255, 255, 0.95) 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 128px 92px, rgba(255, 255, 255, 0.75) 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 76px 176px, rgba(255, 255, 255, 0.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 204px 214px, rgba(255, 255, 255, 0.65) 0 1.3px, transparent 2px);
+  background-size: 240px 240px;
+  animation: portada-nieve 13s linear infinite;
+}
+
+.jardin-portada-aire::before {
+  content: '';
+  inset: 0;
+  background-size: 170px 170px;
+  opacity: 0.55;
+  animation-duration: 21s;
+  animation-name: portada-nieve-lejos;
+}
+
+.jardin-portada[data-dia] .jardin-portada-aire {
+  filter: sepia(1) saturate(4) hue-rotate(-62deg);
+  opacity: 0.8;
+}
+
+@keyframes portada-nieve {
+  to { transform: translate(18px, 240px); }
+}
+
+@keyframes portada-nieve-lejos {
+  to { background-position: -30px 170px; }
+}
+
+.jardin-portada-texto {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  padding: 28px 18px 22px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: linear-gradient(#141034, #4a3a78 70%, #dfe4f8 70%, #c9d0ee);
+  padding: 0 16px 24px;
 }
 
-.jardin-ramillete {
-  display: flex;
+.jardin-portada-texto small {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.jardin-portada-texto strong {
+  margin: 4px 0 16px;
+  font-family: var(--serif);
+  font-size: clamp(23px, 6.6vw, 30px);
+  font-weight: 600;
+  line-height: 1.08;
+  text-wrap: balance;
+  text-shadow: 0 2px 20px rgba(16, 6, 34, 0.8);
+}
+
+.jardin-portada .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 28px rgba(231, 196, 119, 0.35);
+  transition: transform 0.2s;
+}
+
+.jardin-portada:hover .btn {
+  transform: translateY(-2px);
+}
+
+.jardin-portada:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jardin-portada img,
+  .jardin-portada-aire,
+  .jardin-portada-aire::before {
+    animation: none;
+  }
 }
 
 .jardin-atajo {

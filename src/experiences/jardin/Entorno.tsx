@@ -42,7 +42,9 @@ export function Suelo({ d }: { d: Deshielo }) {
           vec3 cesped = mix(tierra, musgo, smoothstep(.3,.55, n1 + n2 * .25));
           vec3 nieve = mix(vec3(.70,.77,.93), vec3(.93,.95,1.), smoothstep(.2,.8,n1));
           float ola = smoothstep(0., 2.6, onda - dC + n1 * 3.);
-          diffuseColor.rgb = dC < ${R.toFixed(2)} ? cesped : mix(nieve, mix(musgo, vec3(.27,.42,.12), n1), ola);`,
+          // la tierra solo asoma donde ya se ha derretido
+          float asoma = max(ola, smoothstep(.2, .6, texture2D(mascara, vM.xz / ${LADO.toFixed(2)} + .5).r));
+          diffuseColor.rgb = dC < ${R.toFixed(2)} ? mix(nieve, cesped, asoma) : mix(nieve, mix(musgo, vec3(.27,.42,.12), n1), ola);`,
         );
     };
     m.customProgramCacheKey = () => 'suelo-jardin';

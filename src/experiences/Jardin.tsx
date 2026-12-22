@@ -2,7 +2,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PhotoBlock } from '../components/blocks/PhotoBlock';
-import { MiniFlower } from '../components/MiniFlower';
 import { carta, final, fotoFinal, inicio, recuerdos } from '../content/jardin';
 import { grandFinale, hearts } from '../lib/celebrate';
 import { Markdown } from '../lib/markdown';
@@ -212,18 +211,15 @@ export default function Jardin() {
 
   return (
     <div className="jardin-puerta">
-      <div className="jardin-portada">
-        <div className="jardin-ramillete" aria-hidden>
-          {[3, 20, 6, 1, 18].map((d, i) => (
-            <span key={d} style={{ transform: `translateY(${[10, -4, 6, -10, 8][i]}px)` }}>
-              <MiniFlower day={d} size={58} />
-            </span>
-          ))}
-        </div>
-        <button type="button" className="btn btn-gold" onClick={() => setAbierto(true)}>
-          {visto ? 'Volver al jardín' : 'Entrar en el jardín'}
-        </button>
-      </div>
+      <button type="button" className="jardin-portada" data-dia={visto || undefined} onClick={() => setAbierto(true)}>
+        <img src={visto ? '/jardin/amanecer.webp' : '/jardin/noche.webp'} alt="" width={1000} height={1200} />
+        <span className="jardin-portada-aire" aria-hidden />
+        <span className="jardin-portada-texto">
+          <small>{visto ? 'Veinticuatro flores' : '24 de diciembre'}</small>
+          <strong>El jardín de diciembre</strong>
+          <span className="btn btn-gold">{visto ? 'Volver al jardín' : 'Entrar en el jardín'}</span>
+        </span>
+      </button>
       {visto ? (
         <>
           <div className="block-text">
