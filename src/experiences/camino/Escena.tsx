@@ -1,9 +1,15 @@
+import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef, type MutableRefObject } from 'react';
+import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { azar } from '../cielo';
-import { Lugares, Luz, texBrillo } from './Lugares';
+import { quality, type Quality } from '../londres/config';
+import { Lugares, Luz, encendido, farolas, texBrillo } from './Lugares';
+import { Pareja, type Paso } from './Pareja';
 import { FIN, cota, curva, geoAsfalto, geoRayas, geoSuelo, rumbo } from './terreno';
+import { asfalto, granoNieve } from './texturas';
 
 /** Paseo en curso: de `de` a `a` (distancias) desde el instante `t0`, en `ms`. */
 export type Paseo = { de: number; a: number; t0: number; ms: number };
@@ -18,145 +24,41 @@ const ritmo = (t: number) => {
   return (t - a / 2) / (1 - a);
 };
 
-/* ─────────────── Los dos, de espaldas ─────────────── */
-
-type Ropa = { abrigo: string; gorro: string; bufanda: string; pelo: string; melena?: boolean; alto: number; lado: 1 | -1 };
-
-function Persona({ ropa, paso, maleta }: { ropa: Ropa; paso: MutableRefObject<{ fase: number; marcha: number }>; maleta?: boolean }) {
-  const cuerpo = useRef<THREE.Group>(null);
-  const piernas = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
-  const fuera = useRef<THREE.Group>(null);
-  const cola = useRef<THREE.Mesh>(null);
-
-  useFrame(({ clock }) => {
-    const { fase, marcha } = paso.current;
-    const f = fase + (ropa.lado > 0 ? 0 : 0.5);
-    const v = Math.sin(f) * 0.62 * marcha;
-    piernas[0].current!.rotation.x = v;
-    piernas[1].current!.rotation.x = -v;
-    // parados, respiran
-    cuerpo.current!.position.y = Math.abs(Math.cos(f)) * 0.07 * marcha + Math.sin(clock.elapsedTime * 1.8 + ropa.lado) * 0.012;
-    cuerpo.current!.rotation.z = Math.sin(f) * 0.035 * marcha;
-    if (!maleta) fuera.current!.rotation.x = v * 0.8;
-    cola.current!.rotation.x = 0.15 + marcha * 0.55 + Math.sin(clock.elapsedTime * 7) * 0.12 * (0.3 + marcha);
-  });
-
-  const { lado } = ropa;
-  return (
-    <group position-x={lado * 0.42} scale={ropa.alto}>
-      {[-0.13, 0.13].map((x, i) => (
-        <group key={x} ref={piernas[i]} position={[x, 0.72, 0]}>
-          <mesh position-y={-0.3}>
-            <cylinderGeometry args={[0.095, 0.085, 0.62, 8]} />
-            <meshLambertMaterial color="#2c2947" />
-          </mesh>
-          <mesh position={[0, -0.63, -0.05]}>
-            <boxGeometry args={[0.18, 0.16, 0.32]} />
-            <meshLambertMaterial color="#6d4334" />
-          </mesh>
-        </group>
-      ))}
-      <group ref={cuerpo}>
-        <mesh position-y={1.03}>
-          <cylinderGeometry args={[0.22, 0.34, 0.78, 12]} />
-          <meshLambertMaterial color={ropa.abrigo} />
-        </mesh>
-        <mesh position-y={1.4}>
-          <sphereGeometry args={[0.225, 12, 8]} />
-          <meshLambertMaterial color={ropa.abrigo} />
-        </mesh>
-        <mesh position-y={1.54} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.16, 0.075, 8, 14]} />
-          <meshLambertMaterial color={ropa.bufanda} />
-        </mesh>
-        {/* extremo de la bufanda, que ondea */}
-        <group position={[lado * (ropa.melena ? 0.2 : 0.08), 1.52, 0.2]}>
-          <mesh ref={cola} >
-            <boxGeometry args={[0.13, 0.62, 0.035]} />
-            <meshLambertMaterial color={ropa.bufanda} />
-          </mesh>
-        </group>
-        <mesh position-y={1.79}>
-          <sphereGeometry args={[0.2, 14, 10]} />
-          <meshLambertMaterial color="#f0c3a4" />
-        </mesh>
-        <mesh position={[0, 1.77, 0.045]}>
-          <sphereGeometry args={[0.195, 14, 10]} />
-          <meshLambertMaterial color={ropa.pelo} />
-        </mesh>
-        {ropa.melena && (
-          <mesh position={[0, 1.46, 0.17]} scale={[1, 1, 0.42]}>
-            <capsuleGeometry args={[0.185, 0.46, 4, 12]} />
-            <meshLambertMaterial color={ropa.pelo} />
-          </mesh>
-        )}
-        <mesh position-y={1.84}>
-          <sphereGeometry args={[0.225, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
-          <meshLambertMaterial color={ropa.gorro} />
-        </mesh>
-        <mesh position-y={1.81} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.215, 0.045, 6, 16]} />
-          <meshLambertMaterial color="#fffaf0" />
-        </mesh>
-        <mesh position-y={2.1}>
-          <sphereGeometry args={[0.085, 8, 6]} />
-          <meshLambertMaterial color="#fffaf0" />
-        </mesh>
-        {/* brazo de dentro: se dan la mano */}
-        <group position={[-lado * 0.23, 1.38, 0]} rotation-z={-lado * 0.24}>
-          <mesh position-y={-0.29}>
-            <cylinderGeometry args={[0.075, 0.065, 0.6, 8]} />
-            <meshLambertMaterial color={ropa.abrigo} />
-          </mesh>
-          <mesh position-y={-0.62}>
-            <sphereGeometry args={[0.08, 8, 6]} />
-            <meshLambertMaterial color={ropa.bufanda} />
-          </mesh>
-        </group>
-        {/* brazo de fuera: balancea o tira de la maleta */}
-        <group ref={fuera} position={[lado * 0.25, 1.38, 0]} rotation={[maleta ? -0.55 : 0, 0, lado * 0.14]}>
-          <mesh position-y={-0.29}>
-            <cylinderGeometry args={[0.075, 0.065, 0.6, 8]} />
-            <meshLambertMaterial color={ropa.abrigo} />
-          </mesh>
-          <mesh position-y={-0.62}>
-            <sphereGeometry args={[0.08, 8, 6]} />
-            <meshLambertMaterial color={ropa.bufanda} />
-          </mesh>
-        </group>
-      </group>
-      {maleta && (
-        <group position={[lado * 0.38, 0.5, 0.62]} rotation-x={0.4}>
-          <mesh>
-            <boxGeometry args={[0.42, 0.66, 0.24]} />
-            <meshLambertMaterial color="#e7a93a" />
-          </mesh>
-          {[-0.12, 0.12].map((x) => (
-            <mesh key={x} position={[x, 0, 0.125]}>
-              <boxGeometry args={[0.03, 0.6, 0.02]} />
-              <meshLambertMaterial color="#a8701c" />
-            </mesh>
-          ))}
-          <mesh position-y={0.5}>
-            <boxGeometry args={[0.2, 0.42, 0.03]} />
-            <meshLambertMaterial color="#3a3350" />
-          </mesh>
-        </group>
-      )}
-    </group>
-  );
-}
-
 /* ─────────────── Cielo que cambia de atardecer a noche ─────────────── */
 
+// una entrada por parada: cielo, luz principal (sol que se pone, luego luna) y relleno
 const cielos = [
-  { arriba: '#3d2b63', abajo: '#e58f74' },
-  { arriba: '#231d50', abajo: '#a55f86' },
-  { arriba: '#11122f', abajo: '#4a4585' },
-  { arriba: '#0e0f2b', abajo: '#443a78' },
-  { arriba: '#100e2c', abajo: '#51396f' },
-  { arriba: '#15102f', abajo: '#74456f' },
-].map((c) => ({ arriba: new THREE.Color(c.arriba), abajo: new THREE.Color(c.abajo) }));
+  { arriba: '#4a3478', medio: '#c9647c', abajo: '#ffb07c', sol: '#ffb27a', fuerza: 2.7 },
+  { arriba: '#2a2360', medio: '#7d4a86', abajo: '#e0869a', sol: '#ffb5a0', fuerza: 1.9 },
+  { arriba: '#10143a', medio: '#2f3676', abajo: '#6f6bb0', sol: '#b9c6ff', fuerza: 1.7 },
+  { arriba: '#0d1034', medio: '#2b2d6a', abajo: '#6a5fa6', sol: '#aebcff', fuerza: 1.5 },
+  { arriba: '#100f34', medio: '#372c68', abajo: '#80619c', sol: '#b9bdff', fuerza: 1.5 },
+  { arriba: '#17113a', medio: '#4a2f68', abajo: '#a8688c', sol: '#c9bdff', fuerza: 1.5 },
+].map((c) => ({ arriba: new THREE.Color(c.arriba), medio: new THREE.Color(c.medio), abajo: new THREE.Color(c.abajo), sol: new THREE.Color(c.sol), fuerza: c.fuerza }));
+
+/** Tramo del día en que estamos: entre qué dos cielos y cuánto. */
+const momento = (dist: number) => {
+  const v = THREE.MathUtils.clamp((dist / FIN) * (cielos.length - 1), 0, cielos.length - 1.001);
+  const i = Math.floor(v);
+  return { v, a: cielos[i], b: cielos[i + 1], t: v - i };
+};
+
+/** Silueta de sierra en el horizonte. */
+function geoHorizonte(radio: number, alto: number, semilla: number) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const n = 220;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const h = alto * (0.35 + 0.3 * Math.abs(Math.sin(a * 5 + semilla)) + 0.22 * Math.abs(Math.sin(a * 13 + semilla * 2)) + 0.13 * Math.abs(Math.sin(a * 31 + semilla)));
+    pos.push(Math.cos(a) * radio, -20, Math.sin(a) * radio, Math.cos(a) * radio, h, Math.sin(a) * radio);
+    if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
 
 function Cielo({ dist }: { dist: MutableRefObject<number> }) {
   const grupo = useRef<THREE.Group>(null);
@@ -168,10 +70,24 @@ function Cielo({ dist }: { dist: MutableRefObject<number> }) {
         side: THREE.BackSide,
         depthWrite: false,
         fog: false,
-        uniforms: { arriba: { value: new THREE.Color() }, abajo: { value: new THREE.Color() } },
+        uniforms: { arriba: { value: new THREE.Color() }, medio: { value: new THREE.Color() }, abajo: { value: new THREE.Color() } },
         vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-        fragmentShader:
-          'uniform vec3 arriba; uniform vec3 abajo; varying vec3 p; void main(){ gl_FragColor = vec4(mix(abajo, arriba, smoothstep(-.02,.55,p.y)),1.);\n#include <colorspace_fragment>\n}',
+        fragmentShader: `
+          uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; varying vec3 p;
+          float ruido(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+          float suave(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f);
+            return mix(mix(ruido(i), ruido(i+vec2(1,0)), f.x), mix(ruido(i+vec2(0,1)), ruido(i+vec2(1,1)), f.x), f.y); }
+          void main(){
+            float y = p.y;
+            vec3 c = mix(abajo, medio, smoothstep(.0, .22, y));
+            c = mix(c, arriba, smoothstep(.16, .62, y));
+            // nubes finas y alargadas cerca del horizonte
+            vec2 q = vec2(atan(p.x, -p.z) * 5., y * 26.);
+            float n = suave(q) * .55 + suave(q * 2.3 + 4.) * .3 + suave(q * 5.1) * .15;
+            float nube = smoothstep(.52, .8, n) * smoothstep(.03, .1, y) * (1. - smoothstep(.2, .42, y));
+            c = mix(c, abajo * 1.12, nube * .55);
+            gl_FragColor = vec4(c + (ruido(gl_FragCoord.xy) - .5) / 255., 1.);
+          }`,
       }),
     [],
   );
@@ -185,32 +101,45 @@ function Cielo({ dist }: { dist: MutableRefObject<number> }) {
     return a;
   }, []);
 
+  const lejos = useMemo(() => [geoHorizonte(160, 19, 1.3), geoHorizonte(150, 10, 4.1)], []);
+  const lomas = [useRef<THREE.MeshBasicMaterial>(null), useRef<THREE.MeshBasicMaterial>(null)];
+
   useFrame(() => {
-    const v = THREE.MathUtils.clamp((dist.current / FIN) * (cielos.length - 1), 0, cielos.length - 1.001);
-    const i = Math.floor(v);
-    mat.uniforms.arriba.value.lerpColors(cielos[i].arriba, cielos[i + 1].arriba, v - i);
-    mat.uniforms.abajo.value.lerpColors(cielos[i].abajo, cielos[i + 1].abajo, v - i);
-    (scene.fog as THREE.Fog | null)?.color.copy(mat.uniforms.abajo.value);
+    const { v, a, b, t } = momento(dist.current);
+    const u = mat.uniforms;
+    u.arriba.value.lerpColors(a.arriba, b.arriba, t);
+    u.medio.value.lerpColors(a.medio, b.medio, t);
+    u.abajo.value.lerpColors(a.abajo, b.abajo, t);
+    // la bruma se tiñe del horizonte
+    (scene.fog as THREE.Fog | null)?.color.lerpColors(u.abajo.value, u.medio.value, 0.4);
+    lomas[0].current!.color.lerpColors(u.abajo.value, u.medio.value, 0.55);
+    lomas[1].current!.color.lerpColors(u.abajo.value, u.medio.value, 0.95);
     grupo.current!.position.copy(camera.position);
-    estrellas.current!.opacity = THREE.MathUtils.clamp(v * 0.7, 0.1, 1);
+    estrellas.current!.opacity = THREE.MathUtils.clamp((v - 0.4) * 0.8, 0, 1);
   });
 
   return (
     <group ref={grupo}>
       <mesh material={mat} renderOrder={-2}>
-        <sphereGeometry args={[170, 24, 16]} />
+        <sphereGeometry args={[170, 40, 24]} />
       </mesh>
+      {lejos.map((g, i) => (
+        <mesh key={i} geometry={g} renderOrder={-1 + i * 0.1}>
+          <meshBasicMaterial ref={lomas[i]} fog={false} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
       <points renderOrder={-1}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[puntos, 3]} />
         </bufferGeometry>
         <pointsMaterial ref={estrellas} size={1.7} sizeAttenuation={false} color="#fff6e0" transparent depthWrite={false} fog={false} />
       </points>
-      <mesh position={[34, 62, -120]}>
-        <circleGeometry args={[5, 28]} />
-        <meshBasicMaterial color="#fdeccb" fog={false} />
+      {/* luna, a un lado */}
+      <mesh position={[40, 58, -120]} renderOrder={-1}>
+        <circleGeometry args={[4.6, 48]} />
+        <meshBasicMaterial color={encendido('#fff0d2', 1.25)} fog={false} />
       </mesh>
-      <Luz p={[34, 62, -121]} t={38} o={0.35} />
+      <Luz p={[40, 58, -121]} t={44} o={0.28} niebla={false} />
     </group>
   );
 }
@@ -244,9 +173,11 @@ function Copos({ dist }: { dist: MutableRefObject<number> }) {
 
 /* ─────────────── Movimiento: pareja y cámara ─────────────── */
 
-function Marcha({ paseo, dist }: { paseo: MutableRefObject<Paseo>; dist: MutableRefObject<number> }) {
+function Marcha({ paseo, dist, sombras }: { paseo: MutableRefObject<Paseo>; dist: MutableRefObject<number>; sombras: boolean }) {
   const pareja = useRef<THREE.Group>(null);
-  const paso = useRef({ fase: 0, marcha: 0 });
+  const paso = useRef<Paso>({ fase: 0, marcha: 0 });
+  const sol = useRef<THREE.DirectionalLight>(null);
+  const focos = [useRef<THREE.PointLight>(null), useRef<THREE.PointLight>(null)];
   const cam = useRef({ marcha: 0, lista: false });
   const mira = useMemo(() => new THREE.Vector3(), []);
 
@@ -264,6 +195,18 @@ function Marcha({ paseo, dist }: { paseo: MutableRefObject<Paseo>; dist: Mutable
 
     pareja.current!.position.set(curva(s), cota(s) + 0.05, -s);
     pareja.current!.rotation.y = rumbo(s);
+
+    // el sol y su sombra acompañan a la pareja
+    const { a: c1, b: c2, t: tc } = momento(s);
+    const l = sol.current!;
+    l.color.lerpColors(c1.sol, c2.sol, tc);
+    l.intensity = THREE.MathUtils.lerp(c1.fuerza, c2.fuerza, tc);
+    l.position.set(curva(s) + 17, cota(s) + 15, -s - 1);
+    l.target.position.set(curva(s) - 1, cota(s), -s - 8);
+    l.target.updateMatrixWorld();
+    // solo dan luz de verdad las dos farolas más cercanas
+    const cerca = [...farolas].sort((p, q) => Math.abs(p.s - s - 2) - Math.abs(q.s - s - 2));
+    focos.forEach((f, i) => f.current!.position.set(...cerca[i].foco));
 
     // la cámara va detrás; al parar se acerca un poco y deja sitio a la tarjeta
     const c = cam.current;
@@ -291,29 +234,32 @@ function Marcha({ paseo, dist }: { paseo: MutableRefObject<Paseo>; dist: Mutable
   }, -1);
 
   return (
-    <group ref={pareja}>
-      <Persona ropa={{ abrigo: '#39405f', gorro: '#d8435a', bufanda: '#d8435a', pelo: '#3d2a24', alto: 1, lado: -1 }} paso={paso} maleta />
-      <Persona ropa={{ abrigo: '#ecd2bd', gorro: '#3f8a64', bufanda: '#cf9f45', pelo: '#5a3524', melena: true, alto: 0.94, lado: 1 }} paso={paso} />
-      <mesh position-y={0.02} rotation-x={-Math.PI / 2} scale={[1.5, 0.8, 1]}>
-        <circleGeometry args={[0.7, 20]} />
-        <meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} />
-      </mesh>
-    </group>
+    <>
+      <group ref={pareja}>
+        <Pareja paso={paso} />
+      </group>
+      <directionalLight ref={sol} castShadow={sombras} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.05} shadow-radius={5}>
+        <orthographicCamera attach="shadow-camera" args={[-24, 24, 24, -24, 0.5, 70]} />
+      </directionalLight>
+      {focos.map((f, i) => (
+        <pointLight key={i} ref={f} color="#ffb45c" intensity={26} distance={13} decay={1.8} />
+      ))}
+    </>
   );
 }
 
 function Suelo() {
-  const [suelo, asfalto, rayas] = useMemo(() => [geoSuelo(), geoAsfalto(), geoRayas()], []);
+  const [suelo, via, rayas, grano, piso] = useMemo(() => [geoSuelo(), geoAsfalto(), geoRayas(), granoNieve(), asfalto()], []);
   return (
     <>
-      <mesh geometry={suelo}>
-        <meshLambertMaterial vertexColors flatShading />
+      <mesh geometry={suelo} receiveShadow>
+        <meshStandardMaterial vertexColors bumpMap={grano} bumpScale={1.6} roughness={0.92} />
       </mesh>
-      <mesh geometry={asfalto}>
-        <meshLambertMaterial color="#3b3556" />
+      <mesh geometry={via} receiveShadow>
+        <meshStandardMaterial map={piso} roughness={0.62} />
       </mesh>
-      <mesh geometry={rayas}>
-        <meshBasicMaterial color="#f5ead8" />
+      <mesh geometry={rayas} receiveShadow>
+        <meshStandardMaterial color="#e9e2d6" roughness={0.8} side={THREE.DoubleSide} />
       </mesh>
     </>
   );
@@ -321,16 +267,35 @@ function Suelo() {
 
 export function Escena({ paseo }: { paseo: MutableRefObject<Paseo> }) {
   const dist = useRef(paseo.current.a);
+  // empieza según el dispositivo y baja sola si no va fluido
+  // (para revisar una calidad concreta: ?calidad=alta en la dirección)
+  const fija = new URLSearchParams(location.search).get('calidad') as Quality | null;
+  const [q, setQ] = useState<Quality>(fija ?? quality());
+  const bajar = () => !fija && setQ((v) => (v === 'alta' ? 'media' : 'baja'));
   return (
-    <Canvas flat dpr={[1, 1.75]} camera={{ fov: 55, near: 0.1, far: 400 }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-      <fog attach="fog" args={['#a55f86', 16, 95]} />
-      <hemisphereLight args={['#cdd3ff', '#6a4a78', 1.9]} />
-      <directionalLight position={[8, 14, 6]} intensity={1.3} color="#ffe2c4" />
-      <Marcha paseo={paseo} dist={dist} />
+    <Canvas
+      flat
+      shadows={{ type: THREE.PCFSoftShadowMap }}
+      dpr={q === 'baja' ? 1 : [1, q === 'alta' ? 2 : 1.6]}
+      camera={{ fov: 55, near: 0.1, far: 400 }}
+      gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}
+    >
+      <PerformanceMonitor onDecline={bajar} />
+      <fog attach="fog" args={['#a55f86', 18, 120]} />
+      <hemisphereLight args={['#c3caff', '#a987b8', 2.1]} />
+      {/* contraluz para recortar las siluetas */}
+      <directionalLight position={[-10, 8, -14]} intensity={0.75} color="#c79cff" />
+      <Marcha paseo={paseo} dist={dist} sombras={q !== 'baja'} />
       <Cielo dist={dist} />
       <Suelo />
       <Lugares />
       <Copos dist={dist} />
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        <Bloom mipmapBlur intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.25} radius={0.72} />
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <Vignette darkness={0.42} offset={0.25} />
+        {q === 'baja' ? <></> : <SMAA />}
+      </EffectComposer>
     </Canvas>
   );
 }
