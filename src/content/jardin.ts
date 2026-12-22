@@ -32,16 +32,12 @@ export const recuerdos: Recuerdo[] = [
   { titulo: 'Hoy', texto: 'La última.' },
 ];
 
-/** Los cuatro tramos del paseo: qué flores hay en cada uno (días, los dos incluidos). */
-export const tramos = [
-  { titulo: 'Así empezó diciembre', de: 1, a: 6 },
-  { titulo: 'Burgos, café y apuntes', de: 7, a: 12 },
-  { titulo: 'La semana de exámenes', de: 13, a: 18 },
-  { titulo: 'Y por fin, nosotros', de: 19, a: 23 },
-];
+export const inicio = {
+  titulo: 'Debajo hay un jardín',
+  texto: 'Pasa el dedo por la nieve. Cada puerta dejó una flor.',
+};
 
 export const final = {
-  antes: 'Queda una por abrir.',
   /** Salen de una en una mientras se forma el ramo. */
   frases: ['Veinticuatro puertas.', 'Veinticuatro flores.', 'Y un solo ramo. El tuyo.'],
   titulo: 'Feliz Navidad, Emma',

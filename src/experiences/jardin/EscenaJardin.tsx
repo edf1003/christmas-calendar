@@ -1,296 +1,200 @@
+import { Environment, Lightformer } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from 'react';
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Cielo, Copos, ritmo, type Paseo } from '../camino/Escena';
-import { geoPino } from '../camino/formas';
+import { Cielo, Copos } from '../camino/Escena';
 import { Lienzo } from '../camino/Lienzo';
 import { Luz, encendido, texBrillo } from '../camino/Lugares';
 import { Pareja, type Paso } from '../camino/Pareja';
 import { FIN as NOCHE } from '../camino/terreno';
-import { granoNieve } from '../camino/texturas';
 import { azar } from '../cielo';
+import { Deshielo } from './deshielo';
+import { Almendros, Arco, Banco, Farol, Florecillas, Hierba, Losas, Manto, Piedras, Pinar, Regadera, Suelo, type Dia } from './Entorno';
 import { Flor, TALLO, colorDia } from './Flor';
-import { CLARO, RAMO, altura, curva, paradas, rumbo, sitioFlor } from './sendero';
+import { MIRADOR, R, altura, sitioFlor } from './lugar';
 
 /** Lo que la interfaz le cuenta a la escena. */
 export type Estado = {
-  paseo: Paseo;
-  /** Momento en que se abrió la flor de cada día (0 = todavía no). */
+  /** Momento en que brotó la flor de cada día (0 = todavía bajo la nieve). */
   abre: number[];
+  /** Cuándo se pidió derretir lo que queda (0 = no). */
+  templa: number;
   /** Cuándo empezó el final (0 = todavía no). */
   final: number;
 };
 
-/** Segundos que dura el final: se abre la última, vuelan las demás, amanece y se llena el prado. */
-export const FINAL = { vuelo: 2.6, amanece: 5, fuegos: 10.5, fin: 14.5 };
+/** Segundos del final: se abre la última, vuelan las demás, amanece, llegan los dos y hay fuegos. */
+export const FINAL = { vuelo: 2.6, amanece: 4.6, llegan: 5.2, juntos: 11.2, fuegos: 12, fin: 16 };
 
 const suave = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
 const seg = (t0: number) => (t0 ? (performance.now() - t0) / 1000 : 0);
-const LARGO = CLARO + 60;
+const RAMO = 2.35;
+type E = MutableRefObject<Estado>;
 
-/* ─────────────── Suelo: nieve que se vuelve prado ─────────────── */
+/* ─────────────── El dedo que calienta ─────────────── */
 
-function Suelo({ estado }: { estado: MutableRefObject<Estado> }) {
-  const onda = useMemo(() => ({ value: -5 }), []);
-  const { suelo, camino, mat } = useMemo(() => {
-    const g = new THREE.PlaneGeometry(130, LARGO + 40, 150, 190).rotateX(-Math.PI / 2).translate(0, 0, -(LARGO + 40) / 2 + 20);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, altura(p.getX(i), -p.getZ(i)));
-    g.computeVertexNormals();
-    const grano = granoNieve();
-    grano.repeat.set(26, 34);
-    const m = new THREE.MeshStandardMaterial({ color: '#eff1fc', bumpMap: grano, bumpScale: 2.2, roughness: 0.92 });
-    // el deshielo avanza en círculo desde el ramo
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.onda = onda;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMundo = position;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-          varying vec3 vMundo; uniform float onda;
-          float hz(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233))) * 43758.5453); }
-          float rz(vec2 q){ vec2 i=floor(q), f=fract(q); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x), mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x), f.y); }`,
-        )
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-          float dR = distance(vMundo.xz, vec2(0., ${(-RAMO.s).toFixed(1)}));
-          float ru = rz(vMundo.xz * .8) * 2.4 + rz(vMundo.xz * 3.1);
-          float prado = smoothstep(0., 2.6, onda - dR + ru);
-          vec3 hierba = mix(vec3(.10,.27,.09), vec3(.36,.56,.17), rz(vMundo.xz * 1.7) * .65 + rz(vMundo.xz * 9.) * .35);
-          diffuseColor.rgb = mix(diffuseColor.rgb, hierba, prado);`,
-        );
-    };
-    // losas del sendero
-    const c = Array.from({ length: Math.floor((RAMO.s - 3) / 0.62) }, (_, i) => {
-      const s = -4 + i * 0.66;
-      const lado = (azar(i) - 0.5) * 1.1;
-      return { x: curva(s) + lado, s, r: 0.34 + azar(i + 5) * 0.2, g: azar(i + 8) * 6 };
+function Dedo({ d, estado, onBrota }: { d: Deshielo; estado: E; onBrota: (day: number) => void }) {
+  const luz = useRef<THREE.PointLight>(null);
+  const brasa = useRef<THREE.Group>(null);
+  const vapor = useRef<THREE.Points>(null);
+  const ultimo = useRef<THREE.Vector3 | null>(null);
+  const calor = useRef<number[]>(Array(25).fill(0));
+  const fuerza = useRef(0);
+  const particulas = useMemo(() => ({ p: new Float32Array(70 * 3).fill(-50), v: Array.from({ length: 70 }, () => ({ vida: 0, x: 0, z: 0 })), i: 0 }), []);
+  const { gl } = useThree();
+
+  // que el gesto no mueva la página en el móvil
+  useEffect(() => {
+    gl.domElement.style.touchAction = 'none';
+  }, [gl]);
+
+  const calentar = (p: THREE.Vector3) => {
+    if (estado.current.final) return;
+    const a = ultimo.current ?? p;
+    const tramo = a.distanceTo(p);
+    const pasos = tramo > 3 ? 1 : Math.max(1, Math.ceil(tramo / 0.16));
+    for (let k = 1; k <= pasos; k++) {
+      const x = THREE.MathUtils.lerp(tramo > 3 ? p.x : a.x, p.x, k / pasos);
+      const z = THREE.MathUtils.lerp(tramo > 3 ? p.z : a.z, p.z, k / pasos);
+      if (Math.hypot(x, z) > R + 0.3) continue;
+      d.calentar(x, z, 0.95, 0.34);
+      for (let day = 1; day <= 23; day++) {
+        if (estado.current.abre[day]) continue;
+        const s = sitioFlor(day);
+        const cerca = Math.hypot(s.x - x, s.z - z);
+        if (cerca < 0.72) calor.current[day] += (1 - cerca / 0.72) * 0.55;
+        if (calor.current[day] >= 1) onBrota(day);
+      }
+      const q = particulas.v[(particulas.i = (particulas.i + 1) % 70)];
+      Object.assign(q, { vida: 1, x: x + (azar(particulas.i + x) - 0.5) * 0.5, z: z + (azar(particulas.i + z) - 0.5) * 0.5 });
+    }
+    ultimo.current = p.clone();
+    fuerza.current = 1;
+    luz.current!.position.set(p.x, 0.95, p.z);
+    brasa.current!.position.set(p.x, 0.42, p.z);
+  };
+
+  useFrame((_, dt) => {
+    const k = Math.min(dt, 0.05);
+    fuerza.current *= Math.exp(-k * 2.6);
+    luz.current!.intensity = 9 * fuerza.current;
+    brasa.current!.visible = fuerza.current > 0.03;
+    brasa.current!.scale.setScalar(0.5 + fuerza.current * 0.8);
+    particulas.v.forEach((q, i) => {
+      if (q.vida <= 0) return particulas.p.set([0, -50, 0], i * 3);
+      q.vida -= k * 0.75;
+      const u = 1 - q.vida;
+      particulas.p.set([q.x + Math.sin(u * 5 + i) * 0.12, 0.3 + u * 1.15, q.z], i * 3);
     });
-    return { suelo: g, camino: c, mat: m };
-  }, [onda]);
-
-  const losas = useMemo(() => {
-    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.06, 0.12, 9), new THREE.MeshStandardMaterial({ color: '#8d86ab', roughness: 0.85, flatShading: true }), camino.length);
-    const o = new THREE.Object3D();
-    camino.forEach(({ x, s, r, g }, i) => {
-      o.position.set(x, altura(x, s) + 0.01, -s);
-      o.rotation.set((azar(i) - 0.5) * 0.06, g, (azar(i + 1) - 0.5) * 0.06);
-      o.scale.set(r * 1.25, 1, r);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.receiveShadow = true;
-    m.frustumCulled = false;
-    return m;
-  }, [camino]);
-
-  useFrame(() => {
-    const t = seg(estado.current.final);
-    onda.value = t ? -5 + suave(FINAL.amanece - 1, FINAL.fin, t) * 95 : -5;
+    vapor.current!.geometry.attributes.position.needsUpdate = true;
   });
+
   return (
     <>
-      <mesh geometry={suelo} material={mat} receiveShadow />
-      <primitive object={losas} />
-    </>
-  );
-}
-
-/** Florecillas del prado y almendros que florecen con el deshielo. */
-function Prado({ estado }: { estado: MutableRefObject<Estado> }) {
-  const n = 900;
-  const { malla, sitios } = useMemo(() => {
-    const forma = new THREE.Shape();
-    for (let i = 0; i <= 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const r = 0.1 + 0.075 * Math.abs(Math.cos(a * 2.5)) ** 0.7;
-      if (i === 0) forma.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else forma.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    const g = new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2);
-    const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }), n);
-    const c = new THREE.Color();
-    const l = Array.from({ length: n }, (_, i) => {
-      const a = azar(i * 2 + 1) * Math.PI * 2;
-      const r = 1.6 + azar(i * 2 + 2) ** 0.75 * 26;
-      const x = Math.cos(a) * r;
-      const s = RAMO.s + Math.sin(a) * r;
-      m.setColorAt(i, c.set(['#fff3f6', '#f7a9c4', '#ffd66b', '#c9a7f0', '#ff8a7a', '#ffffff'][Math.floor(azar(i + 70) * 6)]));
-      return { x, y: altura(x, s), z: -s, r, g: azar(i + 3) * 6, k: 0.7 + azar(i + 4) * 0.9 };
-    }).filter((q) => Math.abs(q.x - curva(-q.z)) > 0.75 || -q.z > RAMO.s);
-    m.frustumCulled = false;
-    m.count = l.length;
-    return { malla: m, sitios: l };
-  }, []);
-  const o = useMemo(() => new THREE.Object3D(), []);
-  const hecho = useRef(-1);
-  useFrame(() => {
-    const t = seg(estado.current.final);
-    const v = suave(FINAL.amanece - 0.5, FINAL.fin + 1, t);
-    if (v === hecho.current) return;
-    hecho.current = v;
-    malla.visible = v > 0;
-    sitios.forEach(({ x, y, z, r, g, k }, i) => {
-      const e = THREE.MathUtils.clamp((v * 60 - r) / 4, 0, 1);
-      const rebote = e * (1 + 0.5 * Math.sin(e * Math.PI));
-      o.position.set(x, y + 0.24 * e, z);
-      // un poco vueltas hacia quien mira
-      o.rotation.set(0.45, g * 0.2, 0);
-      o.scale.setScalar(Math.max(0.0001, k * rebote * 0.72));
-      o.updateMatrix();
-      malla.setMatrixAt(i, o.matrix);
-    });
-    malla.instanceMatrix.needsUpdate = true;
-  });
-  return <primitive object={malla} />;
-}
-
-function Arboles({ estado }: { estado: MutableRefObject<Estado> }) {
-  const copas = useRef<THREE.Group>(null);
-  const { pinos, almendros, tronco, borla } = useMemo(() => {
-    const sitios: { x: number; s: number; k: number }[] = [];
-    for (let i = 0; sitios.length < 130 && i < 700; i++) {
-      const s = -10 + azar(i * 3 + 1) * (LARGO + 10);
-      const x = curva(s) + (azar(i * 3 + 2) < 0.5 ? -1 : 1) * (6.5 + azar(i * 3 + 3) ** 1.5 * 34);
-      if (Math.hypot(x, s - RAMO.s) < 17) continue;
-      sitios.push({ x, s, k: 0.8 + azar(i + 50) });
-    }
-    const m = new THREE.InstancedMesh(geoPino(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }), sitios.length);
-    const o = new THREE.Object3D();
-    sitios.forEach(({ x, s, k }, i) => {
-      o.position.set(x, altura(x, s) - 0.15, -s);
-      o.rotation.set(0, azar(i) * 6, 0);
-      o.scale.set(k, k * (1 + azar(i + 9) * 0.35), k);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.castShadow = true;
-    m.frustumCulled = false;
-    // almendros alrededor del claro, sin rodearlo del todo
-    const al = [[-8.2, 4, 1.15], [8.8, 8.5, 1.3], [-11, 13, 1.45], [6.2, -4.5, 0.9], [13, 1.5, 1.2], [-5.4, -7.5, 0.85]].map(([x, ds, k]) => ({ x, s: RAMO.s + ds, k }));
-    const rama = (a: THREE.Vector3[], r: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 10, r, 7);
-    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-    const t = [rama([V(0, -0.2, 0), V(0.1, 1, 0.05), V(-0.05, 2, 0)], 0.17), rama([V(0, 1.5, 0), V(0.6, 2.4, 0.1), V(1.15, 3, 0.2)], 0.09), rama([V(0, 1.7, 0), V(-0.6, 2.5, -0.2), V(-1.1, 3.2, -0.1)], 0.09), rama([V(-0.05, 1.9, 0), V(0.1, 2.9, -0.1), V(0, 3.7, 0)], 0.1)];
-    const b = Array.from({ length: 26 }, (_, i) => {
-      const y = 1 - (i / 25) * 1.7;
-      const r = Math.sqrt(Math.max(0, 1 - y * y));
-      return { p: [Math.cos(i * 2.4) * r * 1.5, 3.35 + y * 0.95, Math.sin(i * 2.4) * r * 1.4] as [number, number, number], r: 0.5 + azar(i + 2) * 0.32, c: ['#f9b8cd', '#ffd3df', '#f59ab8', '#fff0f4'][i % 4] };
-    });
-    return { pinos: m, almendros: al, tronco: t, borla: b };
-  }, []);
-  useFrame(({ clock }) => {
-    const t = seg(estado.current.final);
-    copas.current!.children.forEach((arbol, i) => {
-      const e = suave(FINAL.amanece + 1 + i * 0.45, FINAL.amanece + 4 + i * 0.45, t);
-      const flores = arbol.children[0];
-      flores.visible = e > 0;
-      flores.children.forEach((c, k) => c.scale.setScalar(Math.max(0.001, THREE.MathUtils.clamp(e * 1.8 - k * 0.03, 0, 1))));
-      arbol.rotation.z = Math.sin(clock.elapsedTime * 0.7 + i) * 0.012;
-    });
-  });
-  const geoBorla = useMemo(() => {
-    // vértices compartidos: así la copa sale mullida y no facetada
-    const ico = new THREE.IcosahedronGeometry(1, 4);
-    ico.deleteAttribute('normal');
-    ico.deleteAttribute('uv');
-    const g = mergeVertices(ico);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const f = 0.84 + 0.22 * azar(Math.round((p.getX(i) * 7 + p.getY(i) * 13 + p.getZ(i) * 29) * 10));
-      p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, []);
-  return (
-    <>
-      <primitive object={pinos} />
-      <group ref={copas}>
-        {almendros.map(({ x, s, k }, i) => (
-          <group key={i} position={[x, altura(x, s), -s]} scale={k} rotation-y={i * 1.7}>
-            <group visible={false}>
-              {borla.map((b, j) => (
-                <group key={j} position={b.p}>
-                  <mesh geometry={geoBorla} scale={b.r} castShadow>
-                    <meshStandardMaterial color={b.c} roughness={1} emissive={b.c} emissiveIntensity={0.12} />
-                  </mesh>
-                </group>
-              ))}
-            </group>
-            {tronco.map((g, j) => (
-              <mesh key={j} geometry={g} castShadow>
-                <meshStandardMaterial color="#5a3d44" roughness={0.95} />
-              </mesh>
-            ))}
-          </group>
-        ))}
+      <mesh
+        position-y={0.2}
+        rotation-x={-Math.PI / 2}
+        visible={false}
+        onPointerDown={(e) => {
+          ultimo.current = null;
+          calentar(e.point);
+        }}
+        onPointerMove={(e) => calentar(e.point)}
+        onPointerOut={() => (ultimo.current = null)}
+      >
+        <circleGeometry args={[R + 1.2, 40]} />
+      </mesh>
+      <pointLight ref={luz} color="#ffb25e" intensity={0} distance={4.2} decay={1.4} />
+      <group ref={brasa} visible={false}>
+        <Luz p={[0, 0, 0]} color="#ffb45e" t={2.6} o={0.5} />
       </group>
+      <points ref={vapor} frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[particulas.p, 3]} />
+        </bufferGeometry>
+        <pointsMaterial map={texBrillo()} color="#ffe3bd" size={0.24} transparent opacity={0.3} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </points>
     </>
   );
 }
 
-/* ─────────────── Las 24 flores: en el jardín y luego en el ramo ─────────────── */
+/** Lleva el reloj del jardín: viento, deshielo general y ola del amanecer. */
+function Reloj({ d, estado, dia }: { d: Deshielo; estado: E; dia: Dia }) {
+  const { scene } = useThree();
+  const lleno = useRef(0);
+  useFrame(({ clock }, dt) => {
+    d.tiempo.value = clock.elapsedTime;
+    const { templa, final } = estado.current;
+    if (templa && lleno.current < 3.2) {
+      lleno.current += dt;
+      d.templar(Math.min(0.6, dt * 0.8));
+    }
+    const f = seg(final);
+    dia.current = suave(FINAL.amanece, FINAL.amanece + 7, f);
+    d.onda.value = f ? R + suave(FINAL.amanece - 0.4, FINAL.fuegos, f) * 46 : 0;
+    scene.environmentIntensity = 0.42 + dia.current * 0.4;
+  }, -2);
+  return null;
+}
 
-const ATADO = new THREE.Vector3(0, RAMO.y, -RAMO.s);
+/* ─────────────── Las flores: en el jardín y luego en el ramo ─────────────── */
+
+const ATADO = new THREE.Vector3(0, RAMO, 0);
 
 /** Hueco de cada flor en el ramo: la 24 en el centro y las demás en cúpula. */
 const hueco = (day: number) => {
-  const i = day === 24 ? 0 : day;
-  const inclina = i === 0 ? 0 : 0.16 + Math.sqrt(i / 23) * 0.92;
+  // barajadas, para que no se junten los colores parecidos
+  const i = day === 24 ? 0 : ((day * 9) % 23) + 1;
+  const inclina = i === 0 ? 0 : 0.24 + Math.sqrt(i / 23) * 0.74;
   const giro = i * 2.39996;
   const dir = new THREE.Vector3(Math.sin(inclina) * Math.cos(giro), Math.cos(inclina), Math.sin(inclina) * Math.sin(giro));
-  return { q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir), k: i === 0 ? 1.85 : 1.78 - inclina * 0.2 };
+  return { q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir), k: i === 0 ? 1.92 : 1.9 - inclina * 0.16 - (i % 3) * 0.07 };
 };
 
-function FlorDelDia({ day, estado, elegida, onElegir }: { day: number; estado: MutableRefObject<Estado>; elegida: boolean; onElegir: (d: number) => void }) {
+function FlorDelDia({ day, estado, elegida, onElegir }: { day: number; estado: E; elegida: boolean; onElegir: (d: number) => void }) {
   const grupo = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Group>(null);
   const polen = useRef<THREE.Points>(null);
   const abierta = useRef(0);
-  const enfasis = useRef(0);
   const enRamo = useRef(0);
+  const brillo = useRef(0);
+  const ultima = day === 24;
   const { sitio, meta, pts } = useMemo(() => {
     const s = sitioFlor(day);
-    return { sitio: { p: new THREE.Vector3(s.x, s.y - 0.03, s.z), k: s.k }, meta: hueco(day), pts: new Float32Array(26 * 3) };
+    return { sitio: { p: new THREE.Vector3(s.x, 0, s.z), k: s.k }, meta: hueco(day), pts: new Float32Array(30 * 3) };
   }, [day]);
-  const giroRamo = useMemo(() => new THREE.Quaternion(), []);
-  const eje = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const giro = useMemo(() => ({ q: new THREE.Quaternion(), eje: new THREE.Vector3(0, 1, 0), i: new THREE.Quaternion() }), []);
 
   useFrame(({ clock }, dt) => {
     const e = estado.current;
     const t = seg(e.abre[day]);
     const f = seg(e.final);
-    // la última espera crecida pero en capullo
-    abierta.current = day === 24 ? Math.min(1, 0.4 + t / 4) : Math.min(1, t / 1.7);
-    enfasis.current += ((elegida ? 1 : 0) - enfasis.current) * (1 - Math.exp(-dt * 7));
+    // la última espera crecida, pero en capullo
+    abierta.current = ultima ? Math.min(1, 0.5 + t / 4.4) : Math.min(1, t / 2.6);
+    brillo.current += ((elegida ? 1 : 0) - brillo.current) * (1 - Math.exp(-dt * 7));
     // vuelo hacia el ramo, de una en una y en arco
-    const v = f ? suave(0, 1, THREE.MathUtils.clamp((f - FINAL.vuelo - ((day * 7) % 23) * 0.13) / 2.6, 0, 1)) : 0;
+    const v = f ? suave(0, 1, THREE.MathUtils.clamp((f - FINAL.vuelo - ((day * 7) % 23) * 0.12) / 2.8, 0, 1)) : 0;
     enRamo.current = v;
     const g = grupo.current!;
     g.position.lerpVectors(sitio.p, ATADO, v);
-    g.position.y += Math.sin(Math.PI * v) * (6 + (day % 5) * 0.6);
-    g.position.x += Math.sin(Math.PI * v) * Math.sin(day * 1.9) * 4;
-    giroRamo.setFromAxisAngle(eje, clock.elapsedTime * 0.16);
-    g.quaternion.identity().slerp(giroRamo.multiply(meta.q), v);
-    const flota = v * Math.sin(clock.elapsedTime * 0.9) * 0.05;
-    g.position.y += flota;
-    g.scale.setScalar(THREE.MathUtils.lerp(sitio.k * (1 + enfasis.current * 0.22), meta.k, v));
-    const capullo = day === 24 && !e.final ? 0.75 + 0.35 * Math.sin(clock.elapsedTime * 2.2) : 0;
-    halo.current!.visible = (abierta.current > 0.5 || capullo > 0) && v < 0.98;
-    halo.current!.scale.setScalar(0.6 + enfasis.current * 0.9 + capullo);
-    // al abrirse suelta polen
+    g.position.y += Math.sin(Math.PI * v) * (1.6 + (day % 5) * 0.35) + v * Math.sin(clock.elapsedTime * 0.9) * 0.05;
+    giro.q.setFromAxisAngle(giro.eje, clock.elapsedTime * 0.14).multiply(meta.q);
+    g.quaternion.copy(giro.i).slerp(giro.q, v);
+    g.scale.setScalar(THREE.MathUtils.lerp(sitio.k * (1 + brillo.current * 0.14), meta.k, v));
+    // un resplandor de su color dice dónde duerme cada una
+    const duerme = t === 0 && !f;
+    halo.current!.visible = duerme || (ultima && !f);
+    halo.current!.position.y = ultima ? TALLO + 0.25 : 0.56;
+    halo.current!.scale.setScalar((ultima ? 1 : 0.8) + 0.18 * Math.sin(clock.elapsedTime * 1.7 + day * 1.3));
     const m = polen.current!;
-    const p = t / 2.4;
-    m.visible = p > 0.25 && p < 1.25;
+    const p = t / 2.6;
+    m.visible = p > 0.3 && p < 1.3;
     if (m.visible) {
-      const u = p - 0.25;
-      for (let i = 0; i < 26; i++) {
+      const u = p - 0.3;
+      for (let i = 0; i < 30; i++) {
         const a = azar(i + day) * 6.28;
-        const r = 0.15 + u * (0.5 + azar(i + 30) * 0.9);
-        pts.set([Math.cos(a + u) * r, TALLO + 0.1 + u * (0.6 + azar(i + 60) * 1.4), Math.sin(a + u) * r], i * 3);
+        const r = 0.15 + u * (0.4 + azar(i + 30) * 0.8);
+        pts.set([Math.cos(a + u) * r, TALLO + 0.1 + u * (0.5 + azar(i + 60) * 1.3), Math.sin(a + u) * r], i * 3);
       }
       m.geometry.attributes.position.needsUpdate = true;
       (m.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - u);
@@ -299,39 +203,39 @@ function FlorDelDia({ day, estado, elegida, onElegir }: { day: number; estado: M
 
   return (
     <group ref={grupo}>
-      <Flor day={day} abierta={abierta} grande={day === 24} enRamo={enRamo} />
-      <group ref={halo} position-y={TALLO + 0.1}>
-        <Luz p={[0, 0, 0]} color={colorDia(day)} t={2.6} o={0.26} />
+      <Flor day={day} abierta={abierta} enRamo={enRamo} brillo={brillo} capullo={ultima ? 0.06 : 0} />
+      <group ref={halo}>
+        {ultima ? (
+          <Luz p={[0, 0, 0]} color={colorDia(day)} t={1.7} o={0.4} />
+        ) : (
+          <mesh rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[1.5, 1.5]} />
+            <meshBasicMaterial map={texBrillo()} color={colorDia(day).replace('82%, 72%', '92%, 62%')} transparent opacity={0.75} depthWrite={false} />
+          </mesh>
+        )}
       </group>
       <points ref={polen} frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[pts, 3]} />
         </bufferGeometry>
-        <pointsMaterial map={texBrillo()} color={encendido('#ffdf90', 1.8)} size={0.13} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+        <pointsMaterial map={texBrillo()} color={encendido('#ffdf90', 1.8)} size={0.09} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
       </points>
-      {/* zona de toque cómoda */}
-      <mesh
-        position-y={1}
-        visible={false}
-        onClick={(ev) => {
-          ev.stopPropagation();
-          onElegir(day);
-        }}
-      >
-        <sphereGeometry args={[0.8, 8, 6]} />
+      {/* zona de toque; solo cuenta un toque, no un arrastre */}
+      <mesh position-y={TALLO} visible={false} onClick={(ev) => ev.delta < 8 && onElegir(day)}>
+        <sphereGeometry args={[0.62, 8, 6]} />
       </mesh>
     </group>
   );
 }
 
 /** Papel y lazo del ramo: aparecen cuando llegan las flores. */
-function Envoltorio({ estado }: { estado: MutableRefObject<Estado> }) {
+function Envoltorio({ estado }: { estado: E }) {
   const ref = useRef<THREE.Group>(null);
   const { papel, lazo, cinta } = useMemo(() => {
-    const g = new THREE.CylinderGeometry(1.22, 0.14, 1.55, 80, 10, true);
+    const g = new THREE.CylinderGeometry(0.72, 0.13, 0.86, 96, 10, true);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i) / 1.55 + 0.5;
+      const y = p.getY(i) / 0.86 + 0.5;
       const a = Math.atan2(p.getZ(i), p.getX(i));
       const f = 1 + 0.07 * Math.sin(a * 11) * y + 0.03 * Math.sin(a * 23 + 1) * y;
       p.setXYZ(i, p.getX(i) * f, p.getY(i) + 0.12 * Math.sin(a * 5) * y * y, p.getZ(i) * f);
@@ -347,15 +251,15 @@ function Envoltorio({ estado }: { estado: MutableRefObject<Estado> }) {
     return { papel: g, lazo: l, cinta: c };
   }, []);
   useFrame(({ clock }) => {
-    const e = suave(FINAL.vuelo + 1.8, FINAL.vuelo + 4.6, seg(estado.current.final));
+    const e = suave(FINAL.vuelo + 2, FINAL.vuelo + 5, seg(estado.current.final));
     ref.current!.visible = e > 0;
     ref.current!.scale.setScalar(Math.max(0.001, e * 1.3));
     ref.current!.position.y = ATADO.y + Math.sin(clock.elapsedTime * 0.9) * 0.05;
   });
   return (
-    <group ref={ref} position={[0, ATADO.y, ATADO.z]} visible={false}>
-      <mesh geometry={papel} position-y={0.72} castShadow>
-        <meshStandardMaterial color="#fbeee6" side={THREE.DoubleSide} roughness={0.7} />
+    <group ref={ref} position={ATADO} visible={false}>
+      <mesh geometry={papel} position-y={0.4} castShadow>
+        <meshStandardMaterial color="#fff4ec" side={THREE.DoubleSide} roughness={0.7} />
       </mesh>
       <mesh position-y={-0.32} castShadow>
         <cylinderGeometry args={[0.15, 0.24, 0.62, 18]} />
@@ -392,7 +296,7 @@ const cohetes = [
   { t: 5.3, x: -13, y: 21, z: -44, c: '#b9f0c8', forma: 'esfera' },
 ] as const;
 
-function Fuegos({ estado }: { estado: MutableRefObject<Estado> }) {
+function Fuegos({ estado }: { estado: E }) {
   const n = 170;
   const refs = useRef<THREE.Group>(null);
   const datos = useMemo(
@@ -420,11 +324,11 @@ function Fuegos({ estado }: { estado: MutableRefObject<Estado> }) {
       const p = o as THREE.Points;
       // se repiten sin prisa
       const u = f < c.t ? -1 : ((f - c.t) % 9.5) / 2.8;
-      p.visible = u >= 0 && u <= 1;
+      p.visible = u >= 0.035 && u <= 1;
       if (!p.visible) return;
       const r = (c.forma === 'corazon' ? 5.6 : 6.4) * (1 - (1 - u) ** 3);
       const { pos, dir } = datos[k];
-      dir.forEach(([x, y, z], i) => pos.set([c.x + x * r, c.y + y * r - u * u * 2.6, c.z - CLARO + z * r], i * 3));
+      dir.forEach(([x, y, z], i) => pos.set([c.x + x * r, c.y + y * r - u * u * 2.6, c.z + z * r], i * 3));
       p.geometry.attributes.position.needsUpdate = true;
       const m = p.material as THREE.PointsMaterial;
       m.opacity = (1 - u) ** 0.8;
@@ -445,7 +349,7 @@ function Fuegos({ estado }: { estado: MutableRefObject<Estado> }) {
   );
 }
 
-function PetalosAlAire({ estado }: { estado: MutableRefObject<Estado> }) {
+function PetalosAlAire({ estado }: { estado: E }) {
   const n = 130;
   const malla = useMemo(() => {
     const f = new THREE.Shape();
@@ -467,7 +371,7 @@ function PetalosAlAire({ estado }: { estado: MutableRefObject<Estado> }) {
     const t = clock.elapsedTime;
     for (let i = 0; i < n; i++) {
       const y = 9 - ((t * (0.45 + azar(i) * 0.4) + azar(i + 9) * 9) % 9);
-      o.position.set((azar(i + 20) - 0.5) * 20 + Math.sin(t * 0.6 + i) * 0.9, y, -CLARO + 5 - azar(i + 40) * 22);
+      o.position.set((azar(i + 20) - 0.5) * 20 + Math.sin(t * 0.6 + i) * 0.9, y, 11 - azar(i + 40) * 24);
       o.rotation.set(t * (0.7 + azar(i + 2)) + i, t * 0.8 + i, i);
       o.scale.setScalar(e);
       o.updateMatrix();
@@ -478,84 +382,74 @@ function PetalosAlAire({ estado }: { estado: MutableRefObject<Estado> }) {
   return <primitive object={malla} />;
 }
 
-/* ─────────────── Luz, cámara y pareja ─────────────── */
+/* ─────────────── Los dos llegan al amanecer ─────────────── */
+
+function Llegada({ estado }: { estado: E }) {
+  const ref = useRef<THREE.Group>(null);
+  const paso = useRef<Paso>({ fase: 0, marcha: 0 });
+  const juntos = useRef(0);
+  const antes = useRef(0);
+  const ruta = useMemo(() => new THREE.CatmullRomCurve3([[-10.5, 0, 7.2], [-6.5, 0, 8.3], [-3, 0, 8.6], [-0.7, 0, 7.9], [0, 0, MIRADOR]].map((v) => new THREE.Vector3(...(v as [number, number, number])))), []);
+  const largo = useMemo(() => ruta.getLength(), [ruta]);
+  useFrame(({ clock }, dt) => {
+    const f = seg(estado.current.final);
+    const g = ref.current!;
+    g.visible = f > FINAL.llegan;
+    if (!g.visible) return;
+    const t = THREE.MathUtils.clamp((f - FINAL.llegan) / (FINAL.juntos - FINAL.llegan - 0.4), 0, 1);
+    const e = t * (1.3 - 0.3 * t);
+    const p = ruta.getPointAt(Math.min(1, e));
+    const q = ruta.getTangentAt(Math.min(1, e));
+    g.position.set(p.x, altura(p.x, p.z) + 0.03, p.z);
+    // al final quedan mirando al ramo
+    g.rotation.y = Math.atan2(-q.x, -q.z) * (1 - suave(0.86, 1, t));
+    paso.current.fase += Math.abs(e - antes.current) * largo * 2.25;
+    antes.current = e;
+    paso.current.marcha += ((t < 1 ? 1 : 0) - paso.current.marcha) * (1 - Math.exp(-Math.min(dt, 0.1) * 5));
+    juntos.current = suave(FINAL.juntos, FINAL.juntos + 1.8, f) * (0.88 + 0.12 * Math.sin(clock.elapsedTime * 0.4));
+  });
+  return (
+    <group ref={ref} visible={false}>
+      <Pareja paso={paso} juntos={juntos} maleta={false} />
+    </group>
+  );
+}
+
+/* ─────────────── Luz y cámara ─────────────── */
 
 const alba = { arriba: new THREE.Color('#5d8fd6'), medio: new THREE.Color('#f0a7b4'), abajo: new THREE.Color('#ffd9a0') };
 
-function Marcha({ estado, sombras }: { estado: MutableRefObject<Estado>; sombras: boolean }) {
-  const pareja = useRef<THREE.Group>(null);
-  const paso = useRef<Paso>({ fase: 0, marcha: 0 });
-  const juntos = useRef(0);
-  const antes = useRef(estado.current.paseo.a);
+function Iluminacion({ dia, sombras, estado }: { dia: Dia; sombras: boolean; estado: E }) {
   const luz = useRef<THREE.DirectionalLight>(null);
   const cielo = useRef<THREE.HemisphereLight>(null);
+  const contra = useRef<THREE.DirectionalLight>(null);
   const sol = useRef<THREE.Group>(null);
-  const farol = useRef<THREE.PointLight>(null);
-  const col = useMemo(() => ({ luna: new THREE.Color('#b4c0ff'), sol: new THREE.Color('#ffd2a0'), c1: new THREE.Color('#c3caff'), c2: new THREE.Color('#fff0e2') }), []);
-  const v = useMemo(() => ({ pos: new THREE.Vector3(), mira: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3() }), []);
-
-  useFrame(({ camera, size, clock }, dt) => {
-    const { de, a, t0, ms } = estado.current.paseo;
-    const t = ms > 0 ? (performance.now() - t0) / ms : 1;
-    const s = de + (a - de) * ritmo(t);
-    const andando = t < 1 ? 1 : 0;
-    paso.current.fase += Math.min(Math.abs(s - antes.current), 1) * 2.25;
-    antes.current = s;
-    const d = Math.min(dt, 0.1);
-    paso.current.marcha += (andando - paso.current.marcha) * (1 - Math.exp(-d * 4));
-    const m = paso.current.marcha;
-    pareja.current!.position.set(curva(s), altura(curva(s), s) + 0.06, -s);
-    pareja.current!.rotation.y = rumbo(s);
-
-    const f = seg(estado.current.final);
-    const dia = suave(FINAL.amanece - 0.5, FINAL.amanece + 6, f);
-    const e = suave(0.5, 6, f);
-    juntos.current = suave(FINAL.fuegos - 2.5, FINAL.fuegos, f) * (0.86 + 0.14 * Math.sin(clock.elapsedTime * 0.4));
-
-    // la luz pasa de luna a sol; el sol sale detrás del ramo
-    const l = luz.current!;
-    l.color.lerpColors(col.luna, col.sol, dia);
-    l.intensity = THREE.MathUtils.lerp(1.6, 2.9, dia);
-    l.position.set(curva(s) + 13, 15 - dia * 3, -s + 5 - dia * 2);
-    l.target.position.set(curva(s), 0, -s - 8);
-    l.target.updateMatrixWorld();
-    cielo.current!.color.lerpColors(col.c1, col.c2, dia);
-    cielo.current!.intensity = THREE.MathUtils.lerp(1.75, 2.1, dia);
-    sol.current!.position.set(-20, -16 + dia * 27, -CLARO - 100);
-    sol.current!.visible = f > 0;
-    farol.current!.intensity = 9 * (1 - dia);
-    farol.current!.position.set(curva(s) + 0.2, 2.3, -s - 1.4);
-
-    // cámara: detrás de la pareja; en el final se aleja y sube
-    const vertical = size.height > size.width;
-    const libre = 1 - m;
-    const atras = THREE.MathUtils.lerp(vertical ? 7.6 : 6.4, 5.8, m);
-    const sc = s - atras;
-    v.a.set(curva(sc) + 0.7 + Math.sin(clock.elapsedTime * 0.25) * 0.3, 3.2, -sc);
-    v.mira.set(THREE.MathUtils.lerp(curva(s), curva(s + 8), 0.7), 1.25, -(s + 6));
-    v.b.set(1.1 + Math.sin(clock.elapsedTime * 0.18) * 0.7, vertical ? 3.6 : 3, -CLARO + (vertical ? 9.4 : 8));
-    v.pos.lerpVectors(v.a, v.b, e);
-    v.mira.lerp(v.a.set(0, vertical ? 3.3 : 3.15, -RAMO.s), e);
-    camera.position.copy(v.pos);
-    camera.lookAt(v.mira);
-    const cam = camera as THREE.PerspectiveCamera;
-    cam.fov = THREE.MathUtils.lerp(vertical ? 60 : 46, vertical ? 52 : 46, e);
-    // deja sitio a los controles
-    const q = libre * (1 - e);
-    cam.setViewOffset(size.width, size.height, vertical ? 0 : size.width * 0.15 * q, vertical ? size.height * 0.16 * q : 0, size.width, size.height);
-  }, -1);
-
+  const c = useMemo(() => ({ luna: new THREE.Color('#c0ccff'), sol: new THREE.Color('#ffd0a0'), c1: new THREE.Color('#aab6ff'), c2: new THREE.Color('#fff0e2'), k1: new THREE.Color('#8f9dff'), k2: new THREE.Color('#ffb98a') }), []);
+  useFrame(() => {
+    const v = dia.current;
+    luz.current!.color.lerpColors(c.luna, c.sol, v);
+    luz.current!.intensity = THREE.MathUtils.lerp(2.3, 3, v);
+    luz.current!.position.set(THREE.MathUtils.lerp(-7, 9, v), 12, THREE.MathUtils.lerp(5, 9, v));
+    cielo.current!.color.lerpColors(c.c1, c.c2, v);
+    cielo.current!.intensity = THREE.MathUtils.lerp(0.72, 1.4, v);
+    contra.current!.color.lerpColors(c.k1, c.k2, v);
+    contra.current!.intensity = THREE.MathUtils.lerp(1.1, 1.9, v);
+    sol.current!.visible = estado.current.final > 0;
+    sol.current!.position.set(-19, -15 + v * 26, -105);
+  });
   return (
     <>
-      <group ref={pareja}>
-        <Pareja paso={paso} juntos={juntos} maleta={false} />
-      </group>
-      <hemisphereLight ref={cielo} args={['#c3caff', '#a08fae', 1.75]} />
-      <directionalLight ref={luz} castShadow={sombras} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.05} shadow-radius={5}>
-        <orthographicCamera attach="shadow-camera" args={[-19, 19, 19, -19, 0.5, 60]} />
+      <Environment resolution={64} frames={1} environmentIntensity={0.4}>
+        <color attach="background" args={['#5a5f9a']} />
+        <Lightformer intensity={2.2} color="#ffe6cc" position={[4, 5, 4]} scale={[5, 3, 1]} target={[0, 0, 0]} />
+        <Lightformer intensity={1.4} color="#b9c8ff" position={[-5, 4, -3]} scale={[6, 4, 1]} target={[0, 0, 0]} />
+        <Lightformer intensity={0.7} color="#ffb7c8" position={[0, 1, -6]} scale={[10, 2, 1]} target={[0, 0, 0]} />
+      </Environment>
+      <hemisphereLight ref={cielo} args={['#aab6ff', '#6d6480', 1]} />
+      <directionalLight ref={luz} castShadow={sombras} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.025} shadow-radius={4}>
+        <orthographicCamera attach="shadow-camera" args={[-12, 12, 12, -12, 0.5, 40]} />
       </directionalLight>
-      <directionalLight position={[-9, 7, -14]} intensity={0.7} color="#d3a0ff" />
-      <pointLight ref={farol} color="#ffc27a" distance={9} decay={1.6} />
+      <directionalLight ref={contra} position={[-6, 6, -11]} />
       <group ref={sol} visible={false}>
         <mesh>
           <circleGeometry args={[6.2, 48]} />
@@ -567,34 +461,51 @@ function Marcha({ estado, sombras }: { estado: MutableRefObject<Estado>; sombras
   );
 }
 
-/** Luciérnagas entre las flores, mientras es de noche. */
-function Luciernagas({ estado }: { estado: MutableRefObject<Estado> }) {
-  const ref = useRef<THREE.Points>(null);
-  const n = 90;
-  const base = useMemo(() => Array.from({ length: n }, (_, i) => [(azar(i + 1) - 0.5) * 9, 0.4 + azar(i + 100) * 2, azar(i + 200) * (RAMO.s + 6)]), []);
-  const pos = useMemo(() => new Float32Array(n * 3), []);
-  useFrame(({ clock }) => {
+/** Mira el jardín desde arriba, encajado en el hueco que dejan los controles; en el final baja al suelo. */
+function Camara({ estado, hueco }: { estado: E; hueco: RefObject<HTMLElement> }) {
+  const l = useRef({ x: 0, y: 0, w: 0, h: 0 });
+  const puntero = useRef({ x: 0, y: 0 });
+  const v = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), ma: new THREE.Vector3(0, 0.25, 0), mb: new THREE.Vector3(), m: new THREE.Vector3() }), []);
+  useFrame(({ camera, size, clock, pointer }, dt) => {
     const t = clock.elapsedTime;
-    base.forEach(([x, y, s], i) => pos.set([curva(s) + x + Math.sin(t * 0.5 + i) * 0.6, y + Math.sin(t * 0.8 + i * 2) * 0.3, -s + Math.cos(t * 0.4 + i) * 0.6], i * 3));
-    ref.current!.geometry.attributes.position.needsUpdate = true;
-    const dia = suave(FINAL.amanece, FINAL.amanece + 4, seg(estado.current.final));
-    (ref.current!.material as THREE.PointsMaterial).opacity = (0.75 + Math.sin(t * 2) * 0.15) * (1 - dia);
-  });
-  return (
-    <points ref={ref} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[pos, 3]} />
-      </bufferGeometry>
-      <pointsMaterial map={texBrillo()} color={encendido('#ffe08a', 1.9)} size={0.13} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
-    </points>
-  );
+    const r = hueco.current?.getBoundingClientRect();
+    const h = l.current;
+    if (r && r.width > 0 && r.height > 40) {
+      const k = h.w ? 1 - Math.exp(-Math.min(dt, 0.1) * 5) : 1;
+      h.x += (r.left + r.width / 2 - h.x) * k;
+      h.y += (r.top + r.height / 2 - h.y) * k;
+      h.w += (r.width - h.w) * k;
+      h.h += (r.height - h.h) * k;
+    }
+    const e = suave(0.3, 7.5, seg(estado.current.final));
+    const vertical = size.height > size.width;
+    const fov = THREE.MathUtils.lerp(34, vertical ? 52 : 44, e);
+    // que el círculo de piedras quepa entero
+    const u = Math.max(9.9 / Math.max(1, h.w), 9.6 / Math.max(1, h.h));
+    const dist = (u * size.height) / (2 * Math.tan(THREE.MathUtils.degToRad(17)));
+    puntero.current.x += (pointer.x - puntero.current.x) * 0.03;
+    puntero.current.y += (pointer.y - puntero.current.y) * 0.03;
+    const giro = Math.sin(t * 0.16) * 0.05 + puntero.current.x * 0.06;
+    const alza = 0.92 - puntero.current.y * 0.03;
+    v.a.set(Math.sin(giro) * Math.cos(alza), Math.sin(alza), Math.cos(giro) * Math.cos(alza)).multiplyScalar(dist).add(v.ma);
+    v.b.set(1.2 + Math.sin(t * 0.18) * 0.7, vertical ? 3.3 : 2.8, vertical ? 15.4 : 14.2);
+    v.mb.set(0, vertical ? 2.35 : 2.3, 0);
+    camera.position.lerpVectors(v.a, v.b, e);
+    camera.position.y += Math.sin(Math.PI * e) * 0.6;
+    v.m.lerpVectors(v.ma, v.mb, e);
+    camera.lookAt(v.m);
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.fov = fov;
+    const q = 1 - e;
+    cam.setViewOffset(size.width, size.height, (size.width / 2 - h.x) * q, (size.height / 2 - h.y) * q, size.width, size.height);
+  }, -1);
+  return null;
 }
 
-function NieveQuePara({ estado }: { estado: MutableRefObject<Estado> }) {
+function NieveQuePara({ dia }: { dia: Dia }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
-    const t = seg(estado.current.final);
-    ref.current!.visible = t < FINAL.amanece + 2;
+    ref.current!.visible = dia.current < 0.25;
   });
   return (
     <group ref={ref}>
@@ -604,48 +515,63 @@ function NieveQuePara({ estado }: { estado: MutableRefObject<Estado> }) {
 }
 
 function Listo({ onListo }: { onListo: () => void }) {
-  const { gl } = useThree();
-  useEffect(() => {
-    if (gl) onListo();
-  }, [gl, onListo]);
+  const n = useRef(0);
+  // un par de fotogramas de margen para que todo esté en la tarjeta gráfica
+  useFrame(() => {
+    if (++n.current === 3) onListo();
+  });
   return null;
 }
 
-export function EscenaJardin({ estado, elegida, onElegir, onListo }: { estado: MutableRefObject<Estado>; elegida: number | null; onElegir: (d: number) => void; onListo: () => void }) {
+type Props = { estado: E; hueco: RefObject<HTMLElement>; elegida: number | null; onBrota: (d: number) => void; onElegir: (d: number) => void; onListo: () => void };
+
+export function EscenaJardin(p: Props) {
+  return <Lienzo>{(sombras) => <Mundo {...p} sombras={sombras} />}</Lienzo>;
+}
+
+function Mundo({ estado, hueco, elegida, onBrota, onElegir, onListo, sombras }: Props & { sombras: boolean }) {
+  const d = useMemo(() => new Deshielo(), []);
+  const dia = useRef(0);
   // de noche, el cielo del final del viaje a Burgos
   const noche = useRef(NOCHE * 0.62);
   return (
-    <Lienzo>
-      {(sombras) => (
-        <>
-          <Listo onListo={onListo} />
-          <fog attach="fog" args={['#6a5fa6', 14, 95]} />
-          <Cielo
-            dist={noche}
-            tinte={(c) => {
-              const d = suave(FINAL.amanece - 0.5, FINAL.amanece + 6, seg(estado.current.final));
-              c.arriba.lerp(alba.arriba, d);
-              c.medio.lerp(alba.medio, d);
-              c.abajo.lerp(alba.abajo, d);
-              c.estrellas *= 1 - d;
-            }}
-          />
-          <Marcha estado={estado} sombras={sombras} />
-          <Suelo estado={estado} />
-          <Prado estado={estado} />
-          <Arboles estado={estado} />
-          {Array.from({ length: 24 }, (_, i) => (
-            <FlorDelDia key={i} day={i + 1} estado={estado} elegida={elegida === i + 1} onElegir={onElegir} />
-          ))}
-          <Envoltorio estado={estado} />
-          <Fuegos estado={estado} />
-          <PetalosAlAire estado={estado} />
-          <Luciernagas estado={estado} />
-          <NieveQuePara estado={estado} />
-        </>
-      )}
-    </Lienzo>
+    <>
+      <Listo onListo={onListo} />
+      <Reloj d={d} estado={estado} dia={dia} />
+      <Camara estado={estado} hueco={hueco} />
+      <fog attach="fog" args={['#6a5fa6', 24, 105]} />
+      <Cielo
+        dist={noche}
+        tinte={(c) => {
+          const v = dia.current;
+          c.arriba.lerp(alba.arriba, v);
+          c.medio.lerp(alba.medio, v);
+          c.abajo.lerp(alba.abajo, v);
+          c.estrellas *= 1 - v;
+        }}
+      />
+      <Iluminacion dia={dia} sombras={sombras} estado={estado} />
+      <Suelo d={d} />
+      <Manto d={d} />
+      <Hierba d={d} n={sombras ? 11000 : 5000} />
+      <Florecillas d={d} n={sombras ? 900 : 500} />
+      <Piedras dia={dia} />
+      <Arco dia={dia} />
+      <Banco dia={dia} />
+      <Farol dia={dia} />
+      <Regadera />
+      <Losas />
+      <Pinar dia={dia} />
+      <Almendros dia={dia} />
+      {Array.from({ length: 24 }, (_, i) => (
+        <FlorDelDia key={i} day={i + 1} estado={estado} elegida={elegida === i + 1} onElegir={onElegir} />
+      ))}
+      <Dedo d={d} estado={estado} onBrota={onBrota} />
+      <Envoltorio estado={estado} />
+      <Fuegos estado={estado} />
+      <PetalosAlAire estado={estado} />
+      <Llegada estado={estado} />
+      <NieveQuePara dia={dia} />
+    </>
   );
 }
-
-export { paradas };

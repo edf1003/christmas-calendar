@@ -18,7 +18,7 @@ export function Lienzo({ children }: { children: (sombras: boolean) => ReactNode
   return (
     <Canvas
       flat
-      shadows={{ type: THREE.PCFSoftShadowMap }}
+      shadows={{ type: THREE.PCFShadowMap }}
       dpr={q === 'baja' ? 1 : [1, q === 'alta' ? 2 : 1.6]}
       camera={{ fov: 50, near: 0.1, far: 400 }}
       gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}

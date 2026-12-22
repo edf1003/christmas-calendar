@@ -4145,24 +4145,54 @@ mark.hl-red {
   background: rgba(18, 10, 20, 0.6);
 }
 
+.jardin-cuenta {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  left: var(--gutter);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(18, 10, 20, 0.6);
+  color: var(--gold);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* donde se encuadra el jardín; el dedo lo atraviesa */
+.jardin-hueco {
+  position: absolute;
+  inset: calc(64px + var(--safe-top)) 0 calc(196px + var(--safe-bottom));
+  pointer-events: none;
+}
+
 .jardin-panel {
   position: absolute;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   max-width: 460px;
   margin: 0 auto;
-  padding: 0 var(--gutter) calc(16px + var(--safe-bottom));
+  padding: 0 var(--gutter) calc(12px + var(--safe-bottom));
+  pointer-events: none;
+}
+
+.jardin-panel > * {
+  pointer-events: auto;
 }
 
 .jardin-tarjeta {
   width: 100%;
+  min-height: 112px;
+  display: grid;
+  align-items: center;
   padding: 14px 16px;
-  border-radius: 18px;
-  background: rgba(26, 15, 28, 0.86);
+  border-radius: 20px;
+  background: rgba(22, 13, 30, 0.82);
+  backdrop-filter: blur(10px);
   text-align: center;
+  pointer-events: none;
 }
 
 .jardin-tarjeta h3 {
@@ -4175,40 +4205,74 @@ mark.hl-red {
   margin: 0;
 }
 
+.jardin-recuerdo:has(.jardin-foto) {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+}
+
 .jardin-foto {
-  max-width: min(56vw, 300px);
-  max-height: 22dvh;
-  margin-bottom: -2px;
-  border: 7px solid #fffaf0;
-  border-bottom-width: 18px;
+  padding: 4px 4px 11px;
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+  cursor: zoom-in;
+  pointer-events: auto;
+}
+
+.jardin-foto img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.jardin-ampliada {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 0;
+  background: rgba(18, 10, 26, 0.78);
+  cursor: zoom-out;
+}
+
+.jardin-ampliada img {
+  max-width: min(88vw, 720px);
+  max-height: 80dvh;
+  border: 10px solid #fffaf0;
+  border-bottom-width: 30px;
   border-radius: 4px;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
 }
 
-.jardin-flores {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 10px;
+.jardin-panel .jardin-atajo {
+  padding: 8px 16px;
+  color: #efe4f2;
+  text-shadow: 0 1px 6px rgba(20, 10, 40, 0.9);
 }
 
-.jardin-flores button {
-  flex: 1;
-  max-width: 60px;
+.jardin-panel .jardin-atajo:disabled {
+  opacity: 0;
+}
+
+.jardin-ultima {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4px 0;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: rgba(245, 234, 216, 0.08);
-  font-size: 12px;
-  cursor: pointer;
+  gap: 6px;
 }
 
-.jardin-flores button[aria-pressed='true'] {
-  border-color: var(--gold);
-  color: var(--gold);
+.jardin-ultima p {
+  margin: 0;
+  color: #efe4f2;
+  font-size: 13px;
+  text-shadow: 0 1px 6px rgba(20, 10, 40, 0.9);
 }
 
 .jardin-frase {
@@ -4273,21 +4337,20 @@ mark.hl-red {
 }
 
 @media (min-width: 900px) and (min-height: 480px) {
+  .jardin-hueco {
+    inset: 20px 460px 20px 0;
+  }
+
   .jardin-panel {
-    inset: 0 5vw 0 auto;
+    inset: 0 4vw 0 auto;
     justify-content: center;
-    width: 400px;
+    width: 390px;
     margin: 0;
     padding: 0;
-    pointer-events: none;
   }
 
-  .jardin-panel > * {
-    pointer-events: auto;
-  }
-
-  .jardin-foto {
-    max-height: 34dvh;
+  .jardin-recuerdo:has(.jardin-foto) {
+    grid-template-columns: 130px 1fr;
   }
 
   .jardin-frase {
