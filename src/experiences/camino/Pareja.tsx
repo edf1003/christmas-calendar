@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import * as THREE from 'three';
 import { torno } from './formas';
+import { geoMelena, geoPeloCorto } from './pelo';
 
 export type Paso = { fase: number; marcha: number };
 type Lado = 1 | -1;
@@ -99,17 +100,70 @@ function Brazo({ color, guante, refer, lado, giro }: { color: string; guante: st
   );
 }
 
-/** Pelo de la nuca: media esfera, solo por detrás. */
-const nuca = new THREE.SphereGeometry(0.252, 28, 18, 0, Math.PI, 0.3, 2);
+/** Ojos, cejas, nariz, sonrisa y colorete. Se ve cuando se giran el uno hacia el otro. */
+function Cara({ ella }: { ella: boolean }) {
+  const [boca, ceja, pestana] = useMemo(() => {
+    const arco = (p: [number, number, number][], g: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(...v))), 14, g, 6);
+    return [
+      arco([[-0.058, 1.724, -0.206], [-0.028, 1.708, -0.206], [0, 1.703, -0.207], [0.028, 1.708, -0.206], [0.058, 1.724, -0.206]], 0.0075),
+      arco([[-0.034, 0, 0.007], [0, 0.011, 0], [0.034, 0.003, 0.012]], ella ? 0.006 : 0.0095),
+      arco([[0.012, 0.022, 0], [0.026, 0.024, 0.004], [0.041, 0.034, 0.012]], 0.0045),
+    ];
+  }, [ella]);
+  const pelo = ella ? '#4a2a1d' : '#1f1411';
+  return (
+    <group>
+      {[-1, 1].map((l) => (
+        <group key={l}>
+          <group position={[l * 0.083, 1.796, -0.212]} rotation-y={-l * 0.34}>
+            <mesh scale={[0.85, 1.15, 0.45]}>
+              <sphereGeometry args={[0.03, 16, 14]} />
+              <meshStandardMaterial color="#2a1812" roughness={0.12} />
+            </mesh>
+            <mesh position={[0.008, 0.012, -0.0095]}>
+              <sphereGeometry args={[0.0075, 8, 8]} />
+              <meshBasicMaterial color="#fff" />
+            </mesh>
+            {ella && (
+              <group scale={[l, 1, 1]}>
+                <mesh geometry={pestana} position-z={-0.01}>
+                  <Mat c={pelo} />
+                </mesh>
+              </group>
+            )}
+          </group>
+          <group position={[l * 0.086, 1.846, -0.222]} rotation-y={-l * 0.36} scale={[l, 1, 1]}>
+            <mesh geometry={ceja}>
+              <Mat c={pelo} />
+            </mesh>
+          </group>
+          <mesh position={[l * 0.128, 1.745, -0.176]} rotation-y={-l * 0.62} scale={[1, 0.72, 0.28]}>
+            <sphereGeometry args={[0.04, 14, 10]} />
+            <meshStandardMaterial color="#ee9486" roughness={0.9} transparent opacity={0.6} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 1.762, -0.234]} scale={[0.95, 0.85, 1]}>
+        <sphereGeometry args={[0.026, 14, 12]} />
+        <Mat c="#eeb896" r={0.65} />
+      </mesh>
+      <mesh geometry={boca}>
+        <Mat c={ella ? '#c4474f' : '#a8584e'} r={0.5} />
+      </mesh>
+    </group>
+  );
+}
 
 /** Lo común a los dos: piernas, brazos, bufanda, cabeza y gorro, con el andar. */
-function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, juntos, children }: { paso: MutableRefObject<Paso>; juntos?: MutableRefObject<number>; lado: Lado; alto: number; abrigo: string; gorro: string; bufanda: string; pelo: string; maleta?: boolean; children: ReactNode }) {
+function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, melena, maleta, juntos, children }: { paso: MutableRefObject<Paso>; juntos?: MutableRefObject<number>; lado: Lado; alto: number; abrigo: string; gorro: string; bufanda: string; melena?: boolean; maleta?: boolean; children: ReactNode }) {
   const cuerpo = useRef<THREE.Group>(null);
   const cabeza = useRef<THREE.Group>(null);
   const a = useRef<THREE.Group>(null);
   const b = useRef<THREE.Group>(null);
   const fuera = useRef<THREE.Group>(null);
   const cola = useRef<THREE.Group>(null);
+  const suelta = useRef<THREE.Group>(null);
+  const pelo = useMemo(() => (melena ? geoMelena() : geoPeloCorto()), [melena]);
   const todo = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
@@ -130,6 +184,12 @@ function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, juntos
     const mirar = Math.max(0, Math.sin(t * 0.55 + (lado > 0 ? 0.5 : 0))) ** 2;
     cabeza.current!.rotation.y = lado * Math.max(mirar * 0.75, j * 0.55) * (1 - marcha * 0.8);
     cabeza.current!.rotation.z = lado * 0.05;
+    if (suelta.current) {
+      const m = suelta.current.rotation;
+      m.y += (cabeza.current!.rotation.y * 0.8 - m.y) * 0.12;
+      m.z = lado * 0.05 - Math.sin(f) * 0.06 * marcha + Math.sin(t * 1.3) * 0.015;
+      m.x = -Math.abs(Math.sin(f)) * 0.05 * marcha;
+    }
   });
 
   return (
@@ -160,21 +220,33 @@ function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, juntos
         </group>
         <Brazo color={abrigo} guante={bufanda} lado={-lado as Lado} giro={[0, -lado * 0.27]} />
         <Brazo color={abrigo} guante={bufanda} lado={lado} refer={fuera} giro={maleta ? [0.42, lado * 0.16] : [0, lado * 0.17]} />
-        <group ref={cabeza}>
+        {melena && (
+          <group ref={suelta} position-y={1.82}>
+            <mesh geometry={pelo} position-y={-1.82} castShadow receiveShadow>
+              <meshPhysicalMaterial vertexColors roughness={0.42} sheen={0.35} sheenRoughness={0.4} sheenColor="#c98a5c" />
+            </mesh>
+          </group>
+        )}
+        {/* cabeza y melena giran desde el centro de la cabeza */}
+        <group ref={cabeza} position-y={1.82}>
+          <group position-y={-1.82}>
           <mesh position-y={1.82} castShadow>
             <sphereGeometry args={[0.235, 24, 18]} />
             <Mat c="#f2c6a8" r={0.7} />
           </mesh>
-          {[-1, 1].map((x) => (
-            <mesh key={x} position={[x * 0.232, 1.79, 0]} scale={[0.5, 1, 0.8]}>
+          {/* las orejas de ella quedan bajo la melena */}
+          {(melena ? [] : [-1, 1]).map((x) => (
+            <mesh key={x} position={[x * 0.236, 1.79, 0]} scale={[0.5, 1, 0.8]}>
               <sphereGeometry args={[0.05, 10, 8]} />
               <Mat c="#eab795" r={0.7} />
             </mesh>
           ))}
-          <mesh geometry={nuca} position={[0, 1.82, 0.004]} castShadow>
-            <Mat c={pelo} />
+          <Cara ella={!!melena} />
+          <mesh geometry={pelo} castShadow receiveShadow visible={!melena}>
+            <meshStandardMaterial vertexColors roughness={0.55} />
           </mesh>
           <Gorro color={gorro} />
+          </group>
         </group>
       </group>
     </group>
@@ -244,7 +316,7 @@ export function Pareja({ paso, juntos, maleta = true }: { paso: MutableRefObject
 
   return (
     <>
-      <Cuerpo paso={paso} lado={-1} alto={1} abrigo="#4d5788" gorro="#d23f56" bufanda="#d23f56" pelo="#3b2822" maleta={maleta} juntos={juntos}>
+      <Cuerpo paso={paso} lado={-1} alto={1} abrigo="#4d5788" gorro="#d23f56" bufanda="#d23f56" maleta={maleta} juntos={juntos}>
         <mesh geometry={plumas} scale={[1, 1, 0.84]} castShadow receiveShadow>
           <Mat c="#4d5788" r={0.5} />
         </mesh>
@@ -254,7 +326,7 @@ export function Pareja({ paso, juntos, maleta = true }: { paso: MutableRefObject
           <Mat c="#414a78" r={0.5} />
         </mesh>
       </Cuerpo>
-      <Cuerpo paso={paso} lado={1} alto={0.93} abrigo="#ecd3bd" gorro="#3c8f68" bufanda="#d3a043" pelo="#6b412c" juntos={juntos}>
+      <Cuerpo paso={paso} lado={1} alto={0.93} abrigo="#ecd3bd" gorro="#3c8f68" bufanda="#d3a043" melena juntos={juntos}>
         <mesh geometry={abrigo} scale={[1, 1, 0.84]} castShadow receiveShadow>
           <Mat c="#ecd3bd" />
         </mesh>
@@ -267,16 +339,6 @@ export function Pareja({ paso, juntos, maleta = true }: { paso: MutableRefObject
           <boxGeometry args={[0.012, 0.36, 0.01]} />
           <Mat c="#b8957a" />
         </mesh>
-        {/* melena: mechones de distinto largo por encima de la bufanda */}
-        {[-0.17, -0.115, -0.055, 0, 0.055, 0.115, 0.17].map((x, i) => {
-          const largo = [0.42, 0.5, 0.55, 0.52, 0.57, 0.49, 0.43][i];
-          return (
-            <mesh key={x} position={[x * 1.05, 1.74 - largo / 2, 0.265 - x * x * 2.2]} rotation={[0.03, 0, x * 0.35]} castShadow>
-              <capsuleGeometry args={[0.052, largo, 4, 10]} />
-              <Mat c={i % 2 ? '#8a5638' : '#744630'} r={0.6} />
-            </mesh>
-          );
-        })}
       </Cuerpo>
       {maleta && <Maleta />}
     </>
