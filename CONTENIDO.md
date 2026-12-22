@@ -33,7 +33,7 @@ Todos los textos están en `src/content/doors.ts` (puertas) y `src/content/exper
 | Lun 21 | **Último examen 10:00** | Ficha «Balance de diciembre»: 8 hechos, 0 pendientes | Listo |
 | Mar 22 | Trabajas · viaje por la tarde | Paseo en 3D de Madrid a Burgos con un recuerdo y fotos por parada (`viaje.ts`) | Fotos y textos |
 | Mié 23 | Víspera de Nochebuena | Decorar galletas de jengibre (`galletas.ts`) | Revisar mensaje |
-| Jue 24 | **Gran final** | Ramo de lirios, carta final y foto | Falta la foto |
+| Jue 24 | **Gran final** | Jardín en 3D con las 24 flores, ramo, amanecer y carta (`jardin.ts`) | Revisar textos |
 
 ## Fotos
 

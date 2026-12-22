@@ -12,7 +12,7 @@ import { asfalto, granoNieve } from './texturas';
 export type Paseo = { de: number; a: number; t0: number; ms: number };
 
 /** Arranca y frena suave, y entre medias va a paso constante. */
-const ritmo = (t: number) => {
+export const ritmo = (t: number) => {
   const a = 0.14;
   if (t <= 0) return 0;
   if (t >= 1) return 1;
@@ -57,7 +57,12 @@ function geoHorizonte(radio: number, alto: number, semilla: number) {
   return g;
 }
 
-export function Cielo({ dist }: { dist: MutableRefObject<number> }) {
+/** Colores del cielo, para quien quiera mandar sobre él (el amanecer del día 24). */
+export type Tinte = { arriba: THREE.Color; medio: THREE.Color; abajo: THREE.Color; estrellas: number };
+
+export function Cielo({ dist, tinte }: { dist: MutableRefObject<number>; tinte?: (t: Tinte) => void }) {
+  const cedible = useRef<Tinte | null>(null);
+  const luna = useRef<THREE.Group>(null);
   const grupo = useRef<THREE.Group>(null);
   const estrellas = useRef<THREE.PointsMaterial>(null);
   const { scene, camera } = useThree();
@@ -107,12 +112,20 @@ export function Cielo({ dist }: { dist: MutableRefObject<number> }) {
     u.arriba.value.lerpColors(a.arriba, b.arriba, t);
     u.medio.value.lerpColors(a.medio, b.medio, t);
     u.abajo.value.lerpColors(a.abajo, b.abajo, t);
+    let noche = THREE.MathUtils.clamp((v - 0.4) * 0.8, 0, 1);
+    if (tinte) {
+      const c = (cedible.current ??= { arriba: u.arriba.value, medio: u.medio.value, abajo: u.abajo.value, estrellas: 1 });
+      c.estrellas = noche;
+      tinte(c);
+      noche = c.estrellas;
+      luna.current!.visible = noche > 0.25;
+    }
     // la bruma se tiñe del horizonte
     (scene.fog as THREE.Fog | null)?.color.lerpColors(u.abajo.value, u.medio.value, 0.4);
     lomas[0].current!.color.lerpColors(u.abajo.value, u.medio.value, 0.55);
     lomas[1].current!.color.lerpColors(u.abajo.value, u.medio.value, 0.95);
     grupo.current!.position.copy(camera.position);
-    estrellas.current!.opacity = THREE.MathUtils.clamp((v - 0.4) * 0.8, 0, 1);
+    estrellas.current!.opacity = noche;
   });
 
   return (
@@ -132,11 +145,13 @@ export function Cielo({ dist }: { dist: MutableRefObject<number> }) {
         <pointsMaterial ref={estrellas} size={1.7} sizeAttenuation={false} color="#fff6e0" transparent depthWrite={false} fog={false} />
       </points>
       {/* luna, a un lado */}
+      <group ref={luna}>
       <mesh position={[40, 58, -120]} renderOrder={-1}>
         <circleGeometry args={[4.6, 48]} />
         <meshBasicMaterial color={encendido('#fff0d2', 1.25)} fog={false} />
       </mesh>
       <Luz p={[40, 58, -121]} t={44} o={0.28} niebla={false} />
+      </group>
     </group>
   );
 }

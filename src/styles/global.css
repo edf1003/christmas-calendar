@@ -4083,3 +4083,218 @@ mark.hl-red {
     justify-content: center;
   }
 }
+
+/* ───────── Día 24: el jardín de diciembre ───────── */
+
+.jardin-puerta {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jardin-portada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(#141034, #4a3a78 70%, #dfe4f8 70%, #c9d0ee);
+}
+
+.jardin-ramillete {
+  display: flex;
+}
+
+.jardin-atajo {
+  align-self: center;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.jardin {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: #1a1540;
+}
+
+.jardin-escena,
+.jardin-velo {
+  position: absolute;
+  inset: 0;
+}
+
+.jardin-velo {
+  background: #120e2c;
+  pointer-events: none;
+}
+
+.jardin-cerrar {
+  position: absolute;
+  z-index: 2;
+  top: calc(12px + var(--safe-top));
+  right: var(--gutter);
+  background: rgba(18, 10, 20, 0.6);
+}
+
+.jardin-panel {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) calc(16px + var(--safe-bottom));
+}
+
+.jardin-tarjeta {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(26, 15, 28, 0.86);
+  text-align: center;
+}
+
+.jardin-tarjeta h3 {
+  margin: 2px 0 4px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.jardin-tarjeta p {
+  margin: 0;
+}
+
+.jardin-foto {
+  max-width: min(56vw, 300px);
+  max-height: 22dvh;
+  margin-bottom: -2px;
+  border: 7px solid #fffaf0;
+  border-bottom-width: 18px;
+  border-radius: 4px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+.jardin-flores {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.jardin-flores button {
+  flex: 1;
+  max-width: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: rgba(245, 234, 216, 0.08);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jardin-flores button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.jardin-frase {
+  position: absolute;
+  inset: auto 0 calc(9dvh + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 0 var(--gutter);
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(20, 8, 30, 0.85), 0 1px 3px rgba(20, 8, 30, 0.7);
+}
+
+.jardin-frase p,
+.jardin-frase h3 {
+  margin: 0;
+  color: #fffaf0;
+  font-family: var(--serif);
+  font-size: clamp(26px, 6.4vw, 44px);
+  line-height: 1.15;
+}
+
+.jardin-frase h3 {
+  font-size: clamp(32px, 8vw, 58px);
+}
+
+.jardin-frase .btn {
+  text-shadow: none;
+}
+
+.jardin-carta {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(72px + var(--safe-top)) var(--gutter) calc(32px + var(--safe-bottom));
+}
+
+.jardin-carta article {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 30px 26px;
+  border-radius: 8px;
+  background: linear-gradient(#fffaf0, #f8ecd9);
+  color: #3a2430;
+  box-shadow: 0 24px 70px rgba(30, 10, 30, 0.45);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.jardin-carta .btn {
+  display: block;
+  margin: 18px auto 0;
+  background: #7a2c44;
+  color: #fffaf0;
+}
+
+.jardin-carta figcaption {
+  color: #7a5a66;
+}
+
+@media (min-width: 900px) and (min-height: 480px) {
+  .jardin-panel {
+    inset: 0 5vw 0 auto;
+    justify-content: center;
+    width: 400px;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .jardin-panel > * {
+    pointer-events: auto;
+  }
+
+  .jardin-foto {
+    max-height: 34dvh;
+  }
+
+  .jardin-frase {
+    bottom: 4dvh;
+  }
+
+  .jardin-frase h3 {
+    font-size: 46px;
+  }
+}

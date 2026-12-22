@@ -103,13 +103,14 @@ function Brazo({ color, guante, refer, lado, giro }: { color: string; guante: st
 const nuca = new THREE.SphereGeometry(0.252, 28, 18, 0, Math.PI, 0.3, 2);
 
 /** Lo común a los dos: piernas, brazos, bufanda, cabeza y gorro, con el andar. */
-function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, children }: { paso: MutableRefObject<Paso>; lado: Lado; alto: number; abrigo: string; gorro: string; bufanda: string; pelo: string; maleta?: boolean; children: ReactNode }) {
+function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, juntos, children }: { paso: MutableRefObject<Paso>; juntos?: MutableRefObject<number>; lado: Lado; alto: number; abrigo: string; gorro: string; bufanda: string; pelo: string; maleta?: boolean; children: ReactNode }) {
   const cuerpo = useRef<THREE.Group>(null);
   const cabeza = useRef<THREE.Group>(null);
   const a = useRef<THREE.Group>(null);
   const b = useRef<THREE.Group>(null);
   const fuera = useRef<THREE.Group>(null);
   const cola = useRef<THREE.Group>(null);
+  const todo = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const { fase, marcha } = paso.current;
@@ -122,14 +123,17 @@ function Cuerpo({ paso, lado, alto, abrigo, gorro, bufanda, pelo, maleta, childr
     cuerpo.current!.rotation.z = Math.sin(f) * 0.035 * marcha;
     if (!maleta) fuera.current!.rotation.x = v * 0.75;
     cola.current!.rotation.x = 0.12 + marcha * 0.4 + Math.sin(t * 6) * 0.1 * (0.25 + marcha);
+    // `juntos`: se giran el uno hacia el otro
+    const j = juntos?.current ?? 0;
+    todo.current!.rotation.y = lado * j * 0.85;
     // parados, se miran de vez en cuando; andando, miran al frente
     const mirar = Math.max(0, Math.sin(t * 0.55 + (lado > 0 ? 0.5 : 0))) ** 2;
-    cabeza.current!.rotation.y = lado * mirar * 0.75 * (1 - marcha * 0.8);
+    cabeza.current!.rotation.y = lado * Math.max(mirar * 0.75, j * 0.55) * (1 - marcha * 0.8);
     cabeza.current!.rotation.z = lado * 0.05;
   });
 
   return (
-    <group position-x={lado * 0.45} scale={alto}>
+    <group ref={todo} position-x={lado * 0.45} scale={alto}>
       <Pierna refer={a} x={-0.13} />
       <Pierna refer={b} x={0.13} />
       <group ref={cuerpo}>
@@ -223,8 +227,8 @@ function Maleta() {
   );
 }
 
-/** Los dos, de espaldas y de la mano: él con plumífero y la maleta, ella con abrigo largo y melena. */
-export function Pareja({ paso }: { paso: MutableRefObject<Paso> }) {
+/** Los dos, de espaldas y de la mano: él con plumífero (y la maleta, si hay viaje), ella con abrigo largo y melena. */
+export function Pareja({ paso, juntos, maleta = true }: { paso: MutableRefObject<Paso>; juntos?: MutableRefObject<number>; maleta?: boolean }) {
   const [plumas, abrigo] = useMemo(() => {
     // plumífero: un anillo inflado por cada costura
     const anillos: [number, number][] = [];
@@ -240,7 +244,7 @@ export function Pareja({ paso }: { paso: MutableRefObject<Paso> }) {
 
   return (
     <>
-      <Cuerpo paso={paso} lado={-1} alto={1} abrigo="#4d5788" gorro="#d23f56" bufanda="#d23f56" pelo="#3b2822" maleta>
+      <Cuerpo paso={paso} lado={-1} alto={1} abrigo="#4d5788" gorro="#d23f56" bufanda="#d23f56" pelo="#3b2822" maleta={maleta} juntos={juntos}>
         <mesh geometry={plumas} scale={[1, 1, 0.84]} castShadow receiveShadow>
           <Mat c="#4d5788" r={0.5} />
         </mesh>
@@ -250,7 +254,7 @@ export function Pareja({ paso }: { paso: MutableRefObject<Paso> }) {
           <Mat c="#414a78" r={0.5} />
         </mesh>
       </Cuerpo>
-      <Cuerpo paso={paso} lado={1} alto={0.93} abrigo="#ecd3bd" gorro="#3c8f68" bufanda="#d3a043" pelo="#6b412c">
+      <Cuerpo paso={paso} lado={1} alto={0.93} abrigo="#ecd3bd" gorro="#3c8f68" bufanda="#d3a043" pelo="#6b412c" juntos={juntos}>
         <mesh geometry={abrigo} scale={[1, 1, 0.84]} castShadow receiveShadow>
           <Mat c="#ecd3bd" />
         </mesh>
@@ -274,7 +278,7 @@ export function Pareja({ paso }: { paso: MutableRefObject<Paso> }) {
           );
         })}
       </Cuerpo>
-      <Maleta />
+      {maleta && <Maleta />}
     </>
   );
 }

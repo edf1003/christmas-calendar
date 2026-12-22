@@ -449,28 +449,12 @@ export const doors: Door[] = [
     day: 24,
     size: 'xl',
     blocks: [
-      { type: 'experience', name: 'ramo' },
       {
         type: 'text',
-        md: md(`
-          Emma:
-
-          Veinticuatro puertas. Si las has abierto todas, gracias. Si te has saltado alguna, también: para eso no caducaban.
-
-          Este ramo tiene una flor por cada día de diciembre. Lo he hecho con letras porque las flores de verdad se acaban marchitando, y esto no.
-
-          Ha sido un diciembre raro: exámenes, viajes, prisas. Y aun así, de los mejores que recuerdo.
-
-          No sé qué traerá el año que viene. Sé que quiero pasarlo cerca de ti.
-
-          Y lo que falta, hoy te lo doy en persona.
-
-          Feliz Navidad.
-
-          *Kike*
-        `),
+        md: 'El día 1 te dije que cada puerta dejaría una flor. **Hoy toca ver para qué.**',
       },
-      { type: 'photo', src: '/media/24-nosotros.jpg', caption: 'Diciembre de 2026' },
+      // Recuerdos, carta y foto: src/content/jardin.ts
+      { type: 'experience', name: 'jardin' },
     ],
   },
 ];
