@@ -3613,7 +3613,6 @@ mark.hl-red {
 
 /* ───────── Días 22 y 23: mapa del viaje y galletas ───────── */
 
-.viaje,
 .galletas {
   display: flex;
   flex-direction: column;
@@ -3621,68 +3620,14 @@ mark.hl-red {
   gap: 14px;
 }
 
-.viaje-mapa {
-  width: 100%;
-  max-width: 420px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-}
-
-.viaje-punto {
-  cursor: pointer;
-}
-
-.viaje-punto[aria-disabled='true'] {
-  cursor: default;
-}
-
-.viaje-punto[data-siguiente] circle:nth-of-type(2) {
-  animation: parpadeo 1.2s ease-in-out infinite;
-}
-
 @keyframes parpadeo {
   50% { opacity: 0.35; }
-}
-
-.viaje-lugar {
-  fill: var(--text);
-  font: 500 13px var(--sans);
-  paint-order: stroke;
-  stroke: #140f2a;
-  stroke-width: 3px;
-}
-
-.momento {
-  width: 100%;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: rgba(245, 234, 216, 0.05);
-  text-align: center;
-}
-
-.momento p:last-child {
-  margin: 6px 0 0;
 }
 
 .momento-titulo {
   margin: 2px 0 6px;
   font-family: var(--serif);
   font-size: 20px;
-}
-
-.momento-foto {
-  display: block;
-  width: 100%;
-  max-height: 320px;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .viaje-punto circle {
-    animation: none !important;
-  }
 }
 
 .titila {
@@ -3702,16 +3647,6 @@ mark.hl-red {
   .copo {
     animation: none;
   }
-}
-
-/* el foco de teclado se marca sobre la propia figura, no con un recuadro */
-.viaje-punto:focus-visible {
-  outline: none;
-}
-
-.viaje-punto:focus-visible circle:nth-of-type(2) {
-  stroke: #fff;
-  stroke-width: 2px;
 }
 
 .galletas-portada {
@@ -4081,88 +4016,197 @@ mark.hl-red {
   max-width: 220px;
 }
 
-.ruta {
+/* el paseo en 3D: la escena ocupa todo y los controles van encima */
+.camino {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-deep);
-  padding: var(--safe-top) 0 0;
+  overflow: hidden;
+  background: #2b1c46;
 }
 
-.ruta-barra {
+.camino-escena {
+  position: absolute;
+  inset: 0;
+}
+
+.camino-barra {
+  position: absolute;
+  inset: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  max-width: var(--maxw);
+  gap: 16px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 8px var(--gutter);
+  padding: calc(10px + var(--safe-top)) var(--gutter) 10px;
 }
 
-.ruta-barra h3 {
+.camino-barra .icon-btn {
+  background: rgba(18, 10, 20, 0.6);
+}
+
+.camino-ruta {
+  flex: 1;
+  display: flex;
+  align-items: center;
   margin: 0;
-  font-family: var(--serif);
+  padding: 0 14px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(18, 10, 20, 0.6);
+  list-style: none;
 }
 
-.ruta .viaje {
+.camino-ruta li {
+  display: flex;
+  align-items: center;
   flex: 1;
-  min-height: 0;
+}
+
+.camino-ruta li:first-child {
+  flex: none;
+}
+
+.camino-tramo {
+  flex: 1;
+  height: 3px;
+  margin: 0 3px;
+  border-radius: 2px;
+  background: rgba(245, 234, 216, 0.25);
+  overflow: hidden;
+}
+
+.camino-tramo i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+}
+
+.camino-ruta button {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* zona de toque cómoda alrededor del punto */
+.camino-ruta button::after {
+  content: '';
+  position: absolute;
+  inset: -15px -10px;
+}
+
+.camino-ruta button:disabled {
+  cursor: default;
+}
+
+.camino-ruta li[data-hecha] button {
+  background: var(--gold);
+}
+
+.camino-ruta button[aria-current] {
+  box-shadow: 0 0 0 4px rgba(231, 196, 119, 0.35);
+}
+
+.camino-panel {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--gutter) calc(16px + var(--safe-bottom));
+}
+
+.camino-parada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  max-width: var(--maxw);
-  margin: 0 auto;
-  gap: 10px;
-  padding: 0 var(--gutter) calc(12px + var(--safe-bottom));
+  max-width: 440px;
 }
 
-.ruta .viaje-mapa {
-  flex: 1;
-  min-height: 0;
-  max-width: 100%;
-  width: auto;
-  aspect-ratio: 320 / 480;
+.camino-texto {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgba(26, 15, 28, 0.86);
+  text-align: center;
 }
 
-.ruta .momento {
-  padding: 10px 14px;
+.camino-texto p {
+  margin: 0;
 }
 
-@media (min-width: 900px) and (min-height: 560px) {
-  .ruta {
-    padding: 0 32px 32px;
+.camino-foto {
+  position: relative;
+  padding: 8px 8px 22px;
+  border: 0;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  transform: rotate(-2.5deg);
+  margin-bottom: -4px;
+  color: #6b5560;
+}
+
+.camino-foto:disabled {
+  opacity: 1;
+}
+
+.camino-foto[data-monton] {
+  cursor: pointer;
+  box-shadow:
+    7px 5px 0 -1px #e9dfcf,
+    0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+.camino-foto img {
+  display: block;
+  max-width: min(74vw, 400px);
+  max-height: 29dvh;
+  border-radius: 2px;
+}
+
+.camino-foto-n {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  font-size: 12px;
+}
+
+.camino-frase {
+  margin: 0 0 24px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(26, 15, 28, 0.7);
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+@media (min-width: 900px) and (min-height: 480px) {
+  /* en ordenador, la parada va a la derecha y la escena se aparta a la izquierda */
+  .camino-panel {
+    inset: 70px 0 0;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 6vw 24px;
   }
 
-  .ruta-barra {
-    max-width: 940px;
-    padding: 16px 0;
+  .camino-parada {
+    max-width: 420px;
   }
 
-  /* mapa a la izquierda, recuerdo a la derecha */
-  .ruta .viaje {
-    display: grid;
-    grid-template-columns: auto minmax(0, 420px);
-    grid-template-rows: 1fr 1fr;
+  .camino-foto img {
+    max-height: 44dvh;
+  }
+
+  .camino-panel:has(.camino-frase) {
+    align-items: flex-end;
     justify-content: center;
-    column-gap: 40px;
-    max-width: none;
-    padding: 0;
-  }
-
-  .ruta .viaje-mapa {
-    grid-row: 1 / span 2;
-    align-self: center;
-    height: min(calc(100dvh - 112px), 760px);
-  }
-
-  .ruta .momento {
-    align-self: end;
-    padding: 22px 24px;
-    font-size: 18px;
-  }
-
-  .ruta .viaje > .btn {
-    align-self: start;
-    justify-self: center;
   }
 }

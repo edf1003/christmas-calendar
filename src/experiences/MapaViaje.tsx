@@ -1,199 +1,62 @@
-import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { paradas } from '../content/viaje';
-import { burst, originOf } from '../lib/celebrate';
+import { burst, hearts } from '../lib/celebrate';
 import { useStored } from '../lib/storage';
-import { Estrellitas, Nieve } from './cielo';
-import { Barrio, Catedral, Palacio, Pino, Sierra, Torres, Vinas } from './paisaje';
+import { Escena, type Paseo } from './camino/Escena';
+import { TRAMO } from './camino/terreno';
+import { Catedral, Pino } from './paisaje';
 
-// Puntos de la carretera, de Madrid (abajo) a Burgos (arriba), uno por parada.
-const P: [number, number][] = [
-  [90, 448], [228, 372], [96, 292], [232, 212], [100, 138], [214, 68],
-];
+const PASEO_MS = 8500;
+const last = paradas.length - 1;
 
-const curva = (i: number) => {
-  const [x1, y1] = P[i - 1];
-  const [x2, y2] = P[i];
-  const m = (y1 + y2) / 2;
-  return `C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;
-};
-const tramo = (i: number) => `M${P[i - 1].join(' ')} ${curva(i)}`;
-const carretera = `M${P[0].join(' ')} ${P.slice(1).map((_, i) => curva(i + 1)).join(' ')}`;
+/** Montón de fotos de una parada: se toca para pasar a la siguiente. */
+function Fotos({ fotos, lugar }: { fotos: string[]; lugar: string }) {
+  const [i, setI] = useState(0);
+  const varias = fotos.length > 1;
+  return (
+    <button
+      type="button"
+      className="camino-foto"
+      data-monton={varias || undefined}
+      disabled={!varias}
+      onClick={() => setI((v) => (v + 1) % fotos.length)}
+      aria-label={varias ? `Foto ${i + 1} de ${fotos.length}, ${lugar}. Toca para ver otra` : `Foto, ${lugar}`}
+    >
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.img
+          key={fotos[i]}
+          src={fotos[i]}
+          alt=""
+          initial={{ opacity: 0, x: 60, rotate: 9 }}
+          animate={{ opacity: 1, x: 0, rotate: 0 }}
+          exit={{ opacity: 0, x: -70, rotate: -10 }}
+          transition={{ duration: 0.35 }}
+        />
+      </AnimatePresence>
+      {varias && (
+        <span className="camino-foto-n">
+          {i + 1}/{fotos.length}
+        </span>
+      )}
+    </button>
+  );
+}
 
-/** El coche recorre la carretera (hacia delante o hacia atrás) hasta la parada elegida. */
-function Coche({ destino }: { destino: number }) {
-  const via = useRef<SVGPathElement>(null);
-  const coche = useRef<SVGGElement>(null);
-  const pos = useRef<number | null>(null);
+/** El paseo a pantalla completa. */
+function Camino({ onClose }: { onClose: () => void }) {
+  const [max, setMax] = useStored('camino-burgos', 0);
+  // si ya llegó a Burgos, al volver a entrar se empieza de nuevo
+  const [actual, setActual] = useState(max >= last ? 0 : max);
+  const [hacia, setHacia] = useState<number | null>(null);
+  const paseo = useRef<Paseo>({ de: actual * TRAMO, a: actual * TRAMO, t0: 0, ms: 0 });
+  const cerrar = useRef<HTMLButtonElement>(null);
   const quieto = useReducedMotion();
 
   useEffect(() => {
-    const path = via.current!;
-    const medir = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    const fin = P.slice(1, destino + 1).reduce((total, _, i) => {
-      medir.setAttribute('d', tramo(i + 1));
-      return total + medir.getTotalLength();
-    }, 0);
-    let anterior = pos.current ?? fin;
-    const pintar = (l: number) => {
-      const { x, y } = path.getPointAtLength(l);
-      const dx = path.getPointAtLength(l + 2).x - path.getPointAtLength(Math.max(0, l - 2)).x;
-      // mira hacia donde avanza
-      const giro = (l >= anterior ? dx : -dx) < -0.5 ? -1 : 1;
-      coche.current!.setAttribute('transform', `translate(${x} ${y - 13}) scale(${giro} 1)`);
-      pos.current = anterior = l;
-    };
-    if (pos.current == null || quieto) {
-      pintar(fin);
-      return;
-    }
-    const a = animate(pos.current, fin, { duration: 1.4, ease: 'easeInOut', onUpdate: pintar });
-    return () => a.stop();
-  }, [destino, quieto]);
-
-  return (
-    <g pointerEvents="none">
-      <path ref={via} d={carretera} fill="none" />
-      <g ref={coche}>
-        <path d="M13 1 L44-7 V13Z" fill="url(#vj-faro)" />
-        {/* el árbol atado en el techo */}
-        <path d="M-12-13 L8-18 L6-10Z" fill="#3f7a5e" />
-        <path d="M-15 5 V-2 Q-15-4-12-4 L-9-4 L-5-11 H6 L11-4 Q15-3 15 0 V5Z" fill="#e8798f" />
-        <path d="M-6-5 L-3.5-9.5 H0 V-5ZM2-5 V-9.5 H5 L8.5-5Z" fill="#ffeccc" />
-        <circle cx="14" cy="0" r="1.8" fill="#fff3c4" />
-        {[-8, 8].map((x) => (
-          <g key={x}>
-            <circle cx={x} cy="5" r="4" fill="#1a0f1c" />
-            <circle cx={x} cy="5" r="1.6" fill="#bfaeb6" />
-          </g>
-        ))}
-      </g>
-    </g>
-  );
-}
-
-/** El mapa: cada toque avanza hasta la siguiente parada y cuenta un recuerdo. */
-function Mapa() {
-  const [max, setMax] = useStored('mapa-viaje', 0);
-  const [sel, setSel] = useStored('mapa-viaje-vista', 0);
-  const last = paradas.length - 1;
-  const actual = Math.min(sel, last);
-  const parada = paradas[actual];
-
-  const ir = (i: number, el?: Element) => {
-    if (i > max) {
-      setMax(i);
-      if (i === last) burst(originOf(el));
-    }
-    setSel(i);
-  };
-
-  return (
-    <div className="viaje">
-      <svg className="viaje-mapa" viewBox="0 0 320 480" role="group" aria-label="Mapa de Madrid a Burgos">
-        <defs>
-          <linearGradient id="vj-cielo" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#141034" />
-            <stop offset="0.55" stopColor="#2b1c46" />
-            <stop offset="1" stopColor="#5a2c4e" />
-          </linearGradient>
-          <radialGradient id="vj-halo">
-            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="vj-faro">
-            <stop offset="0" stopColor="#fff3c4" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#fff3c4" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <rect width="320" height="480" fill="url(#vj-cielo)" />
-        <Estrellitas n={60} w={320} h={300} />
-        {/* la luna */}
-        <circle cx="286" cy="34" r="30" fill="url(#vj-halo)" />
-        <path d="M290 20 a15 15 0 1 0 12 24 a12 12 0 0 1 -12 -24z" fill="#fbe6bf" />
-        {/* lomas nevadas */}
-        <g fill="#e6ecfa">
-          <path d="M0 120 Q80 92 170 116 T320 104 V480 H0Z" opacity="0.05" />
-          <path d="M0 260 Q90 224 190 252 T320 240 V480 H0Z" opacity="0.06" />
-          <path d="M0 400 Q100 366 200 394 T320 384 V480 H0Z" opacity="0.08" />
-        </g>
-        <Catedral x={66} y={84} />
-        <Palacio x={256} y={146} />
-        <Vinas x={52} y={214} />
-        <Sierra x={258} y={294} />
-        <Barrio x={54} y={382} />
-        <Torres x={264} y={458} />
-        {[[160, 98, 0.6], [146, 104, 0.45], [20, 270, 0.7], [160, 338, 0.6], [298, 390, 0.8], [30, 462, 0.9], [176, 460, 0.6]].map(([x, y, k]) => (
-          <Pino key={`${x}-${y}`} x={x} y={y} s={k} />
-        ))}
-        {P.slice(1).map((_, i) => (
-          <g key={i} fill="none" strokeLinecap="round">
-            <path d={tramo(i + 1)} stroke="#0f0a18" strokeWidth="17" />
-            <path d={tramo(i + 1)} stroke="rgba(245,234,216,0.45)" strokeWidth="1.5" strokeDasharray="5 7" />
-            {i < max && (
-              <motion.path d={tramo(i + 1)} stroke="var(--gold)" strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
-            )}
-          </g>
-        ))}
-        {paradas.map((p, i) => {
-          const [x, y] = P[i];
-          const abierta = i <= max;
-          const siguiente = i === max + 1;
-          const derecha = x < 160;
-          return (
-            <g
-              key={p.lugar}
-              className="viaje-punto"
-              data-siguiente={siguiente || undefined}
-              role="button"
-              tabIndex={abierta || siguiente ? 0 : -1}
-              aria-label={p.lugar}
-              aria-disabled={!(abierta || siguiente)}
-              onClick={(e) => (abierta || siguiente) && ir(i, e.currentTarget)}
-              onKeyDown={(e) => e.key === 'Enter' && (abierta || siguiente) && ir(i, e.currentTarget)}
-            >
-              <circle cx={x} cy={y} r="24" fill="transparent" />
-              <circle cx={x} cy={y} r="9" fill={abierta ? 'var(--gold)' : 'var(--surface-2)'} stroke="var(--gold)" strokeWidth="2" />
-              <text x={x + (derecha ? 18 : -18)} y={y + 5} textAnchor={derecha ? 'start' : 'end'} className="viaje-lugar">
-                {p.lugar}
-              </text>
-            </g>
-          );
-        })}
-        <Coche destino={actual} />
-        <Nieve n={45} w={320} h={480} />
-      </svg>
-
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={actual} className="momento" aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-          <p className="kicker">{parada.lugar}</p>
-          <h3 className="momento-titulo">{parada.titulo}</h3>
-          {parada.foto && <img className="momento-foto" src={parada.foto} alt="" />}
-          <p>{parada.texto}</p>
-        </motion.div>
-      </AnimatePresence>
-
-      {actual < last ? (
-        <button type="button" className="btn btn-gold" onClick={(e) => ir(actual + 1, e.currentTarget)}>
-          Seguir hacia {paradas[actual + 1].lugar}
-        </button>
-      ) : (
-        <button type="button" className="btn btn-gold" onClick={() => setSel(0)}>
-          Volver a la salida
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** El viaje a pantalla completa. */
-function Pantalla({ onClose }: { onClose: () => void }) {
-  const cerrar = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
     cerrar.current?.focus({ preventScroll: true });
-    // Escape cierra solo el mapa, no la puerta que hay debajo
+    // Escape cierra solo el paseo, no la puerta que hay debajo
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
@@ -203,25 +66,102 @@ function Pantalla({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
+  // precarga las fotos para que no aparezcan a medias al llegar
+  useEffect(() => {
+    paradas.forEach((p) => p.fotos?.forEach((f) => (new Image().src = f)));
+  }, []);
+
+  useEffect(() => {
+    if (hacia == null) return;
+    const t = window.setTimeout(() => {
+      setActual(hacia);
+      setHacia(null);
+      setMax((m) => Math.max(m, hacia));
+      if (hacia === last) {
+        burst({ x: 0.5, y: 0.35 });
+        hearts({ x: 0.5, y: 0.35 });
+      }
+    }, paseo.current.ms);
+    return () => window.clearTimeout(t);
+  }, [hacia, setMax]);
+
+  const andar = () => {
+    paseo.current = { de: actual * TRAMO, a: (actual + 1) * TRAMO, t0: performance.now(), ms: quieto ? 0 : PASEO_MS };
+    setHacia(actual + 1);
+  };
+  const saltar = (i: number) => {
+    if (hacia != null || i > max) return;
+    paseo.current = { de: i * TRAMO, a: i * TRAMO, t0: 0, ms: 0 };
+    setActual(i);
+  };
+
+  const parada = paradas[actual];
+
   return (
-    <div className="ruta" role="dialog" aria-modal="true" aria-label="Camino a Burgos">
-      <header className="ruta-barra">
-        <h3>Camino a Burgos</h3>
+    <div className="camino" role="dialog" aria-modal="true" aria-label="Camino a Burgos">
+      <div className="camino-escena" aria-hidden>
+        <Escena paseo={paseo} />
+      </div>
+
+      <header className="camino-barra">
+        <ol className="camino-ruta">
+          {paradas.map((p, i) => (
+            <li key={p.lugar} data-hecha={i <= actual || undefined}>
+              {i > 0 && (
+                <span className="camino-tramo">
+                  <motion.i
+                    initial={false}
+                    animate={{ scaleX: i <= actual || i === hacia ? 1 : 0 }}
+                    transition={{ duration: i === hacia && !quieto ? PASEO_MS / 1000 : 0.2, ease: 'linear' }}
+                  />
+                </span>
+              )}
+              <button type="button" disabled={i > max || hacia != null} aria-label={p.lugar} aria-current={i === actual ? 'step' : undefined} onClick={() => saltar(i)} />
+            </li>
+          ))}
+        </ol>
         <button ref={cerrar} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </header>
-      <Mapa />
+
+      <div className="camino-panel" aria-live="polite">
+        <AnimatePresence mode="wait">
+          {hacia == null ? (
+            <motion.div key={`p${actual}`} className="camino-parada" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ duration: 0.4 }}>
+              {!!parada.fotos?.length && <Fotos fotos={parada.fotos} lugar={parada.lugar} />}
+              <div className="camino-texto">
+                <p className="kicker">{parada.lugar}</p>
+                <h3 className="momento-titulo">{parada.titulo}</h3>
+                <p>{parada.texto}</p>
+              </div>
+              {actual < last ? (
+                <button type="button" className="btn btn-gold" onClick={andar}>
+                  Andar hasta {paradas[actual + 1].lugar}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-gold" onClick={() => saltar(0)}>
+                  Volver a la salida
+                </button>
+              )}
+            </motion.div>
+          ) : (
+            <motion.p key={`c${hacia}`} className="camino-frase" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, delay: 0.3 }}>
+              {paradas[hacia].camino ?? `Camino de ${paradas[hacia].lugar}`}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
 
-/** Día 22: el viaje a Burgos. */
+/** Día 22: andando de Madrid a Burgos. */
 export default function MapaViaje() {
   const [abierto, setAbierto] = useState(false);
-  const [max] = useStored('mapa-viaje', 0);
+  const [max] = useStored('camino-burgos', 0);
   const cerrar = useCallback(() => setAbierto(false), []);
 
   return (
@@ -239,9 +179,9 @@ export default function MapaViaje() {
       </svg>
       <p className="kicker">Madrid → Burgos</p>
       <button type="button" className="btn btn-gold" onClick={() => setAbierto(true)}>
-        {max === 0 ? 'Empezar el viaje' : 'Seguir el viaje'}
+        {max === 0 ? 'Empezar el viaje' : max >= last ? 'Repetir el viaje' : 'Seguir el viaje'}
       </button>
-      {abierto && createPortal(<Pantalla onClose={cerrar} />, document.body)}
+      {abierto && createPortal(<Camino onClose={cerrar} />, document.body)}
     </div>
   );
 }
