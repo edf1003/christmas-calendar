@@ -38,7 +38,8 @@ export function PostFX() {
     <>
       <PerformanceMonitor onDecline={down} flipflops={2} />
       <EffectComposer multisampling={0} enableNormalPass={false}>
-        {POST.ao[q] ? <N8AO aoRadius={POST.aoRadius} intensity={POST.aoIntensity} distanceFalloff={1} halfRes={q !== 'alta'} quality={q === 'alta' ? 'high' : 'performance'} /> : <></>}
+        {/* sin halfRes: N8AO a media resolución falla con esta versión de three */}
+        {POST.ao[q] ? <N8AO aoRadius={POST.aoRadius} intensity={POST.aoIntensity} distanceFalloff={1} quality={q === 'alta' ? 'high' : 'performance'} /> : <></>}
         {POST.dof[q] ? <DepthOfField focusDistance={POST.dofFocus} focalLength={0.06} bokehScale={POST.dofBokeh} /> : <></>}
         <Bloom mipmapBlur intensity={POST.bloomIntensity} luminanceThreshold={POST.bloomThreshold} luminanceSmoothing={0.2} radius={0.8} />
         <Exposure exposure={RENDER.exposure} />
