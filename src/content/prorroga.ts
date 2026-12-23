@@ -1,0 +1,205 @@
+/**
+ * LA PRÓRROGA: del 25 de diciembre al 1 de enero. Aquí están todos los textos.
+ * Guion de cada pieza: docs/prorroga.md
+ *
+ * El 1 de enero es el día 32 por dentro («32 de diciembre»), así todo sigue en orden.
+ * Formato de texto: **negrita**, *cursiva*, ==dorado==, línea en blanco = párrafo nuevo.
+ */
+import type { Door } from './types';
+
+/** Destino del viaje. `lat` y `lon` son el punto donde aterriza el avión del día 26. */
+export const destino = { nombre: 'Australia', codigo: 'AUS', lat: -33.9, lon: 151.2 };
+export const origen = { nombre: 'Madrid', codigo: 'MAD', lat: 40.4, lon: -3.7 };
+
+// ─── El silbato y el árbitro ───
+export const silbato = { titulo: 'Un momento…', texto: 'Esto no ha terminado' };
+
+export const arbitro = {
+  pita: 'Final del partido.',
+  siete: 'El árbitro añade siete días.',
+  oreja: 'Un momento. Me llaman del VAR.',
+  gesto: 'Hay que revisarlo.',
+  ocho: '¡Ocho! El último, para celebrar el Año Nuevo.',
+  sigue: 'Sigue el partido.',
+};
+
+export const varRevision = {
+  titulo: 'Posible final anticipado',
+  fotos: ['/media/20-oxford-street.jpg', '/media/24-nosotros.jpg'],
+  preguntas: [
+    { p: '¿Se lo estaba pasando bien?', r: 'Sí' },
+    { p: '¿Dijo «ojalá no se acabara nunca»?', r: 'Sí' },
+    { p: '¿Se puede acabar sin celebrar el año?', r: 'No' },
+  ],
+  decision: 'Se añade un día más',
+};
+
+export const anadido = {
+  kicker: 'Tiempo añadido',
+  titulo: 'Ocho días más',
+  pie: 'Estas puertas se abren a tu medianoche, estés donde estés.',
+};
+
+// ─── 25 · El acta ───
+export const acta = {
+  numero: 'Acta n.º 24 + 8',
+  datos: [
+    ['Partido', 'Emma y Kike · Diciembre'],
+    ['Fecha', '25 de diciembre de 2026'],
+    ['Resultado', 'Ganamos los dos'],
+  ] as [string, string][],
+  hechos: [
+    'Cumplidos los 24 días reglamentarios, la jugadora n.º 1 declara:',
+    '«Ojalá no se acabara nunca».',
+    'Preguntado el otro jugador, dice que él tampoco quiere irse a casa.',
+    'Se añaden ocho días. No hacen falta botas.',
+  ],
+  sello: 'CONCEDIDO',
+  firma: 'El árbitro',
+};
+
+// ─── 26 · Tarjeta de embarque ───
+export const embarque = {
+  pasajera: 'EMMA',
+  filas: [
+    ['Asiento', 'Ventanilla'],
+    ['Al lado', 'Kike, en espíritu'],
+    ['Equipaje', 'Mi sudadera, si cabe'],
+    ['Vuelta', 'Obligatoria'],
+  ] as [string, string][],
+  pista: 'Arrastra para cortar',
+  final: {
+    titulo: 'La otra punta del mundo',
+    texto: 'Más lejos no te podías ir: a partir de ahí ya se empieza a volver.',
+  },
+};
+
+// ─── 27 · Allí y aquí ───
+export const alliYAqui = {
+  /** Qué hace Kike según su hora. */
+  kike: [
+    { hasta: 7, texto: 'Durmiendo. Con el móvil cerca, por si acaso.' },
+    { hasta: 9, texto: 'Primer café. Mirando si has escrito.' },
+    { hasta: 14, texto: 'Trabajando. Más o menos.' },
+    { hasta: 16, texto: 'Comiendo y calculando qué hora es allí.' },
+    { hasta: 20, texto: 'Con abrigo. Tú, en manga corta.' },
+    { hasta: 23, texto: 'En el sofá. Sobra medio.' },
+    { hasta: 24, texto: 'A punto de dormir. Buenas noches, o lo que sea allí.' },
+  ],
+  buena: 'Buena hora para llamarnos',
+  mala: 'Uno de los dos está durmiendo',
+  juntos: 'Misma hora: seguís en el mismo lado del mundo.',
+};
+
+// ─── 28 · La moviola ───
+// `trazo`: dónde se dibuja el círculo, en % de la foto (x, y, ancho, alto).
+export const moviola = [
+  { foto: '/media/20-oxford-street.jpg', min: '20 nov', titulo: 'El saque inicial', texto: 'Oxford Street, luces de alas y un beso en la mano. Revisado: todo legal.', trazo: [28, 38, 24, 16] },
+  { foto: '/media/londres-1.jpg', min: 'Londres', titulo: 'Marcaje al hombre', texto: 'Tan pegados que el puente ni sale en la conversación.', trazo: [44, 68, 38, 29] },
+  { foto: '/media/22-alcobendas.jpg', min: '4 dic', titulo: 'Jugada de estrategia', texto: 'La defensa estaba mirando el plato. Error de principiante.', trazo: [32, 32, 25, 20] },
+  { foto: '/media/22-aranda.jpg', min: '18 dic', titulo: 'Fuera de juego', texto: 'Kike, adelantado y al fondo, sale en la foto igual. No se pita porque sale contento.', trazo: [8, 2, 24, 35] },
+  { foto: '/media/24-nosotros.jpg', min: 'Siempre', titulo: 'Gol', texto: 'No hay más repeticiones. Esta se queda puesta.', trazo: [42, 36, 19, 26] },
+] as { foto: string; min: string; titulo: string; texto: string; trazo: [number, number, number, number] }[];
+
+// ─── 29 · Comité de disciplina ───
+export const tarjetas = [
+  { a: 'Emma', color: 'amarilla', falta: 'Reírse así', detalle: 'Provoca que el rival olvide lo que estaba diciendo. Es reincidente.' },
+  { a: 'Emma', color: 'amarilla', falta: 'Tacones del día 4', detalle: 'Juego peligroso. El rival tardó varios días en recuperarse.' },
+  { a: 'Kike', color: 'amarilla', falta: 'Repetir foto', detalle: 'Ha puesto la misma tres veces en un calendario. Alega que le gusta mucho.' },
+  { a: 'Emma', color: 'amarilla', falta: 'Ocho exámenes sin rendirse', detalle: 'Abuso de superioridad. El resto de la clase ha presentado una queja.' },
+  { a: 'Kike', color: 'amarilla', falta: 'Intentar entrar en la maleta', detalle: 'Interceptado en facturación. Pesaba más de 23 kilos.' },
+  { a: 'Emma', color: 'roja', falta: 'Irse a la otra punta del mundo', detalle: 'Roja directa. Y encima, en verano.' },
+] as { a: string; color: 'amarilla' | 'roja'; falta: string; detalle: string }[];
+
+export const comite = {
+  boton: 'Sacar tarjeta',
+  otra: 'Siguiente falta',
+  recurso: 'Recurrir',
+  recursos: ['Recurso recibido. Denegado.', 'El comité se ha reído. Denegado.', 'Último intento. Denegado con cariño.'],
+  sancion: 'Sentencia',
+  texto: 'Un beso por tarjeta. Los tuyos se cumplen al volver, sin fianza y sin prisa. Los míos, también.',
+};
+
+// ─── 30 · Mantén el dedo ───
+export const mantenElDedo = {
+  pista: 'Pon el dedo y no lo sueltes',
+  frases: [
+    { letras: 'AQUÍ', texto: 'Estoy aquí. Lejos, pero aquí.' },
+    { letras: 'HOLA', texto: 'Al otro lado de este cristal hay otro dedo.' },
+    { letras: '24 H', texto: 'Si allí es de noche y no puedes dormir, aquí es de día. Escríbeme.' },
+    { letras: 'EMMA', texto: 'Mi palabra favorita de cuatro letras. Y es nuestro número.' },
+    { letras: 'TQ', texto: 'Dos letras para ir rápido. Las otras te las digo en persona.' },
+  ],
+  fin: 'Vuelve cuando me eches de menos. Esto no se gasta.',
+};
+
+// ─── 31 · Las campanadas ───
+export const campanadas = {
+  tuyo: 'Para tu 2027',
+  mio: 'Para el mío',
+  intro: 'Por si allí no hay uvas ni Puerta del Sol, te llevo las dos cosas. Puedes ensayar las veces que quieras.',
+  empezar: 'Que empiecen las campanadas',
+  repetir: 'Otra ronda de uvas',
+  uvas: [
+    'Que vuelvas pronto',
+    'Andorra',
+    'Reírnos en mal momento',
+    'Dormir sin alarma',
+    'Más cenas con tacones',
+    'Otra foto en otro puente',
+    'Burgos cuando queramos',
+    'Ningún examen en Navidad',
+    'Mimos. Cinco letras',
+    'Entrenar y merendar',
+    'Que me sigas mirando así',
+    'Tú y yo, todo el año',
+  ],
+  /** Según cuántas uvas se haya comido a tiempo. */
+  bien: 'Doce de doce. Suerte asegurada y boca llena.',
+  regular: 'Las que faltan me las como yo por ti.',
+  final: 'Feliz 2027, Emma.',
+};
+
+// ─── 1 de enero · 2027 ───
+export const temporada = {
+  cielo: ['2027', 'EMMA', '♥'],
+  pista: 'Toca el cielo',
+  titulo: 'Temporada 2027',
+  jornadas: [
+    { cuando: 'Jornada 1', que: 'Tu vuelta', donde: 'Yo ya estoy en la puerta' },
+    { cuando: 'Muy pronto', que: 'Andorra', donde: 'Fuera de casa, los dos' },
+    { cuando: '20 de enero', que: 'Dos meses', donde: 'Sin prórroga: de seguido' },
+    { cuando: '20 de noviembre', que: 'Un año', donde: 'Se admiten propuestas. Londres suena fuerte' },
+  ],
+  carta: `
+Emma:
+
+Dijiste que ojalá no se acabara nunca. No sé hacer que un diciembre dure para siempre, pero alargarlo ocho días sí me salía.
+
+Este calendario empezó siendo veinticuatro puertas para que tuvieras algo bonito cada mañana de exámenes. Y ha acabado siendo mi excusa para pensar en ti todos los días. ==Así que no te creas que el regalo era solo tuyo.==
+
+Tú empiezas el año antes que yo, desde el otro lado del mundo. Ve probándolo y me cuentas qué tal.
+
+Aquí no quedan más puertas. Pero es que ya no hacen falta.
+
+Feliz año.
+
+*Kike*
+`,
+  boton: '¿Y ahora sí se acaba?',
+  infinito: 'Revisado por el VAR: no.',
+};
+
+/** Orden en la rejilla: con estos tamaños llena 4 × 4 en móvil y 8 × 2 en ordenador. */
+export const ordenAnadido = [25, 26, 27, 28, 29, 32, 30, 31];
+
+export const puertasAnadidas: Door[] = [
+  { day: 25, size: 'm', blocks: [{ type: 'experience', name: 'acta' }, { type: 'text', md: 'Feliz Navidad, otra vez. **Quedan siete puertas más y ningún examen.**' }] },
+  { day: 26, size: 's', blocks: [{ type: 'text', md: 'Para el viaje, o para cuando ya estés allí. **Corta por la línea de puntos.**' }, { type: 'experience', name: 'embarque' }] },
+  { day: 27, size: 'l', blocks: [{ type: 'text', md: 'El mundo es bastante más pequeño **si lo dibujo yo.**' }, { type: 'experience', name: 'alli-y-aqui' }] },
+  { day: 28, size: 's', blocks: [{ type: 'text', md: 'Las mejores jugadas del mes, a cámara lenta. **No es una inocentada.**' }, { type: 'experience', name: 'moviola' }] },
+  { day: 29, size: 'm', blocks: [{ type: 'text', md: 'El árbitro ha repasado diciembre entero. **Hay sanciones.**' }, { type: 'experience', name: 'comite' }] },
+  { day: 30, size: 'l', blocks: [{ type: 'experience', name: 'manten-el-dedo' }] },
+  { day: 31, size: 'l', blocks: [{ type: 'experience', name: 'campanadas' }] },
+  { day: 32, size: 'xl', blocks: [{ type: 'experience', name: 'temporada' }] },
+];

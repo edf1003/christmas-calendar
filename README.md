@@ -25,6 +25,14 @@ La ruta secreta está en `src/content/config.ts` (`previewPath`). Cualquier otra
 
 La vista previa muestra una banda dorada con el número de pendientes y un botón **Reiniciar** (vuelve a enseñar el sobre y olvida lo abierto). Guarda su estado aparte, así que no afecta a lo que se abra de verdad.
 
+Para probar la prórroga (25 de diciembre – 1 de enero):
+
+| URL | Qué hace |
+| --- | --- |
+| `?vista=rejilla` → **Reiniciar** | Empieza de cero: hay que abrir y cerrar la 24 para que salga el silbato |
+| `?vista=rejilla&now=2026-12-31T14:00&zona=Australia/Sydney` | Como si su móvil estuviera en Sídney (`now` es hora de Madrid) |
+| Lista de puertas → **Ver al árbitro** | Solo la animación |
+
 ## En producción
 
 | Para | Enlace |
@@ -48,6 +56,7 @@ Cada push a `main` se publica solo en Vercel. Si el build falla, sigue online la
 | --- | --- |
 | `src/content/config.ts` | Su nombre, el tuyo y tu número de WhatsApp |
 | `src/content/doors.ts` | Las 24 puertas: orden de la rejilla, tamaño y bloques |
+| `src/content/prorroga.ts` | La prórroga entera: árbitro, VAR y los 8 días (guion en `docs/prorroga.md`) |
 | `src/content/types.ts` | Tipos de bloque disponibles |
 | `public/media/` | Fotos y notas de voz (se referencian como `/media/archivo.jpg`) |
 | `src/experiences/registry.ts` | Registro de experiencias interactivas (carga diferida) |
@@ -69,7 +78,7 @@ Los tamaños `s` (1×1), `m` (2×1), `l` (1×2) y `xl` (2×2) están elegidos pa
 
 ## Cómo funcionan las fechas
 
-La puerta N se abre cuando la fecha en Madrid es igual o posterior al N de diciembre. Se calcula con el reloj del dispositivo. Lo abierto, el sobre y los vales canjeados se guardan en `localStorage` con el prefijo `invernadero:`.
+Las puertas 1–24 se abren cuando la fecha en Madrid es igual o posterior al N de diciembre. Las de la prórroga (25–31 y 1 de enero) se abren a medianoche **en la zona horaria del móvil**, y una vez abiertas no se vuelven a cerrar. Todo se calcula con el reloj del dispositivo. Lo abierto, el sobre y los vales canjeados se guardan en `localStorage` con el prefijo `invernadero:`.
 
 ## Hitos
 

@@ -1,7 +1,7 @@
 import { config } from '../content/config';
-import { doors } from '../content/doors';
+import { todasLasPuertas as doors } from '../content/doors';
 import type { Block, Door } from '../content/types';
-import { formatDecember } from '../lib/clock';
+import { formatDecember, numeroDia } from '../lib/clock';
 import { BlockRenderer } from './blocks/BlockRenderer';
 import { MiniFlower } from './MiniFlower';
 
@@ -21,8 +21,8 @@ function Blocks({ blocks, day }: { blocks: Block[]; day: number }) {
   );
 }
 
-/** Solo en vista previa: las 24 puertas una debajo de otra con todo su contenido. */
-export function Overview({ onOpen }: { onOpen: (door: Door, el: HTMLElement) => void }) {
+/** Solo en vista previa: todas las puertas, una debajo de otra con todo su contenido. */
+export function Overview({ onOpen, onArbitro }: { onOpen: (door: Door, el: HTMLElement) => void; onArbitro: () => void }) {
   const total = doors.reduce((n, d) => n + pendingIn(d), 0);
 
   return (
@@ -31,14 +31,17 @@ export function Overview({ onOpen }: { onOpen: (door: Door, el: HTMLElement) => 
         <p className="kicker">Vista previa</p>
         <h1 className="calendar-title">Todas las puertas</h1>
         <p className="calendar-subtitle">
-          24 puertas · {total === 0 ? 'todo escrito' : `${total} textos pendientes`}
+          24 puertas + 8 de prórroga · {total === 0 ? 'todo escrito' : `${total} textos pendientes`}
         </p>
+        <button type="button" className="btn btn-ghost overview-arbitro" onClick={onArbitro}>
+          Ver al árbitro
+        </button>
       </header>
 
       <nav className="overview-index" aria-label="Ir a una puerta">
         {doors.map((d) => (
           <a key={d.day} href={`#puerta-${d.day}`} data-pending={pendingIn(d) > 0 || undefined}>
-            {d.day}
+            {numeroDia(d.day)}
           </a>
         ))}
       </nav>
@@ -51,7 +54,7 @@ export function Overview({ onOpen }: { onOpen: (door: Door, el: HTMLElement) => 
             <article key={door.day} id={`puerta-${door.day}`} className="overview-card">
               <header className="overview-card-header">
                 <div className={`overview-thumb tone-${door.day % 5}`} data-final={door.day === 24 || undefined}>
-                  <span>{door.day}</span>
+                  <span>{numeroDia(door.day)}</span>
                   <MiniFlower day={door.day} size={30} />
                 </div>
                 <div className="overview-card-title">

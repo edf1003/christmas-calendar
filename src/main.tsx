@@ -8,6 +8,7 @@ import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
 import './styles/global.css';
 import './styles/examenes.css';
+import './styles/prorroga.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

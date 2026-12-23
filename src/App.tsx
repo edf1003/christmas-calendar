@@ -1,16 +1,19 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar } from './components/Calendar';
 import { DayGift } from './components/DayGift';
 import type { TileRect } from './components/DayGiftScene';
 import { DoorSheet } from './components/DoorSheet';
 import { GiftBox } from './components/GiftBox';
+import { Anuncio } from './components/prorroga/Anuncio';
+import { SilbatoFlotante } from './components/prorroga/SilbatoFlotante';
 import { PreviewBanner } from './components/PreviewBanner';
 import { Toast, type ToastMsg } from './components/Toast';
 import type { Door } from './content/types';
 import { burst, grandFinale, originOf } from './lib/celebrate';
-import { formatDecember, isOverview, isPreview } from './lib/clock';
+import { esProrroga, formatDecember, isOverview, isPreview, ULTIMA } from './lib/clock';
 import { Overview } from './components/Overview';
+import { despertar } from './lib/sonido';
 import { useStored, useStoredSet } from './lib/storage';
 import { useNow } from './lib/useNow';
 
@@ -30,10 +33,41 @@ export default function App() {
   /** Regalo 3D en curso: se abre antes de mostrar el contenido (solo la primera vez). */
   const [gift, setGift] = useState<{ door: Door; rect: TileRect; color: string; mode: 'new' | 'reopen' } | null>(null);
 
+  // La prórroga: al cerrar la 24 sale el silbato → árbitro → el calendario se alarga.
+  const [prorroga, setProrroga] = useStored<boolean>('prorroga', false);
+  const [estreno, setEstreno] = useState(false);
+  const [anuncio, setAnuncio] = useState(false);
+  const [silbato, setSilbato] = useState(false);
+  const tocaSilbato = !isOverview && introSeen && !prorroga && !anuncio && !gift && !current && opened.has(ULTIMA);
+  useEffect(() => {
+    if (!tocaSilbato) {
+      setSilbato(false);
+      return;
+    }
+    const t = window.setTimeout(() => setSilbato(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [tocaSilbato]);
+  useEffect(() => {
+    if (!estreno) return;
+    const t = window.setTimeout(() => setEstreno(false), 7000);
+    return () => window.clearTimeout(t);
+  }, [estreno]);
+  const verArbitro = useCallback(() => {
+    despertar();
+    setAnuncio(true);
+  }, []);
+  const conceder = useCallback(() => {
+    setAnuncio(false);
+    if (isOverview) return;
+    if (!prorroga) setEstreno(true);
+    setProrroga(true);
+  }, [prorroga, setProrroga]);
+
   const markOpened = opened.add;
   const wasOpened = opened.has;
   const openDoor = useCallback(
     (door: Door, el: HTMLElement) => {
+      despertar();
       // Cada casilla es un regalo 3D: se abre (la primera vez), entramos en él y al cerrar
       // vuelve a su sitio ya abierto (docs/regalos-3d.md).
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -59,7 +93,7 @@ export default function App() {
   );
 
   const lockedDoor = useCallback((door: Door) => {
-    setToast({ id: Date.now(), text: `Se abre el ${formatDecember(door.day)}` });
+    setToast({ id: Date.now(), text: `Se abre el ${formatDecember(door.day)}${esProrroga(door.day) ? ', a tu medianoche' : ''}` });
   }, []);
 
   const giftRef = useRef(gift);
@@ -78,9 +112,18 @@ export default function App() {
       {isPreview && <PreviewBanner />}
       <AnimatePresence mode="wait">
         {isOverview ? (
-          <Overview key="overview" onOpen={openDoor} />
+          <Overview key="overview" onOpen={openDoor} onArbitro={verArbitro} />
         ) : introSeen ? (
-          <Calendar key="calendar" now={now} opened={opened.list} onOpen={openDoor} onLocked={lockedDoor} onClose={backToGift} />
+          <Calendar
+            key="calendar"
+            now={now}
+            opened={opened.list}
+            onOpen={openDoor}
+            onLocked={lockedDoor}
+            onClose={backToGift}
+            prorroga={!prorroga ? 'no' : estreno ? 'estreno' : 'si'}
+            onRepetir={verArbitro}
+          />
         ) : (
           <GiftBox key="giftbox" returning={returning} onOpen={() => setIntroSeen(true)} />
         )}
@@ -100,6 +143,8 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      <AnimatePresence>{silbato && tocaSilbato && <SilbatoFlotante key="silbato" onTocar={verArbitro} />}</AnimatePresence>
+      <AnimatePresence>{anuncio && <Anuncio key="anuncio" onFin={conceder} />}</AnimatePresence>
       <DoorSheet door={current} now={now} onClose={closeDoor} />
       <Toast msg={toast} onDone={clearToast} />
     </MotionConfig>

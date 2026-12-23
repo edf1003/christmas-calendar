@@ -25,7 +25,16 @@ export type ExperienceName =
   | 'vinilos'
   | 'paseo-londres'
   | 'mapa-viaje'
-  | 'galletas';
+  | 'galletas'
+  // La prórroga (25 de diciembre – 1 de enero)
+  | 'acta'
+  | 'embarque'
+  | 'alli-y-aqui'
+  | 'moviola'
+  | 'comite'
+  | 'manten-el-dedo'
+  | 'campanadas'
+  | 'temporada';
 
 export type Block =
   | { type: 'text'; md: string }

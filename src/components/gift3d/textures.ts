@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { numeroDia } from '../../lib/clock';
 
 /** Texturas pintadas en canvas: papel de regalo, grano de papel y la carta escrita. */
 
@@ -449,10 +450,10 @@ export function makeGiftTag(day: number): THREE.CanvasTexture {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '600 112px Fraunces, Georgia, serif';
-    g.fillText(String(day), 190, H / 2 - 2);
+    g.fillText(String(numeroDia(day)), 190, H / 2 - 2);
     g.fillStyle = '#b98f3e';
     g.font = '700 22px "DM Sans", system-ui, sans-serif';
-    g.fillText('DIC', 190, H - 30);
+    g.fillText(day > 31 ? 'ENE' : 'DIC', 190, H - 30);
     tex.needsUpdate = true;
   };
   draw();

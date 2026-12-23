@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { config } from '../content/config';
-import { doors } from '../content/doors';
-import { forceAllOpen, isOverview, previewRoute, simulatedNow } from '../lib/clock';
+import { todasLasPuertas as doors } from '../content/doors';
+import { ahoraMovil, forceAllOpen, isOverview, previewRoute, simulatedNow, zonaMovil } from '../lib/clock';
 import { clearAllStored } from '../lib/storage';
 
 const pendingCount = (JSON.stringify(doors) + JSON.stringify(config)).match(/\[\[ESCRIBIR:/g)?.length ?? 0;
@@ -11,7 +11,10 @@ function describe() {
   const n = simulatedNow!;
   const hh = String(Math.floor(n.minutes / 60)).padStart(2, '0');
   const mm = String(n.minutes % 60).padStart(2, '0');
-  return `simulando ${n.day}/${n.month} ${hh}:${mm}`;
+  if (!new URLSearchParams(window.location.search).has('zona')) return `simulando ${n.day}/${n.month} ${hh}:${mm}`;
+  const l = ahoraMovil();
+  const alli = `${String(Math.floor(l.minutes / 60)).padStart(2, '0')}:${String(l.minutes % 60).padStart(2, '0')}`;
+  return `Madrid ${n.day}/${n.month} ${hh}:${mm} · ${zonaMovil().split('/').pop()!.replace('_', ' ')} ${l.day}/${l.month} ${alli}`;
 }
 
 /** Enlace a la otra vista de revisión, conservando la fecha simulada si la hay. */

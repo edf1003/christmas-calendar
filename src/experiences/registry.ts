@@ -39,6 +39,14 @@ export const experiences: Partial<Record<ExperienceName, Lazy>> = {
   'paseo-londres': lazy(() => import('./PaseoLondres')),
   'mapa-viaje': lazy(() => import('./MapaViaje')),
   galletas: lazy(() => import('./Galletas')),
+  acta: lazy(() => import('./prorroga/Acta')),
+  embarque: lazy(() => import('./prorroga/Embarque')),
+  'alli-y-aqui': lazy(() => import('./prorroga/AlliYAqui')),
+  moviola: lazy(() => import('./prorroga/Moviola')),
+  comite: lazy(() => import('./prorroga/Comite')),
+  'manten-el-dedo': lazy(() => import('./prorroga/MantenElDedo')),
+  campanadas: lazy(() => import('./prorroga/Campanadas')),
+  temporada: lazy(() => import('./prorroga/Temporada')),
 };
 
 export const experienceTitles: Record<ExperienceName, string> = {
@@ -67,4 +75,12 @@ export const experienceTitles: Record<ExperienceName, string> = {
   'paseo-londres': 'Londres, otra vez',
   'mapa-viaje': 'Camino a Burgos',
   galletas: 'Galletas de jengibre',
+  acta: 'El acta',
+  embarque: 'Tarjeta de embarque',
+  'alli-y-aqui': 'Allí y aquí',
+  moviola: 'La moviola',
+  comite: 'Comité de disciplina',
+  'manten-el-dedo': 'Mantén el dedo',
+  campanadas: 'Las campanadas',
+  temporada: 'Temporada 2027',
 };

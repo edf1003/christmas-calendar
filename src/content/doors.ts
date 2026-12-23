@@ -1,3 +1,4 @@
+import { puertasAnadidas } from './prorroga';
 import { sorpresasNoche } from './sorpresas';
 import type { Door } from './types';
 
@@ -465,4 +466,7 @@ for (const door of doors) {
   if (s) door.blocks = [...door.blocks, { type: 'sorpresa', ...s }];
 }
 
-export const doorByDay = new Map(doors.map((d) => [d.day, d]));
+/** Las 24 puertas y las 8 de la prórroga (src/content/prorroga.ts). */
+export const todasLasPuertas: Door[] = [...doors, ...puertasAnadidas];
+
+export const doorByDay = new Map(todasLasPuertas.map((d) => [d.day, d]));

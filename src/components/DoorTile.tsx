@@ -1,6 +1,6 @@
 import { motion, useAnimate } from 'framer-motion';
 import type { Door } from '../content/types';
-import type { DoorState } from '../lib/clock';
+import { esProrroga, numeroDia, type DoorState } from '../lib/clock';
 
 type Props = {
   door: Door;
@@ -24,9 +24,12 @@ export function DoorTile({ door, state, opened, index, onOpen, onLocked }: Props
     onOpen(door, scope.current);
   };
 
+  const extra = esProrroga(door.day);
+  const numero = numeroDia(door.day);
+
   const label = locked
-    ? `Puerta ${door.day}, cerrada`
-    : `Puerta ${door.day}${state === 'today' ? ', hoy' : ''}${opened ? ', abierta' : ''}`;
+    ? `Puerta ${numero}, cerrada`
+    : `Puerta ${numero}${state === 'today' ? ', hoy' : ''}${opened ? ', abierta' : ''}`;
 
   return (
     <motion.button
@@ -36,14 +39,16 @@ export function DoorTile({ door, state, opened, index, onOpen, onLocked }: Props
       data-state={state}
       data-opened={opened || undefined}
       data-final={door.day === 24 || undefined}
+      data-extra={extra ? door.day - 24 : undefined}
       onClick={tap}
       aria-label={label}
-      initial={{ opacity: 0, y: 16, scale: 0.92 }}
+      initial={extra ? false : { opacity: 0, y: 16, scale: 0.92 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: 0.2 + 0.035 * index, duration: 0.45, ease: [0.16, 0.9, 0.3, 1] }}
       whileTap={locked ? undefined : { scale: 0.96 }}
     >
-      <span className="tile-day">{door.day}</span>
+      <span className="tile-day">{numero}</span>
+      {extra && <span className="tile-extra" aria-hidden>+{door.day - 24}</span>}
 
       {locked && (
         <svg className="tile-lock" viewBox="0 0 24 24" aria-hidden>
