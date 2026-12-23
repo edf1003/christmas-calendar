@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Lienzo } from '../../experiences/camino/Lienzo';
 import { rng } from '../../lib/seed';
 import { Arbitro } from './Arbitro';
-import { c01, camara, pulso, T, tramo } from './guion';
+import { camara, pulso, T, tramo } from './guion';
 
 type Reloj = MutableRefObject<number>;
 
@@ -28,7 +28,7 @@ const encendido = (t: number, i: number) => {
 };
 /** Emoción de la grada, 0–1. */
 const emocion = (t: number) =>
-  Math.max(0.12, tramo(t, T.siete, T.siete + 0.2) * (1 - tramo(t, T.pinganillo - 0.8, T.pinganillo)) * 0.8, tramo(t, T.ocho, T.ocho + 0.2) * (1 - 0.6 * tramo(t, T.finBaile, T.fin)));
+  Math.max(0.1, tramo(t, T.ocho, T.ocho + 0.2) * (1 - 0.6 * tramo(t, T.finBaile, T.fin)));
 
 /** Césped a franjas con la línea de banda y el círculo central. */
 function Cesped() {
@@ -213,34 +213,51 @@ function Flashes({ reloj }: { reloj: Reloj }) {
   );
 }
 
-/** Vallas de publicidad: una sola cinta que corre alrededor del campo. */
+/** Lo que se lee en las vallas: antes del +8, nada que lo adelante. */
+const VALLAS: [string, string][][] = [
+  [['EMMA  ♥  KIKE', '#f2c4ce'], ['CALENDARIO DE ADVIENTO', '#e7c477'], ['24 PUERTAS', '#f5ead8'], ['FELIZ NAVIDAD', '#ff9db0']],
+  [['TIEMPO AÑADIDO', '#8dffbb'], ['EMMA  ♥  KIKE', '#f2c4ce'], ['+8', '#8dffbb'], ['ESTO SIGUE', '#e7c477'], ['+8', '#8dffbb']],
+];
+
+/** Vallas de publicidad: una sola cinta que corre alrededor del campo y cambia con el +8. */
 function Vallas({ reloj }: { reloj: Reloj }) {
-  const tex = useMemo(() => {
-    const t = lienzo(2048, 96, (g) => {
-      g.fillStyle = '#150d24';
-      g.fillRect(0, 0, 2048, 96);
-      g.textBaseline = 'middle';
-      g.font = '700 48px "DM Sans", Arial, sans-serif';
-      const textos: [string, string][] = [['EMMA  ♥  KIKE', '#f2c4ce'], ['TIEMPO AÑADIDO', '#8dffbb'], ['OJALÁ NO SE ACABARA NUNCA', '#e7c477'], ['FELIZ 2027', '#f5ead8']];
-      let x = 30;
-      for (const [s, c] of textos) {
-        g.fillStyle = c;
-        g.fillText(s, x, 50);
-        x += g.measureText(s).width + 70;
-      }
-    });
-    t.wrapS = THREE.RepeatWrapping;
-    t.repeat.set(-2, 1);
-    return t;
-  }, []);
-  useEffect(() => () => tex.dispose(), [tex]);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const cintas = useMemo(
+    () =>
+      VALLAS.map((textos) => {
+        const t = lienzo(2048, 96, (g) => {
+          g.fillStyle = '#150d24';
+          g.fillRect(0, 0, 2048, 96);
+          g.textBaseline = 'middle';
+          g.font = '700 48px "DM Sans", Arial, sans-serif';
+          // el hueco se reparte para que la cinta dé la vuelta sin cortar ninguna palabra
+          const hueco = (2048 - textos.reduce((n, [s]) => n + g.measureText(s).width, 0)) / textos.length;
+          let x = hueco / 2;
+          for (const [s, c] of textos) {
+            g.fillStyle = c;
+            g.fillText(s, x, 50);
+            x += g.measureText(s).width + hueco;
+          }
+        });
+        t.wrapS = THREE.RepeatWrapping;
+        t.repeat.set(-2, 1);
+        return t;
+      }),
+    [],
+  );
+  useEffect(() => () => cintas.forEach((t) => t.dispose()), [cintas]);
   useFrame(() => {
-    tex.offset.x = reloj.current * 0.025;
+    const t = reloj.current;
+    const m = mat.current!;
+    m.map = cintas[t < T.ocho ? 0 : 1];
+    m.map.offset.x = t * 0.025;
+    // fogonazo al cambiar
+    m.color.setScalar(1.15 + pulso(t, T.ocho - 0.05, 0.5) * 1.6);
   });
   return (
     <mesh position={[0, 0.5, CENTRO]}>
       <cylinderGeometry args={[14.2, 14.2, 1, 80, 1, true, Math.PI * 0.45, Math.PI * 1.1]} />
-      <meshBasicMaterial map={tex} side={THREE.BackSide} color={[1.15, 1.15, 1.15]} />
+      <meshBasicMaterial ref={mat} map={cintas[0]} side={THREE.BackSide} />
     </mesh>
   );
 }
@@ -378,8 +395,7 @@ function Direccion({ reloj, parado, onSuceso }: { reloj: Reloj; parado: MutableR
     amb.current!.intensity = 0.12 + e * 0.85;
     clave.current!.intensity = e * 2.5;
     contra.current!.intensity = e * 1.7;
-    const led = tramo(t, T.siete, T.siete + 0.3) * (1 - tramo(t, T.lanza, T.lanza + 0.3)) + tramo(t, T.ocho, T.ocho + 0.3);
-    verde.current!.intensity = c01(led) * (2.2 + pulso(t, T.ocho, 0.6) * 5);
+    verde.current!.intensity = tramo(t, T.ocho, T.ocho + 0.3) * (2.2 + pulso(t, T.ocho, 0.6) * 5);
   });
 
   return (

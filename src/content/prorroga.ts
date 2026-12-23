@@ -14,29 +14,30 @@ export const escala = { nombre: 'Pekín', lat: 40.1, lon: 116.6 };
 export const origen = { nombre: 'Madrid', codigo: 'MAD', lat: 40.4, lon: -3.7 };
 
 // ─── El silbato y el árbitro ───
-export const silbato = { titulo: 'Un momento…', texto: 'Esto no ha terminado' };
+// Hasta que sale el +8 nada puede adelantar que hay más días: ni aquí ni en las vallas (Estadio.tsx).
+export const silbato = { titulo: 'La última puerta', texto: 'Toca para pitar el final' };
 
 export const arbitro = {
-  pita: 'Final del partido.',
-  siete: 'El árbitro añade siete días.',
+  pita: '¡Final!',
+  acabo: 'Se acaba el calendario.',
   oreja: 'Un momento. Me llaman del VAR.',
   gesto: 'Hay que revisarlo.',
-  ocho: '¡Ocho! El último, para celebrar el Año Nuevo.',
-  sigue: 'Sigue el partido.',
+  ocho: '¡El árbitro añade ocho días!',
+  sigue: 'Sigue el calendario.',
 };
 
 export const varRevision = {
-  titulo: 'Posible final anticipado',
+  titulo: 'Final del calendario',
   // `centro`: qué parte se ve en vertical. `zoom`: cuánto se acerca (1 = entera).
   // Primero la foto; con la segunda pregunta entra la repetición en vídeo, a cámara lenta.
   foto: { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1 },
-  video: { src: '/media/beso-big-ben.mp4', portada: '/media/beso-big-ben.jpg' },
+  video: { src: '/media/beso-big-ben.mp4', inicio: '/media/beso-big-ben-inicio.jpg', final: '/media/beso-big-ben.jpg' },
   preguntas: [
     { p: '¿Se lo estaba pasando bien?', r: 'Sí' },
     { p: '¿Dijo «ojalá no se acabara nunca»?', r: 'Sí' },
-    { p: '¿Se puede acabar sin celebrar el año?', r: 'No' },
+    { p: '¿Entonces se acaba?', r: 'No' },
   ],
-  decision: 'Se añade un día más',
+  decision: 'El calendario no se acaba',
 };
 
 export const anadido = {
@@ -104,8 +105,9 @@ export const alliYAqui = {
 // `trazo`: dónde se dibuja el círculo, en % de la foto (x, y, ancho, alto).
 // `centro`: punto que queda en medio del marco, si no es el del círculo. `video`: se ve a cámara lenta.
 export type JugadaMoviola = {
+  /** Con `video`, la foto es su último instante (por si el móvil no deja reproducir). */
   foto: string;
-  video?: string;
+  video?: { src: string; inicio: string };
   min: string;
   titulo: string;
   texto: string;
@@ -119,7 +121,7 @@ export const moviola: JugadaMoviola[] = [
   { foto: '/media/28-camden.jpg', min: 'Camden', titulo: 'Foto de alineación', texto: 'El cartel sale del revés. Los titulares, perfectos.', trazo: [42, 28, 30, 15], centro: [43, 50], zoom: 1.06 },
   { foto: '/media/londres-1.jpg', min: 'Tower Bridge', titulo: 'Marcaje al hombre', texto: 'Tan pegados que el puente ni sale en la conversación.', trazo: [44, 68, 38, 29] },
   { foto: '/media/28-espejo.jpg', min: 'Cámara espía', titulo: 'Pase sin mirar', texto: 'Ella mira a cámara. Él ha encontrado algo mejor que mirar.', trazo: [38, 33, 16.5, 16], centro: [48, 52], zoom: 1.4 },
-  { foto: '/media/beso-big-ben.jpg', video: '/media/beso-big-ben.mp4', min: 'Big Ben', titulo: 'Gol', texto: 'La viste en el VAR. Se repite porque se puede.', trazo: [46.5, 38, 21, 15], centro: [52, 50], zoom: 1.12 },
+  { foto: '/media/beso-big-ben.jpg', video: { src: '/media/beso-big-ben.mp4', inicio: '/media/beso-big-ben-inicio.jpg' }, min: 'Big Ben', titulo: 'Gol', texto: 'La viste en el VAR. Se repite porque se puede.', trazo: [46.5, 38, 21, 15], centro: [52, 50], zoom: 1.12 },
 ];
 
 // ─── 29 · Comité de disciplina ───

@@ -72,7 +72,7 @@ function Cartel({ reloj }: { reloj: MutableRefObject<number> }) {
 
   useEffect(() => {
     const cargar = () => {
-      for (const s of ['', '+7', '+8']) m[s] = matriz(s, COLS, FILAS, 1.28);
+      for (const s of ['', '+8']) m[s] = matriz(s, COLS, FILAS, 1.28);
       ultimo.current = -1;
     };
     cargar();
@@ -82,14 +82,13 @@ function Cartel({ reloj }: { reloj: MutableRefObject<number> }) {
 
   useFrame(() => {
     const t = reloj.current;
-    // 0–1 mientras cambia; al encender por primera vez, además parpadea
-    const [desde, a, b] = t < T.ocho ? [T.siete, '', '+7'] : [T.ocho, '+7', '+8'];
-    let p = Math.min(1, Math.max(0, (t - desde) / 0.5));
-    if (b === '+7' && p > 0 && p < 1 && Math.sin(t * 70) > 0.35) p = 0;
-    const clave = Math.round(p * 24) + (b === '+8' ? 100 : 0);
-    if (clave === ultimo.current || !m[a]) return;
+    // 0–1 mientras se enciende, parpadeando
+    let p = Math.min(1, Math.max(0, (t - T.ocho) / 0.55));
+    if (p > 0 && p < 1 && Math.sin(t * 70) > 0.35) p = 0;
+    const clave = Math.round(p * 24);
+    if (clave === ultimo.current || !m['+8']) return;
     ultimo.current = clave;
-    pintarLed(lienzo.getContext('2d')!, 800, 420, mezclar(m[a], m[b], p), COLS, FILAS, '#8dffbb');
+    pintarLed(lienzo.getContext('2d')!, 800, 420, mezclar(m[''], m['+8'], p), COLS, FILAS, '#8dffbb');
     tex.needsUpdate = true;
   });
 
@@ -217,7 +216,7 @@ export function Arbitro({ reloj }: { reloj: MutableRefObject<number> }) {
 
     // el silbato cuelga del cuello hasta que la mano lo lleva a la boca
     pito.current!.position.set(0, 1.2, 0.292).lerp(tmp.h.set(0, 1.68, 0.335), s.silbato > 0.55 ? 1 : 0);
-    (luz.current!.material as THREE.MeshBasicMaterial).color.setScalar(1).setRGB(...((t > T.pinganillo && t < T.lanza && Math.sin(t * 22) > 0 ? [3.4, 0.5, 0.5] : [0.25, 0.05, 0.05]) as [number, number, number]));
+    (luz.current!.material as THREE.MeshBasicMaterial).color.setScalar(1).setRGB(...((t > T.pinganillo && t < T.suelta && Math.sin(t * 22) > 0 ? [3.4, 0.5, 0.5] : [0.25, 0.05, 0.05]) as [number, number, number]));
 
     const g = cartel.current!;
     g.visible = s.cartel.escala > 0.05;

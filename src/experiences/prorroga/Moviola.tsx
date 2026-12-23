@@ -23,6 +23,7 @@ function Jugada({ i, onMarca }: { i: number; onMarca: () => void }) {
   const [px, py] = j.centro ?? [tx + tw / 2, ty + th / 2];
   const zoom = j.zoom ?? 1.16;
   const video = useRef<HTMLVideoElement>(null);
+  const [fija, setFija] = useState(false);
   const medir = (w: number, h: number) => w && setAspecto(w / h);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ function Jugada({ i, onMarca }: { i: number; onMarca: () => void }) {
         const v = video.current;
         if (!v) return;
         v.playbackRate = 0.62;
-        void v.play().catch(() => undefined);
+        v.play().catch((e: DOMException) => e.name === 'NotAllowedError' && setFija(true));
       },
       quieto ? 0 : 700,
     );
@@ -68,7 +69,7 @@ function Jugada({ i, onMarca }: { i: number; onMarca: () => void }) {
         transition={fase === 'rebobina' ? { duration: 0.6, ease: 'easeOut' } : { duration: 6, ease: 'linear' }}
       >
         {j.video ? (
-          <video ref={video} src={j.video} poster={j.foto} muted playsInline preload="auto" onLoadedMetadata={(e) => medir(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
+          <video ref={video} src={j.video.src} poster={fija ? j.foto : j.video.inicio} muted playsInline preload="auto" onLoadedMetadata={(e) => medir(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
         ) : (
           <img src={j.foto} alt="" onLoad={(e) => medir(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} />
         )}

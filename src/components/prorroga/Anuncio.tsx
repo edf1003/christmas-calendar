@@ -26,12 +26,11 @@ class Red extends Component<{ children: ReactNode; onFallo: () => void }, { mal:
 /** Subtítulos: desde qué segundo se ve cada uno. */
 const SUBTITULOS: [number, string][] = [
   [0, ''],
-  [T.pita, arbitro.pita],
-  [T.finPita + 0.9, ''],
-  [T.siete + 0.3, arbitro.siete],
-  [T.pinganillo, ''],
+  [T.pita + 0.2, arbitro.pita],
+  [T.acabo, arbitro.acabo],
+  [T.finAcabo + 0.4, ''],
   [T.oreja, arbitro.oreja],
-  [T.lanza, arbitro.gesto],
+  [T.suelta, arbitro.gesto],
   [T.entra, ''],
   [T.ocho + 0.3, arbitro.ocho],
   [T.finBaile, ''],
@@ -41,10 +40,12 @@ const SUBTITULOS: [number, string][] = [
 
 const SONIDOS: [number, () => void][] = [
   ...T.focos.map((s) => [s, foco] as [number, () => void]),
-  [T.pita, () => silbatazo(1.1)],
-  [T.siete, () => grada(3.2)],
+  // tres pitidos: el final de un partido
+  [T.pita, () => silbatazo(0.28)],
+  [T.pita + 0.38, () => silbatazo(0.28)],
+  [T.pita + 0.76, () => silbatazo(0.6)],
   [T.pinganillo, pinganillo],
-  [T.caza, golpe],
+  [T.frente, golpe],
   [T.ocho, () => grada(4, 0.28)],
   [T.pita2, () => silbatazo(0.55)],
 ];
@@ -52,19 +53,21 @@ const SONIDOS: [number, () => void][] = [
 /** La repetición: rebobina hasta el principio y vuelve a pasar la jugada, más despacio al llegar al beso. */
 function Repeticion({ src }: { src: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [fija, setFija] = useState(false);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
     rebobinar();
     v.playbackRate = 0.74;
-    // en modo de bajo consumo el iPhone no deja reproducir: se queda la portada, que es el beso
-    void v.play().catch(() => undefined);
+    // en modo de bajo consumo el iPhone no deja reproducir: se queda la foto del beso
+    v.play().catch((e: DOMException) => e.name === 'NotAllowedError' && setFija(true));
   }, []);
+  if (fija) return <img src={varRevision.video.final} alt="" />;
   return (
     <video
       ref={ref}
       src={src}
-      poster={varRevision.video.portada}
+      poster={varRevision.video.inicio}
       muted
       playsInline
       preload="auto"
@@ -156,10 +159,10 @@ function Var({ video, onFin }: { video: string; onFin: () => void }) {
 /** Versión sin 3D: para «reducir movimiento» o si el móvil no puede con el estadio. */
 function Plano({ onFin }: { onFin: () => void }) {
   const [paso, setPaso] = useState(0);
-  const textos = [arbitro.siete, arbitro.oreja, arbitro.ocho];
+  const textos = [arbitro.acabo, arbitro.oreja, arbitro.ocho];
   return (
     <div className="pitido-plano">
-      <Marcador texto={paso < 2 ? '+7' : '+8'} />
+      <Marcador texto={['FIN', 'VAR', '+8'][paso]} />
       <p aria-live="polite">{textos[paso]}</p>
       <button
         type="button"
@@ -219,7 +222,7 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    for (const f of [varRevision.foto.src, varRevision.video.portada]) new Image().src = f;
+    for (const f of [varRevision.foto.src, varRevision.video.inicio, varRevision.video.final]) new Image().src = f;
     const s = window.setTimeout(() => setSaltable(true), 2500);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && acabar();
     window.addEventListener('keydown', onKey);
@@ -271,7 +274,7 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
   }, []);
 
   return createPortal(
-    <motion.div className="pitido" role="dialog" aria-modal="true" aria-label="El árbitro añade tiempo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+    <motion.div className="pitido" role="dialog" aria-modal="true" aria-label="El árbitro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
       {plano ? (
         <Plano onFin={acabar} />
       ) : (

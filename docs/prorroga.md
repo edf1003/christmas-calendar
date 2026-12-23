@@ -14,7 +14,7 @@ se construye contra él y se revisa contra él. Si algo no cumple su «Se da por
 
 ## 1 · El silbato
 
-**Guion.** Al cerrar la puerta 24 y volver a la rejilla, pasa un segundo de calma. Entonces entra rodando un silbato dorado por abajo, frena, y pita dos veces solo: tiembla y salen ondas. Al lado: «Un momento… esto no ha terminado».
+**Guion.** Al cerrar la puerta 24 y volver a la rejilla, pasa un segundo de calma. Entonces entra rodando un silbato dorado por abajo, frena, y pita dos veces solo: tiembla y salen ondas. Al lado: «La última puerta. Toca para pitar el final». No adelanta nada.
 **Se da por bueno si** se ve sin hacer scroll, no tapa la puerta 24 y sigue ahí si recarga la página.
 
 ## 2 · El árbitro (3D, unos 30 s, se puede saltar)
@@ -24,16 +24,17 @@ Un único reloj (`guion.ts`) mueve cuerpo, cartel, cámara, sonido y subtítulos
 | s | Qué pasa |
 | --- | --- |
 | 0–1,6 | Negro. Los focos se encienden por torres, con su golpe |
-| 1,4–3,9 | Entra corriendo por la izquierda y derrapa |
-| 4,2–5,8 | Se lleva el silbato a la boca, hincha los mofletes y pita |
-| 6–8,2 | Se saca de detrás de la espalda un cartel más grande que él y lo levanta |
-| 8,3–11,2 | El LED parpadea y se enciende: **+7**. Ruge la grada, saltan los flashes |
-| 11,2–13,6 | Pitido en el pinganillo. Abre mucho los ojos, aguanta el cartel con una mano y se toca la oreja |
-| 13,6–15,4 | Lanza el cartel al aire y dibuja la pantalla del VAR. La cámara entra en ella |
-| VAR | Repetición de televisión: tres preguntas, tres respuestas y la decisión |
-| 15,4–17 | El cartel le cae encima, lo caza y lo levanta |
-| 17,1–20,4 | Los LED cambian a **+8**. Confeti y baile |
-| 20,4–22,4 | Pita, señala hacia abajo y la cámara cae hacia el calendario |
+| 1,4–4 | Entra corriendo por la izquierda y derrapa |
+| 4,5–5,8 | Pita tres veces: el final |
+| 6,1–8,1 | Cruza y abre los brazos: **se acaba el calendario** |
+| 8,9–11,4 | Pitido en el pinganillo. Abre mucho los ojos y se toca la oreja |
+| 11,4–13,6 | Dibuja la pantalla del VAR. La cámara entra en ella |
+| VAR | Foto, vídeo a cámara lenta, tres preguntas y la decisión: no se acaba |
+| 14–15,9 | Se saca de detrás de la espalda un cartel más grande que él y lo levanta |
+| 16,3–20,4 | El LED parpadea y se enciende: **+8**. Confeti, flashes y baile |
+| 20,9–22,8 | Pita, señala hacia abajo y la cámara cae hacia el calendario |
+
+Hasta el +8 nada adelanta lo que viene: las vallas hablan solo de Adviento y cambian al encenderse el cartel.
 
 **Se da por bueno si** se entiende sin sonido, el cartel se lee en un móvil y las manos nunca se separan del cartel.
 

@@ -258,7 +258,8 @@
   transform-origin: 57% 40%;
 }
 
-.var-video video {
+.var-video video,
+.var-video img {
   display: block;
   width: 100%;
   height: 100%;
