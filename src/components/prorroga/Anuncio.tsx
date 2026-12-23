@@ -49,11 +49,35 @@ const SONIDOS: [number, () => void][] = [
   [T.pita2, () => silbatazo(0.55)],
 ];
 
-function Var({ onFin }: { onFin: () => void }) {
+/** La repetición: rebobina hasta el principio y vuelve a pasar la jugada, más despacio al llegar al beso. */
+function Repeticion({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    rebobinar();
+    v.playbackRate = 0.74;
+    // en modo de bajo consumo el iPhone no deja reproducir: se queda la portada, que es el beso
+    void v.play().catch(() => undefined);
+  }, []);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={varRevision.video.portada}
+      muted
+      playsInline
+      preload="auto"
+      onTimeUpdate={(e) => e.currentTarget.currentTime > 1.75 && (e.currentTarget.playbackRate = 0.5)}
+    />
+  );
+}
+
+function Var({ video, onFin }: { video: string; onFin: () => void }) {
   const [paso, setPaso] = useState(0);
   const quieto = useReducedMotion();
-  const { preguntas, fotos } = varRevision;
-  const foto = fotos[paso < 2 ? 0 : 1];
+  const { preguntas, foto } = varRevision;
+  const enVideo = paso >= 2;
 
   useEffect(() => {
     rebobinar();
@@ -64,7 +88,7 @@ function Var({ onFin }: { onFin: () => void }) {
         else golpe();
       }, ms),
     );
-    const f = window.setTimeout(onFin, 8300);
+    const f = window.setTimeout(onFin, 8700);
     return () => [...s, f].forEach((x) => window.clearTimeout(x));
   }, [onFin]);
 
@@ -72,20 +96,32 @@ function Var({ onFin }: { onFin: () => void }) {
     <motion.div className="var" initial={{ opacity: 0, scale: 0.86 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.12 }} transition={{ duration: 0.28 }}>
       <div className="var-foto">
         <AnimatePresence initial={false}>
-          <motion.img
-            key={paso < 2 ? 0 : 1}
-            src={foto.src}
-            alt=""
-            style={{ objectPosition: foto.centro, transformOrigin: '50% 100%' }}
-            initial={quieto ? false : { opacity: 0, scale: foto.zoom * 1.2, filter: 'brightness(2.2) saturate(0)' }}
-            animate={{ opacity: 1, scale: foto.zoom * 1.02, filter: 'brightness(0.92) saturate(1.05)' }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, scale: { duration: 4.5, ease: 'easeOut' } }}
-          />
+          {enVideo ? (
+            <motion.div
+              key="video"
+              className="var-video"
+              initial={quieto ? false : { opacity: 0, scale: 1.5, filter: 'brightness(2.2) saturate(0)' }}
+              animate={{ opacity: 1, scale: 1.5, filter: 'brightness(1) saturate(1.05)' }}
+              transition={{ duration: 0.4 }}
+            >
+              <Repeticion src={video} />
+            </motion.div>
+          ) : (
+            <motion.img
+              key="foto"
+              src={foto.src}
+              alt=""
+              style={{ objectPosition: foto.centro, transformOrigin: '50% 100%' }}
+              initial={quieto ? false : { opacity: 0, scale: foto.zoom * 1.2, filter: 'brightness(2.2) saturate(0)' }}
+              animate={{ opacity: 1, scale: foto.zoom * 1.02, filter: 'brightness(0.92) saturate(1.05)' }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4, scale: { duration: 4.5, ease: 'easeOut' } }}
+            />
+          )}
         </AnimatePresence>
         <span className="var-lineas" aria-hidden />
         <span className="var-rebobina" aria-hidden />
-        <span className="var-rep">Repetición</span>
+        <span className="var-rep">{enVideo ? 'Cámara lenta' : 'Repetición'}</span>
         <svg className="var-esquinas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           <path d="M3 16V4h14M83 4h14v12M97 84v12H83M17 96H3V84" vectorEffect="non-scaling-stroke" />
         </svg>
@@ -150,6 +186,24 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
   const [texto, setTexto] = useState('');
   const [enVar, setEnVar] = useState(false);
   const [saltable, setSaltable] = useState(false);
+  // el vídeo se descarga entero al empezar: cuando llega el VAR no puede pararse a cargar
+  const [video, setVideo] = useState<string>(varRevision.video.src);
+  useEffect(() => {
+    let url = '';
+    let vivo = true;
+    fetch(varRevision.video.src)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+      .then((b) => {
+        if (!vivo) return;
+        url = URL.createObjectURL(b);
+        setVideo(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
   const mudo = useMudo();
   const reloj = useRef(0);
   const parado = useRef(true);
@@ -165,7 +219,7 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    varRevision.fotos.forEach((f) => (new Image().src = f.src));
+    for (const f of [varRevision.foto.src, varRevision.video.portada]) new Image().src = f;
     const s = window.setTimeout(() => setSaltable(true), 2500);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && acabar();
     window.addEventListener('keydown', onKey);
@@ -230,7 +284,7 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
             </Red>
           </div>
           <motion.div className="pitido-velo" animate={{ opacity: listo ? 0 : 1 }} transition={{ duration: 0.5 }} />
-          <AnimatePresence>{enVar && <Var onFin={finVar} />}</AnimatePresence>
+          <AnimatePresence>{enVar && <Var video={video} onFin={finVar} />}</AnimatePresence>
           <div className="pitido-subtitulo" aria-live="polite">
             <AnimatePresence mode="wait">
               {texto && (

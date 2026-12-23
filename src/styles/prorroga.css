@@ -251,6 +251,21 @@
   object-position: 50% 42%;
 }
 
+.var-video {
+  position: absolute;
+  inset: 0;
+  /* el beso queda en el centro del plano */
+  transform-origin: 57% 40%;
+}
+
+.var-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 57% 42%;
+}
+
 .var-lineas {
   position: absolute;
   inset: 0;
@@ -1153,14 +1168,16 @@
   position: absolute;
 }
 
-.moviola-foto img {
+.moviola-foto img,
+.moviola-foto video {
   display: block;
   width: 100%;
   height: 100%;
   transition: filter 0.5s;
 }
 
-.moviola-jugada[data-fase='rebobina'] img {
+.moviola-jugada[data-fase='rebobina'] img,
+.moviola-jugada[data-fase='rebobina'] video {
   filter: saturate(0.1) contrast(1.35) brightness(1.25);
   animation: temblor 0.12s steps(2) infinite;
 }
@@ -1807,4 +1824,42 @@
   .silbato *, .var-rebobina, .var-rep::before, .planeta *, .moviola *, .dedo-pista span, .uva span, .temporada-pista {
     animation: none !important;
   }
+}
+
+/* ───────── Foto en papel (26, 30, 31 y 1) ───────── */
+
+.polaroid {
+  width: min(100%, 290px);
+  margin: 6px auto 22px;
+  padding: 11px 11px 0;
+  border-radius: 4px;
+  background: #fdf8ea;
+  color: #2d2230;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+}
+
+.polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.polaroid figcaption {
+  padding: 11px 6px 14px;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.polaroid img:last-child {
+  margin-bottom: 11px;
+}
+
+.temporada-plantilla .polaroid {
+  width: min(100%, 330px);
+  margin-bottom: 4px;
 }

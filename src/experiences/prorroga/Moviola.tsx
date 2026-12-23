@@ -20,25 +20,38 @@ function Jugada({ i, onMarca }: { i: number; onMarca: () => void }) {
   const [fase, setFase] = useState<'rebobina' | 'lento' | 'marca'>('rebobina');
   const quieto = useReducedMotion();
   const [tx, ty, tw, th] = j.trazo;
-  const [px, py] = [tx + tw / 2, ty + th / 2];
+  const [px, py] = j.centro ?? [tx + tw / 2, ty + th / 2];
+  const zoom = j.zoom ?? 1.16;
+  const video = useRef<HTMLVideoElement>(null);
+  const medir = (w: number, h: number) => w && setAspecto(w / h);
 
   useEffect(() => {
     if (!aspecto) return;
     rebobinar();
-    const a = window.setTimeout(() => setFase('lento'), quieto ? 0 : 700);
+    const a = window.setTimeout(
+      () => {
+        setFase('lento');
+        const v = video.current;
+        if (!v) return;
+        v.playbackRate = 0.62;
+        void v.play().catch(() => undefined);
+      },
+      quieto ? 0 : 700,
+    );
     const b = window.setTimeout(
       () => {
         setFase('marca');
         tic(4);
         onMarca();
       },
-      quieto ? 0 : 2300,
+      // en el vídeo se espera al beso
+      quieto ? 0 : j.video ? 4200 : 2300,
     );
     return () => {
       window.clearTimeout(a);
       window.clearTimeout(b);
     };
-  }, [aspecto, onMarca, quieto]);
+  }, [aspecto, j.video, onMarca, quieto]);
 
   // tamaño «cover» en % del marco, desplazado para que el trazo quede lo más centrado posible
   const ancho = aspecto > MARCO ? (aspecto / MARCO) * 100 : 100;
@@ -50,11 +63,15 @@ function Jugada({ i, onMarca }: { i: number; onMarca: () => void }) {
       <motion.div
         className="moviola-foto"
         style={{ width: `${ancho}%`, height: `${alto}%`, left: `${mover(ancho, px)}%`, top: `${mover(alto, py)}%`, transformOrigin: `${px}% ${py}%`, opacity: aspecto ? 1 : 0 }}
-        initial={{ scale: quieto ? 1.12 : 1.5 }}
-        animate={{ scale: fase === 'rebobina' ? 1 : 1.16 }}
+        initial={{ scale: quieto ? zoom : zoom * 1.3 }}
+        animate={{ scale: fase === 'rebobina' ? 1 : zoom }}
         transition={fase === 'rebobina' ? { duration: 0.6, ease: 'easeOut' } : { duration: 6, ease: 'linear' }}
       >
-        <img src={j.foto} alt="" onLoad={(e) => setAspecto(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
+        {j.video ? (
+          <video ref={video} src={j.video} poster={j.foto} muted playsInline preload="auto" onLoadedMetadata={(e) => medir(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
+        ) : (
+          <img src={j.foto} alt="" onLoad={(e) => medir(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} />
+        )}
         <svg viewBox={`0 0 ${100 * (aspecto || 1)} 100`} aria-hidden>
           {/* círculo a mano alzada: no cierra exacto */}
           <motion.path

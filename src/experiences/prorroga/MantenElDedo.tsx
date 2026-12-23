@@ -4,6 +4,7 @@ import { matriz } from '../../components/prorroga/led';
 import { mantenElDedo } from '../../content/prorroga';
 import { latido, tic } from '../../lib/sonido';
 import { rng } from '../../lib/seed';
+import { Polaroid } from './Polaroid';
 
 const N = 620;
 /** Segundos que hay que aguantar. */
@@ -223,6 +224,7 @@ export default function MantenElDedo() {
           )}
         </AnimatePresence>
       </div>
+      {frase >= 0 && mantenElDedo.frases[frase].foto && <Polaroid src={mantenElDedo.frases[frase].foto!} giro={3} espera={0.9} />}
       <p className="dedo-pie">{todas ? mantenElDedo.fin : vistas ? `${vistas} de ${mantenElDedo.frases.length} mensajes. Pon el dedo otra vez para el siguiente.` : 'Hay cinco mensajes escondidos.'}</p>
     </div>
   );

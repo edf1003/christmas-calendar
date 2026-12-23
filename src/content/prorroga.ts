@@ -27,12 +27,10 @@ export const arbitro = {
 
 export const varRevision = {
   titulo: 'Posible final anticipado',
-  // `centro`: qué parte de la foto se ve en vertical. `zoom`: cuánto se acerca (1 = entera).
-  // La misma foto dos veces: plano general y, a mitad de la revisión, zoom a las caras.
-  fotos: [
-    { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1 },
-    { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1.28 },
-  ],
+  // `centro`: qué parte se ve en vertical. `zoom`: cuánto se acerca (1 = entera).
+  // Primero la foto; con la segunda pregunta entra la repetición en vídeo, a cámara lenta.
+  foto: { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1 },
+  video: { src: '/media/beso-big-ben.mp4', portada: '/media/beso-big-ben.jpg' },
   preguntas: [
     { p: '¿Se lo estaba pasando bien?', r: 'Sí' },
     { p: '¿Dijo «ojalá no se acabara nunca»?', r: 'Sí' },
@@ -81,6 +79,7 @@ export const embarque = {
     titulo: 'La otra punta del mundo',
     texto: 'Más lejos no te podías ir: a partir de ahí ya se empieza a volver.',
   },
+  foto: { src: '/media/26-avion.jpg', pie: 'Así se vuela mejor.' },
 };
 
 // ─── 27 · Allí y aquí ───
@@ -102,13 +101,25 @@ export const alliYAqui = {
 
 // ─── 28 · La moviola ───
 // `trazo`: dónde se dibuja el círculo, en % de la foto (x, y, ancho, alto).
-export const moviola = [
-  { foto: '/media/20-oxford-street.jpg', min: '20 nov', titulo: 'El saque inicial', texto: 'Oxford Street, luces de alas y un beso en la mano. Revisado: todo legal.', trazo: [28, 38, 24, 16] },
-  { foto: '/media/londres-1.jpg', min: 'Londres', titulo: 'Marcaje al hombre', texto: 'Tan pegados que el puente ni sale en la conversación.', trazo: [44, 68, 38, 29] },
-  { foto: '/media/22-alcobendas.jpg', min: '4 dic', titulo: 'Jugada de estrategia', texto: 'La defensa estaba mirando el plato. Error de principiante.', trazo: [32, 32, 25, 20] },
-  { foto: '/media/22-aranda.jpg', min: '18 dic', titulo: 'Fuera de juego', texto: 'Kike, adelantado y al fondo, sale en la foto igual. No se pita porque sale contento.', trazo: [8, 2, 24, 35] },
-  { foto: '/media/24-nosotros.jpg', min: 'Siempre', titulo: 'Gol', texto: 'No hay más repeticiones. Esta se queda puesta.', trazo: [42, 36, 19, 26] },
-] as { foto: string; min: string; titulo: string; texto: string; trazo: [number, number, number, number] }[];
+// `centro`: punto que queda en medio del marco, si no es el del círculo. `video`: se ve a cámara lenta.
+export type JugadaMoviola = {
+  foto: string;
+  video?: string;
+  min: string;
+  titulo: string;
+  texto: string;
+  trazo: [number, number, number, number];
+  centro?: [number, number];
+  zoom?: number;
+};
+
+export const moviola: JugadaMoviola[] = [
+  { foto: '/media/20-oxford-street.jpg', min: 'Oxford Street', titulo: 'El saque inicial', texto: 'Luces de alas y un beso en la mano. Revisado: todo legal.', trazo: [28, 38, 24, 16] },
+  { foto: '/media/28-camden.jpg', min: 'Camden', titulo: 'Foto de alineación', texto: 'El cartel sale del revés. Los titulares, perfectos.', trazo: [42, 28, 30, 15], centro: [43, 50], zoom: 1.06 },
+  { foto: '/media/londres-1.jpg', min: 'Tower Bridge', titulo: 'Marcaje al hombre', texto: 'Tan pegados que el puente ni sale en la conversación.', trazo: [44, 68, 38, 29] },
+  { foto: '/media/28-espejo.jpg', min: 'Cámara espía', titulo: 'Pase sin mirar', texto: 'Ella mira a cámara. Él ha encontrado algo mejor que mirar.', trazo: [38, 33, 16.5, 16], centro: [48, 52], zoom: 1.4 },
+  { foto: '/media/beso-big-ben.jpg', video: '/media/beso-big-ben.mp4', min: 'Big Ben', titulo: 'Gol', texto: 'La viste en el VAR. Se repite porque se puede.', trazo: [46.5, 38, 21, 15], centro: [52, 50], zoom: 1.12 },
+];
 
 // ─── 29 · Comité de disciplina ───
 export const tarjetas = [
@@ -137,8 +148,8 @@ export const mantenElDedo = {
     { letras: 'HOLA', texto: 'Al otro lado de este cristal hay otro dedo.' },
     { letras: '24 H', texto: 'Si allí es de noche y no puedes dormir, aquí es de día. Escríbeme.' },
     { letras: 'EMMA', texto: 'Mi palabra favorita de cuatro letras. Y es nuestro número.' },
-    { letras: 'TQ', texto: 'Dos letras para ir rápido. Las otras te las digo en persona.' },
-  ],
+    { letras: 'TQ', texto: 'Dos letras para ir rápido. Las otras te las digo en persona.', foto: '/media/30-beso.jpg' },
+  ] as { letras: string; texto: string; foto?: string }[],
   fin: 'Vuelve cuando me eches de menos. Esto no se gasta.',
 };
 
@@ -167,6 +178,7 @@ export const campanadas = {
   bien: 'Doce de doce. Suerte asegurada y boca llena.',
   regular: 'Las que faltan me las como yo por ti.',
   final: 'Feliz 2027, Emma.',
+  foto: { src: '/media/31-nochevieja.jpg', pie: 'Esta, a las doce en punto. Me la debes.' },
 };
 
 // ─── 1 de enero · 2027 ───
@@ -178,8 +190,9 @@ export const temporada = {
     { cuando: 'Jornada 1', que: 'Tu vuelta', donde: 'Yo ya estoy en la puerta' },
     { cuando: 'Muy pronto', que: 'Andorra', donde: 'Fuera de casa, los dos' },
     { cuando: '20 de enero', que: 'Dos meses', donde: 'Sin prórroga: de seguido' },
-    { cuando: '20 de noviembre', que: 'Un año', donde: 'Se admiten propuestas. Londres suena fuerte' },
+    { cuando: '20 de noviembre', que: 'Un año', donde: 'Se admiten propuestas. Un viaje suena genial' },
   ],
+  plantilla: { src: '/media/01-plantilla.jpg', titulo: 'La plantilla', pie: 'Dos jugadores. No se admiten fichajes.' },
   carta: `
 Emma:
 

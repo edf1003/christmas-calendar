@@ -6,6 +6,7 @@ import { grandFinale } from '../../lib/celebrate';
 import { Markdown } from '../../lib/markdown';
 import { golpe, silbatazo } from '../../lib/sonido';
 import { Fuegos, type MandoFuegos } from './Fuegos';
+import { Polaroid } from './Polaroid';
 
 /** 1 de enero: fuegos artificiales donde toque, la temporada que viene, la carta y el último cartel. */
 export default function Temporada() {
@@ -68,6 +69,11 @@ export default function Temporada() {
           </span>
         )}
       </button>
+
+      <section className="temporada-lista temporada-plantilla">
+        <h3>{temporada.plantilla.titulo}</h3>
+        <Polaroid src={temporada.plantilla.src} pie={temporada.plantilla.pie} giro={-2} />
+      </section>
 
       <section className="temporada-lista">
         <h3>{temporada.titulo}</h3>

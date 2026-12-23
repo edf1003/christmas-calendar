@@ -6,6 +6,7 @@ import { grandFinale } from '../../lib/celebrate';
 import { instante, nowMs, zonaMovil } from '../../lib/clock';
 import { campana, tic } from '../../lib/sonido';
 import { Fuegos } from './Fuegos';
+import { Polaroid } from './Polaroid';
 
 const CADA = 3000;
 const ANO = config.year + 1;
@@ -177,6 +178,7 @@ export default function Campanadas() {
         <motion.div className="campanadas-fin" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
           <h3>{campanadas.final}</h3>
           <p>{comidas.length === 12 ? campanadas.bien : `${comidas.length} de 12. ${campanadas.regular}`}</p>
+          <Polaroid {...campanadas.foto} giro={2.5} espera={0.4} />
           <ol>
             {campanadas.uvas.map((u, i) => (
               <motion.li key={u} data-si={comidas.includes(i) || undefined} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6 + i * 0.08 }}>

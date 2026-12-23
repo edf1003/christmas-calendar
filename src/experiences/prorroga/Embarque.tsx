@@ -4,6 +4,7 @@ import { destino, embarque, escala, origen } from '../../content/prorroga';
 import { rasgar, tic } from '../../lib/sonido';
 import { rng } from '../../lib/seed';
 import { useStored } from '../../lib/storage';
+import { Polaroid } from './Polaroid';
 import { puntosTierra, vector } from './tierra';
 
 /** Milisegundos: despegue, cada tramo y la parada en la escala. */
@@ -307,6 +308,7 @@ export default function Embarque() {
             <motion.div className="embarque-final" animate={{ opacity: llego ? 1 : 0, y: llego ? 0 : 12 }} initial={false} transition={{ duration: 0.6 }}>
               <h3>{embarque.final.titulo}</h3>
               <p>{embarque.final.texto}</p>
+              {llego && <Polaroid {...embarque.foto} espera={0.5} />}
               <button
                 type="button"
                 className="btn btn-ghost"
