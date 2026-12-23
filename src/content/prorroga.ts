@@ -47,22 +47,35 @@ export const anadido = {
   pie: 'Estas puertas se abren a tu medianoche, estés donde estés.',
 };
 
-// ─── 25 · El acta ───
-export const acta = {
-  numero: 'Acta n.º 24 + 8',
-  datos: [
-    ['Partido', 'Emma y Kike · Diciembre'],
-    ['Fecha', '25 de diciembre de 2026'],
-    ['Resultado', 'Ganamos los dos'],
-  ] as [string, string][],
-  hechos: [
-    'Cumplidos los 24 días reglamentarios, la jugadora n.º 1 declara:',
-    '«Ojalá no se acabara nunca».',
-    'Preguntado el otro jugador, dice que él tampoco quiere irse a casa.',
-    'Se añaden ocho días. No hacen falta botas.',
-  ],
-  sello: 'CONCEDIDO',
-  firma: 'El árbitro',
+// ─── 25 · Papá Noel, después del turno ───
+export const noel = {
+  empieza: { titulo: 'Chist, que duerme', texto: 'Los regalos ya están abiertos y él no ha llegado ni a la puerta. Mira qué se ha dejado, sin despertarlo.' },
+  pistas: {
+    galletas: { titulo: 'Un plato con migas', texto: 'Las galletas del día 23. Se ha comido la tuya y la mía. No ha dejado ni los botones.' },
+    lista: { titulo: 'La lista', texto: '«Emma: buena. Muy buena. Buenísima.» «Kike: lo estamos mirando.»' },
+    bota: { titulo: 'Una bota del 52', texto: 'La otra la lleva puesta. Por el olor, viene andando desde Laponia.' },
+    papel: { titulo: 'Lo que queda de anoche', texto: 'Papel, cajas y un lazo. Recogerlo no entra en su contrato: lo he leído.' },
+  },
+  /** Lo que murmura si lo toca a él. */
+  suenos: ['«Cinco minutos más…»', '«Rudolph, ahora no…»', '«Por esa chimenea no quepo…»', '«Otra galleta y me voy…»'],
+  saco: { titulo: 'Queda el saco', texto: 'Está vacío. O eso parece: algo brilla dentro. Ábrelo, despacito.' },
+  despierta: '¡Ho, ho, h…! ¿Qué hora es?',
+  cae: { titulo: 'Se le ha caído algo', texto: 'Una carta. Y esa letra te suena.' },
+  boton: 'Leer la carta',
+  otra: 'Volver a dormirlo',
+  carta: `
+Querido Papá Noel:
+
+Este año no te pido nada. Lo que quería llegó en noviembre, en Oxford Street, y no cabía en el saco.
+
+Solo un favor. Estos días se va a la otra punta del mundo, y a ti te pilla de paso: échale un ojo. ==Y que vuelva.==
+
+He sido bueno. Pregúntale a ella.
+
+*Kike*
+
+*P. D.: las galletas eran para los dos.*
+`,
 };
 
 // ─── 26 · Tarjeta de embarque ───
@@ -233,7 +246,7 @@ Feliz año.
 export const ordenAnadido = [25, 26, 27, 28, 29, 32, 30, 31];
 
 export const puertasAnadidas: Door[] = [
-  { day: 25, size: 'm', blocks: [{ type: 'experience', name: 'acta' }, { type: 'text', md: 'Feliz Navidad, otra vez. **Quedan siete puertas más y ningún examen.**' }] },
+  { day: 25, size: 'm', blocks: [{ type: 'experience', name: 'noel' }] },
   { day: 26, size: 's', blocks: [{ type: 'text', md: 'Para el viaje, o para cuando ya estés allí. **Corta por la línea de puntos.**' }, { type: 'experience', name: 'embarque' }] },
   { day: 27, size: 'l', blocks: [{ type: 'text', md: 'El mundo es bastante más pequeño **si lo dibujo yo.**' }, { type: 'experience', name: 'alli-y-aqui' }] },
   { day: 28, size: 's', blocks: [{ type: 'text', md: 'Las mejores jugadas del mes, a cámara lenta. **No es una inocentada.**' }, { type: 'experience', name: 'moviola' }] },

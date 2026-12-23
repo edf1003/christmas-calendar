@@ -18,6 +18,8 @@ export function Lienzo({ children }: { children: (sombras: boolean) => ReactNode
   return (
     <Canvas
       flat
+      // mide sin transformaciones: la puerta entra con una escala y, si no, el lienzo se queda pequeño
+      resize={{ offsetSize: true }}
       shadows={{ type: THREE.PCFShadowMap }}
       dpr={q === 'baja' ? 1 : [1, q === 'alta' ? 2 : 1.6]}
       camera={{ fov: 50, near: 0.1, far: 400 }}

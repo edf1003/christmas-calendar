@@ -141,3 +141,14 @@ export const cohete = () => {
   ruido(0.55, 0.1, 420, 0.6);
   nota(110, 0.3, 0.2, 'sine', 0, 40);
 };
+/** Ronquido: el aire entra rasposo y sale silbando. */
+export const ronquido = () => {
+  ruido(0.95, 0.13, 170, 1.6, 0, 0.4);
+  nota(74, 0.8, 0.09, 'sawtooth', 0.05, 58);
+  nota(620, 0.7, 0.018, 'sine', 1.35, 430);
+};
+/** Subida por la chimenea. */
+export const fiu = () => {
+  nota(240, 0.75, 0.13, 'sine', 0, 1900);
+  ruido(0.8, 0.14, 1200, 0.7, 0, 0.3);
+};

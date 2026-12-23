@@ -27,7 +27,7 @@ export type ExperienceName =
   | 'mapa-viaje'
   | 'galletas'
   // La prórroga (25 de diciembre – 1 de enero)
-  | 'acta'
+  | 'noel'
   | 'embarque'
   | 'alli-y-aqui'
   | 'moviola'

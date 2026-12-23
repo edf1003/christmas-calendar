@@ -638,133 +638,126 @@
   }
 }
 
-/* ───────── 25 · El acta ───────── */
+/* ───────── 25 · Papá Noel, después del turno ───────── */
 
-.acta {
+.noel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.noel-escena {
   position: relative;
-  padding: 24px 20px 22px;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 29px, rgba(90, 70, 60, 0.07) 29px 30px),
-    linear-gradient(170deg, #fdf8ea, #f0e5cd);
-  color: #2d2230;
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45), 0 2px 0 #d8c9a8;
-  font-family: ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace;
+  overflow: hidden;
+  width: 100%;
+  height: min(52dvh, 460px);
+  border-radius: 24px;
+  background: #2a1424;
+  touch-action: pan-y;
 }
 
-.acta header {
-  padding-bottom: 12px;
-  border-bottom: 2px solid #2d2230;
-}
-
-.acta header span {
-  font-size: 14px;
-}
-
-.acta h3 {
-  margin: 2px 0 0;
-  font-family: var(--serif);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.acta dl {
-  margin: 14px 0 16px;
-  font-size: 14px;
-}
-
-.acta dl div {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  padding: 3px 0;
-}
-
-.acta dt {
-  color: #7d6a6f;
-}
-
-.acta dd {
+.noel-grito {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 14px;
   margin: 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: clamp(24px, 7vw, 32px);
   font-weight: 600;
+  line-height: 1.12;
+  text-wrap: balance;
+  text-shadow: 0 2px 4px rgba(20, 4, 14, 0.8), 0 2px 24px rgba(20, 4, 14, 0.9);
+  pointer-events: none;
 }
 
-.acta-hechos p {
-  margin: 0 0 12px;
-  font-size: 15px;
-  line-height: 1.55;
+/* la ficha tiene alto fijo: el salón no salta al cambiar de texto */
+.noel-ficha {
+  display: grid;
+  min-height: 132px;
 }
 
-/* lo que falta por escribir ocupa su sitio: el papel no crece mientras teclea */
-.acta-hechos u {
-  text-decoration: none;
-  visibility: hidden;
+.noel-ficha > div {
+  grid-area: 1 / 1;
 }
 
-.acta-hechos i {
-  display: inline-block;
-  width: 9px;
-  height: 1.05em;
-  margin-right: -9px;
-  background: #2d2230;
-  vertical-align: -0.18em;
-  animation: var-parpadeo 0.7s steps(2) infinite;
+.noel-ficha h3 {
+  margin: 0 0 3px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
-.acta-hechos p[data-cita] {
-  font-size: 18px;
-  font-weight: 700;
+.noel-ficha p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.42;
+}
+
+.noel-ficha .btn {
+  margin-top: 14px;
+}
+
+.noel-cuenta {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.noel-cuenta li {
+  flex: 1;
+  height: 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.4s;
+}
+
+.noel-cuenta li[data-si] {
+  background: var(--gold);
+}
+
+.noel-carta {
+  position: relative;
+  scroll-margin-top: 22px;
+  padding: 30px 24px 26px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 29px, rgba(70, 90, 150, 0.12) 29px 30px),
+    linear-gradient(170deg, #fffaf0, #f3e8d2);
+  color: #2d2230;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.45);
+}
+
+.noel-carta p {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 19px;
   line-height: 1.5;
 }
 
-.acta-hechos p[data-cita] > span {
-  background: linear-gradient(#ffd75e, #ffd75e) no-repeat 0 60% / 0% 62%;
-  transition: background-size 0.9s 0.15s ease-out;
+.noel-carta p:last-child {
+  margin: 0;
+  font-size: 17px;
 }
 
-.acta-hechos p[data-cita][data-completa] > span {
-  background-size: 100% 62%;
+.noel-carta mark.hl {
+  color: #8a2036;
 }
 
-.acta footer {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  min-height: 84px;
-  margin-top: 18px;
-}
-
-.acta footer svg {
-  display: block;
-  width: 140px;
-  fill: none;
-  stroke: #26408f;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.acta footer small {
-  display: block;
-  width: 140px;
-  padding-top: 3px;
-  border-top: 1px solid #7d6a6f;
-  font-size: 13px;
-  color: #6b5a60;
-}
-
-.acta-sello {
+.noel-sello {
   position: absolute;
-  right: -4px;
-  bottom: 8px;
-  padding: 7px 12px 6px;
-  border: 4px double #c0273f;
-  border-radius: 8px;
-  color: #c0273f;
-  font-family: var(--sans);
-  font-size: 21px;
-  line-height: 1;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(circle at 22% 38%, rgba(0, 0, 0, 0.55) 0 5%, #000 13%), linear-gradient(#000, #000);
+  right: 16px;
+  top: 14px;
+  width: 58px;
+  opacity: 0.85;
+}
+
+.noel-otra {
+  align-self: center;
 }
 
 /* ───────── 26 · Embarque ───────── */

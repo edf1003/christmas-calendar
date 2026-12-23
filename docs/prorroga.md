@@ -51,7 +51,7 @@ Bajo la rejilla se abre «Tiempo añadido»: raya de cal que se dibuja, marcador
 
 ## 5 · Los ocho días
 
-1. **25 · El acta.** Acta arbitral que se escribe sola a máquina, con la prueba («Ojalá no se acabara nunca») y un sello que cae con fuerza.
+1. **25 · Papá Noel, después del turno.** Los regalos ya están abiertos y él duerme en el sillón, con una bota fuera. Ella toca lo que se ha dejado (galletas, lista, bota, papeles) sin despertarlo. En el saco hay algo: se despierta, huye por la chimenea y se le cae la carta que Kike le escribió a él. **Se da por bueno si** respira, ronca y se ríe uno antes de leer nada, y la escena y el texto caben juntos en pantalla.
 2. **26 · Tarjeta de embarque.** Se corta el resguardo arrastrando. Al romperse, un globo de puntos gira y un avión dibuja la ruta de Madrid a Australia, con escala en Pekín: aterriza, gira y vuelve a salir.
 3. **27 · Allí y aquí.** Un planeta con Kike de pie en un lado y Emma en el otro. El sol gira de verdad con la hora. Mando para buscar la hora de llamarse y botón para ver quién está boca abajo.
 4. **28 · La moviola.** Cinco jugadas del mes con sus fotos: rebobinado, cámara lenta y trazos de telestrator.
