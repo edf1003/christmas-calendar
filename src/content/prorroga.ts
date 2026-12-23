@@ -25,7 +25,12 @@ export const arbitro = {
 
 export const varRevision = {
   titulo: 'Posible final anticipado',
-  fotos: ['/media/20-oxford-street.jpg', '/media/24-nosotros.jpg'],
+  // `centro`: qué parte de la foto se ve en vertical. `zoom`: cuánto se acerca (1 = entera).
+  // La misma foto dos veces: plano general y, a mitad de la revisión, zoom a las caras.
+  fotos: [
+    { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1 },
+    { src: '/media/var-londres.jpg', centro: '76% 50%', zoom: 1.28 },
+  ],
   preguntas: [
     { p: '¿Se lo estaba pasando bien?', r: 'Sí' },
     { p: '¿Dijo «ojalá no se acabara nunca»?', r: 'Sí' },

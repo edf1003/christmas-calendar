@@ -53,6 +53,7 @@ function Var({ onFin }: { onFin: () => void }) {
   const [paso, setPaso] = useState(0);
   const quieto = useReducedMotion();
   const { preguntas, fotos } = varRevision;
+  const foto = fotos[paso < 2 ? 0 : 1];
 
   useEffect(() => {
     rebobinar();
@@ -73,10 +74,11 @@ function Var({ onFin }: { onFin: () => void }) {
         <AnimatePresence initial={false}>
           <motion.img
             key={paso < 2 ? 0 : 1}
-            src={fotos[paso < 2 ? 0 : 1]}
+            src={foto.src}
             alt=""
-            initial={quieto ? false : { opacity: 0, scale: 1.25, filter: 'brightness(2.2) saturate(0)' }}
-            animate={{ opacity: 1, scale: 1.06, filter: 'brightness(0.92) saturate(1.05)' }}
+            style={{ objectPosition: foto.centro, transformOrigin: '50% 100%' }}
+            initial={quieto ? false : { opacity: 0, scale: foto.zoom * 1.2, filter: 'brightness(2.2) saturate(0)' }}
+            animate={{ opacity: 1, scale: foto.zoom * 1.02, filter: 'brightness(0.92) saturate(1.05)' }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4, scale: { duration: 4.5, ease: 'easeOut' } }}
           />
@@ -163,7 +165,7 @@ export function Anuncio({ onFin }: { onFin: () => void }) {
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    varRevision.fotos.forEach((f) => (new Image().src = f));
+    varRevision.fotos.forEach((f) => (new Image().src = f.src));
     const s = window.setTimeout(() => setSaltable(true), 2500);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && acabar();
     window.addEventListener('keydown', onKey);
