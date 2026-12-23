@@ -44,7 +44,7 @@ export const experiences: Partial<Record<ExperienceName, Lazy>> = {
   'alli-y-aqui': lazy(() => import('./prorroga/AlliYAqui')),
   moviola: lazy(() => import('./prorroga/Moviola')),
   comite: lazy(() => import('./prorroga/Comite')),
-  'manten-el-dedo': lazy(() => import('./prorroga/MantenElDedo')),
+  gancho: lazy(() => import('./prorroga/Gancho')),
   campanadas: lazy(() => import('./prorroga/Campanadas')),
   temporada: lazy(() => import('./prorroga/Temporada')),
 };
@@ -80,7 +80,7 @@ export const experienceTitles: Record<ExperienceName, string> = {
   'alli-y-aqui': 'Allí y aquí',
   moviola: 'La moviola',
   comite: 'Comité de disciplina',
-  'manten-el-dedo': 'Mantén el dedo',
+  gancho: 'La máquina de gancho',
   campanadas: 'Las campanadas',
   temporada: 'Temporada 2027',
 };

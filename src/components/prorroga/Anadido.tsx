@@ -80,6 +80,12 @@ export function Anadido({ now, opened, estreno, onOpen, onLocked, onRepetir }: P
           );
         })}
       </div>
+      <button type="button" className="btn btn-ghost anadido-repetir" onClick={onRepetir}>
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500" />
+        </svg>
+        {anadido.repetir}
+      </button>
       <p className="calendar-footer">{anadido.pie}</p>
     </section>
   );

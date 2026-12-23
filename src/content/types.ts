@@ -32,7 +32,7 @@ export type ExperienceName =
   | 'alli-y-aqui'
   | 'moviola'
   | 'comite'
-  | 'manten-el-dedo'
+  | 'gancho'
   | 'campanadas'
   | 'temporada';
 

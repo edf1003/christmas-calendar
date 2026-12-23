@@ -55,6 +55,6 @@ Bajo la rejilla se abre «Tiempo añadido»: raya de cal que se dibuja, marcador
 3. **27 · Allí y aquí.** Un planeta con Kike de pie en un lado y Emma en el otro. El sol gira de verdad con la hora. Mando para buscar la hora de llamarse y botón para ver quién está boca abajo.
 4. **28 · La moviola.** Cinco jugadas del mes con sus fotos: rebobinado, cámara lenta y trazos de telestrator.
 5. **29 · Comité de disciplina.** El árbitro saca tarjeta por cada falta. Se puede recurrir; el recurso no prospera.
-6. **30 · Mantén el dedo.** Las estrellas acuden al dedo, laten y forman una frase. Una distinta cada vez.
-7. **31 · Las campanadas.** Dos cuentas atrás, la suya y la de Madrid, y un reloj con doce uvas: un deseo por campanada.
+6. **30 · La máquina de gancho.** Feria en 3D: arrastra el gancho, baja y saca koalas, canguros y cápsulas con mensaje. Las bolas tienen física de verdad. La primera se escapa a propósito; el resto, premio seguro.
+7. **31 · Las campanadas.** Dos cuentas atrás y una Puerta del Sol de bolsillo. Cada campanada deja caer una uva grande; al tocarla revienta y el deseo sale encima. **Se da por bueno si** torre, uva y deseo se ven a la vez sin mover la página.
 8. **1 · 2027.** Fuegos artificiales donde toque, el calendario de la temporada, la carta y el último cartel: **+∞**.

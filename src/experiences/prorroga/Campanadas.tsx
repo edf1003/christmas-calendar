@@ -8,7 +8,7 @@ import { campana, tic } from '../../lib/sonido';
 import { Fuegos } from './Fuegos';
 import { Polaroid } from './Polaroid';
 
-const CADA = 3000;
+const CADA = 3300;
 const ANO = config.year + 1;
 
 function Cuenta({ titulo, hasta, ahora }: { titulo: string; hasta: number; ahora: number }) {
@@ -22,20 +22,13 @@ function Cuenta({ titulo, hasta, ahora }: { titulo: string; hasta: number; ahora
   );
 }
 
-/** Sitio de cada uva en el racimo: filas de 4, 4, 3 y 1. */
-const RACIMO = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
-  const f = i < 4 ? 0 : i < 8 ? 1 : i < 11 ? 2 : 3;
-  const [ini, n] = [[0, 4], [4, 4], [8, 3], [11, 1]][f];
-  return { x: 160 + (i - ini - (n - 1) / 2) * 58 + (f === 1 ? 13 : f === 0 ? -5 : 0), y: 44 + f * 51 };
-});
-
 /** Día 31: dos cuentas atrás y una Puerta del Sol de bolsillo con doce uvas. */
 export default function Campanadas() {
   const [ahora, setAhora] = useState(nowMs);
   const [toque, setToque] = useState(0); // 0 sin empezar, 1–12 campanadas, 13 terminado
   const [comidas, setComidas] = useState<number[]>([]);
   const quieto = useReducedMotion();
-  const reloj = useRef<HTMLDivElement>(null);
+  const plaza = useRef<HTMLDivElement>(null);
   const suyo = instante(zonaMovil(), ANO, 1, 1);
   const mio = instante(config.timeZone, ANO, 1, 1);
 
@@ -57,12 +50,13 @@ export default function Campanadas() {
   const empezar = () => {
     setComidas([]);
     setToque(1);
-    reloj.current?.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    plaza.current?.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'center' });
   };
-  const comer = (i: number) => {
-    if (i >= toque || comidas.includes(i) || toque > 12) return;
-    tic(i);
-    setComidas((c) => [...c, i]);
+  const uva = toque - 1;
+  const comer = () => {
+    if (toque < 1 || toque > 12 || comidas.includes(uva)) return;
+    tic(uva);
+    setComidas((c) => [...c, uva]);
   };
 
   const sonando = toque >= 1 && toque <= 12;
@@ -75,11 +69,10 @@ export default function Campanadas() {
         <Cuenta titulo={campanadas.tuyo} hasta={suyo} ahora={ahora} />
         {suyo !== mio && <Cuenta titulo={campanadas.mio} hasta={mio} ahora={ahora} />}
       </div>
-      {!sonando && !fin && <p className="campanadas-intro">{campanadas.intro}</p>}
 
-      <div ref={reloj} className="campanadas-plaza" data-fin={fin || undefined}>
+      <div ref={plaza} className="campanadas-plaza" data-fin={fin || undefined}>
         <Fuegos className="campanadas-cielo" solo={fin && !quieto} />
-        <svg viewBox="0 0 320 300" role="img" aria-label={sonando ? `Campanada ${toque}` : 'El reloj de la torre'}>
+        <svg viewBox="0 0 320 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label={sonando ? `Campanada ${toque}` : 'El reloj de la torre'}>
           <defs>
             <linearGradient id="cp-piedra" x1="0" x2="1">
               <stop offset="0" stopColor="#c98f78" />
@@ -135,48 +128,84 @@ export default function Campanadas() {
             </motion.span>
           )}
         </AnimatePresence>
+
+        <div className="campanadas-suelo">
+          {toque === 0 ? (
+            <>
+              <p className="campanadas-intro">{campanadas.intro}</p>
+              <div className="campanadas-centro">
+                <button type="button" className="btn btn-gold" onClick={empezar}>
+                  {campanadas.empezar}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* el último deseo se queda a la vista hasta que llega el siguiente */}
+              <p className="campanadas-deseo" aria-live="polite">
+                <AnimatePresence>
+                  <motion.span
+                    key={fin ? 'fin' : (ultima ?? 'nada')}
+                    data-deseo={fin || ultima !== undefined || undefined}
+                    initial={quieto ? false : { opacity: 0, y: 46, scale: 0.5 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -22, transition: { duration: 0.16 } }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 19 }}
+                  >
+                    {fin ? campanadas.final : ultima === undefined ? campanadas.come : campanadas.uvas[ultima]}
+                  </motion.span>
+                </AnimatePresence>
+              </p>
+              <div className="campanadas-centro">
+                {fin ? (
+                  <button type="button" className="btn btn-gold" onClick={empezar}>
+                    {campanadas.repetir}
+                  </button>
+                ) : (
+                  <AnimatePresence>
+                    {!comidas.includes(uva) ? (
+                      <motion.button
+                        key={`u${uva}`}
+                        type="button"
+                        className="uva"
+                        onPointerDown={comer}
+                        onClick={comer}
+                        aria-label={`Uva ${toque}`}
+                        initial={quieto ? false : { y: -190, scale: 0.6 }}
+                        animate={{ y: 0, scale: 1, opacity: 1 }}
+                        exit={{ scale: 1.5, opacity: 0, transition: { duration: 0.13 } }}
+                        transition={{ type: 'spring', stiffness: 260, damping: 15 }}
+                      >
+                        <span />
+                      </motion.button>
+                    ) : (
+                      !quieto &&
+                      Array.from({ length: 12 }, (_, i) => (
+                        <motion.i
+                          key={`g${uva}-${i}`}
+                          className="campanadas-gota"
+                          initial={{ x: 0, y: 0, scale: 1.2, opacity: 1 }}
+                          animate={{ x: Math.cos((i / 12) * 6.283) * (52 + (i % 3) * 22), y: Math.sin((i / 12) * 6.283) * 40 + 26, scale: 0, opacity: 0.9 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                        />
+                      ))
+                    )}
+                  </AnimatePresence>
+                )}
+              </div>
+              <div className="campanadas-fila" role="img" aria-label={`${comidas.length} de 12 uvas`}>
+                {campanadas.uvas.map((u, i) => (
+                  <i key={u} data-si={comidas.includes(i) || undefined} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
-      {!fin && (
-        <div className="campanadas-uvas" data-activo={sonando || undefined}>
-          <svg viewBox="0 0 320 240" aria-hidden className="campanadas-rama">
-            <path d="M160 32C160 14 168 8 186 4" stroke="#7a5a3c" strokeWidth="6" fill="none" strokeLinecap="round" />
-            <path d="M166 14C188 -8 222 0 232 18C210 34 182 32 166 14z" fill="#6fa56b" />
-          </svg>
-          {RACIMO.map((p, i) => {
-            const comida = comidas.includes(i);
-            return (
-              <button
-                key={i}
-                type="button"
-                className="uva"
-                style={{ left: `${(p.x / 320) * 100}%`, top: `${(p.y / 240) * 100}%` }}
-                data-toca={(sonando && i < toque && !comida) || undefined}
-                data-comida={comida || undefined}
-                disabled={!sonando || i >= toque || comida}
-                onClick={() => comer(i)}
-                aria-label={`Uva ${i + 1}`}
-              >
-                <span />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {sonando && (
-        <p className="campanadas-deseo" aria-live="polite">
-          <AnimatePresence mode="wait">
-            <motion.span key={ultima ?? 'nada'} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
-              {ultima === undefined ? 'Una uva por campanada. ¡Come!' : campanadas.uvas[ultima]}
-            </motion.span>
-          </AnimatePresence>
-        </p>
-      )}
-
       {fin && (
-        <motion.div className="campanadas-fin" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
-          <h3>{campanadas.final}</h3>
+        <motion.div className="campanadas-fin embarque-final" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
           <p>{comidas.length === 12 ? campanadas.bien : `${comidas.length} de 12. ${campanadas.regular}`}</p>
           <Polaroid {...campanadas.foto} giro={2.5} espera={0.4} />
           <ol>
@@ -187,12 +216,6 @@ export default function Campanadas() {
             ))}
           </ol>
         </motion.div>
-      )}
-
-      {!sonando && (
-        <button type="button" className="btn btn-gold" onClick={empezar}>
-          {fin ? campanadas.repetir : campanadas.empezar}
-        </button>
       )}
     </div>
   );

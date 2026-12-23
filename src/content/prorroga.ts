@@ -42,6 +42,7 @@ export const varRevision = {
 export const anadido = {
   kicker: 'Tiempo añadido',
   titulo: 'Ocho días más',
+  repetir: 'Repetir la animación',
   pie: 'Estas puertas se abren a tu medianoche, estés donde estés.',
 };
 
@@ -140,25 +141,39 @@ export const comite = {
   texto: 'Un beso por tarjeta. Los tuyos se cumplen al volver, sin fianza y sin prisa. Los míos, también.',
 };
 
-// ─── 30 · Mantén el dedo ───
-export const mantenElDedo = {
-  pista: 'Pon el dedo y no lo sueltes',
-  frases: [
-    { letras: 'AQUÍ', texto: 'Estoy aquí. Lejos, pero aquí.' },
-    { letras: 'HOLA', texto: 'Al otro lado de este cristal hay otro dedo.' },
-    { letras: '24 H', texto: 'Si allí es de noche y no puedes dormir, aquí es de día. Escríbeme.' },
-    { letras: 'EMMA', texto: 'Mi palabra favorita de cuatro letras. Y es nuestro número.' },
-    { letras: 'TQ', texto: 'Dos letras para ir rápido. Las otras te las digo en persona.', foto: '/media/30-beso.jpg' },
-  ] as { letras: string; texto: string; foto?: string }[],
-  fin: 'Vuelve cuando me eches de menos. Esto no se gasta.',
+// ─── 30 · La máquina de gancho ───
+// `forma`: 'koala', 'canguro' o 'capsula'. Puedes añadir o quitar premios: la máquina se ajusta sola.
+export const gancho = {
+  rotulo: 'PREMIO SEGURO',
+  pista: 'Arrastra el gancho hasta una estrella',
+  boton: '¡Abajo!',
+  /** La primera vez se le escapa a propósito, como en todas las ferias. */
+  escapa: 'Se ha escapado. Habrá sido el viento.',
+  premios: [
+    { forma: 'koala', titulo: 'Un koala', texto: 'Duerme unas veinte horas al día. Las mismas que pienso yo en ti, pero él descansa.' },
+    { forma: 'canguro', titulo: 'Un canguro', texto: 'No sabe andar hacia atrás. Nosotros, tampoco.' },
+    { forma: 'capsula', titulo: 'El premio gordo', texto: 'Yo. No se admiten cambios ni devoluciones.' },
+    { forma: 'capsula', titulo: 'Un beso con retraso', texto: 'Este ya te lo di. Te guardo los siguientes.', foto: '/media/30-beso.jpg' },
+    { forma: 'capsula', titulo: 'Línea nocturna', texto: 'Si allí es de noche y no te duermes, aquí es de día. Escríbeme.' },
+  ] as { forma: 'koala' | 'canguro' | 'capsula'; titulo: string; texto: string; foto?: string }[],
+  /** Lo que sale en las cápsulas de relleno. */
+  relleno: [
+    'Cápsula vacía. Tenía un beso, pero se ha salido.',
+    'Aire de Burgos. Consumir abrigada.',
+    'Otra vacía. El feriante se está forrando.',
+    'Un cupón de 0 % de descuento en besos. Van a precio completo.',
+  ],
+  fin: 'Has dejado la máquina sin premios. El feriante está llorando.',
+  rellenar: 'Volver a llenarla',
 };
 
 // ─── 31 · Las campanadas ───
 export const campanadas = {
   tuyo: 'Para tu 2027',
   mio: 'Para el mío',
-  intro: 'Por si allí no hay uvas ni Puerta del Sol, te llevo las dos cosas. Puedes ensayar las veces que quieras.',
-  empezar: 'Que empiecen las campanadas',
+  intro: 'Por si allí no hay uvas ni Puerta del Sol, te llevo las dos cosas.',
+  come: 'Una uva por campanada. ¡Tócala!',
+  empezar: 'Que empiecen',
   repetir: 'Otra ronda de uvas',
   uvas: [
     'Que vuelvas pronto',
@@ -221,7 +236,7 @@ export const puertasAnadidas: Door[] = [
   { day: 27, size: 'l', blocks: [{ type: 'text', md: 'El mundo es bastante más pequeño **si lo dibujo yo.**' }, { type: 'experience', name: 'alli-y-aqui' }] },
   { day: 28, size: 's', blocks: [{ type: 'text', md: 'Las mejores jugadas del mes, a cámara lenta. **No es una inocentada.**' }, { type: 'experience', name: 'moviola' }] },
   { day: 29, size: 'm', blocks: [{ type: 'text', md: 'El árbitro ha repasado diciembre entero. **Hay sanciones.**' }, { type: 'experience', name: 'comite' }] },
-  { day: 30, size: 'l', blocks: [{ type: 'experience', name: 'manten-el-dedo' }] },
+  { day: 30, size: 'l', blocks: [{ type: 'text', md: 'Una máquina de gancho, como las de la feria. **Esta no está trucada.** Bueno, un poco.' }, { type: 'experience', name: 'gancho' }] },
   { day: 31, size: 'l', blocks: [{ type: 'experience', name: 'campanadas' }] },
   { day: 32, size: 'xl', blocks: [{ type: 'experience', name: 'temporada' }] },
 ];

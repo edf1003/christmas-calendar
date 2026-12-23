@@ -432,7 +432,25 @@
   scroll-margin-top: calc(var(--preview-h, 0px) + 8px);
 }
 
+.anadido-repetir {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 20px auto 0;
+}
+
+.anadido-repetir svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: var(--led);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .anadido .calendar-footer {
+  margin-top: 16px;
   text-wrap: balance;
 }
 
@@ -935,7 +953,6 @@
 
 .embarque-final h3,
 .embarque-escala h3,
-.campanadas-fin h3,
 .comite-sentencia h3 {
   margin: 8px 0 6px;
   font-family: var(--serif);
@@ -946,8 +963,7 @@
 
 .embarque-final p,
 .embarque-escala p,
-.comite-sentencia p,
-.campanadas-fin > p {
+.comite-sentencia p {
   margin: 0 auto 16px;
   max-width: 34ch;
   font-size: 17px;
@@ -1454,79 +1470,99 @@
   text-align: center;
 }
 
-/* ───────── 30 · Mantén el dedo ───────── */
+/* ───────── 30 · La máquina de gancho ───────── */
 
-.dedo {
-  position: relative;
-  text-align: center;
-}
-
-.dedo canvas {
-  display: block;
-  width: 100%;
-  height: min(54dvh, 440px);
-  border-radius: 24px;
-  background: #0c0e28;
-  cursor: pointer;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.dedo-pista {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: min(54dvh, 440px);
+.gancho {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 22px;
+  gap: 14px;
+}
+
+.gancho-escena {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: min(58dvh, 480px);
+  border-radius: 24px;
+  background: #1a1038;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gancho-escena:active {
+  cursor: grabbing;
+}
+
+.gancho-pista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  text-shadow: 0 1px 6px #1a0a2c, 0 0 14px #1a0a2c;
   pointer-events: none;
 }
 
-.dedo-pista span {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 200, 180, 0.8);
-  background: radial-gradient(circle, rgba(255, 170, 170, 0.35), transparent 70%);
-  animation: late 1.5s ease-in-out infinite;
-}
-
-@keyframes late {
-  0%, 100% { transform: scale(0.9); }
-  14% { transform: scale(1.14); }
-  28% { transform: scale(0.98); }
-  42% { transform: scale(1.1); }
-}
-
-.dedo-pista p {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
-}
-
-.dedo-texto {
+.gancho-premio {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  min-height: 104px;
-  padding: 14px 0 6px;
+  padding: 18px;
+  background: rgba(16, 8, 34, 0.72);
+  cursor: default;
 }
 
-.dedo-texto p {
-  margin: 0;
-  max-width: 26ch;
+.gancho-tarjeta {
+  position: relative;
+  width: min(100%, 300px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 20px 18px 16px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #fffaf0, #ffe9c9);
+  color: #2d1a3a;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.gancho-tarjeta img {
+  display: block;
+  width: 100%;
+  height: min(26dvh, 210px);
+  margin-bottom: 12px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 60% 45%;
+}
+
+.gancho-tarjeta h3 {
+  margin: 0 0 6px;
   font-family: var(--serif);
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.gancho-tarjeta p {
+  margin: 0 0 14px;
+  font-size: 17px;
+  line-height: 1.4;
   text-wrap: balance;
 }
 
-.dedo-pie {
+.gancho-tarjeta .btn {
+  background: #7a2c5c;
+  color: #fffaf0;
+}
+
+.gancho-cuenta {
   margin: 0;
   font-size: 15px;
   color: var(--muted);
@@ -1537,11 +1573,7 @@
 .campanadas {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.campanadas .btn-gold {
-  align-self: center;
+  gap: 14px;
 }
 
 .campanadas-cuentas strong {
@@ -1559,24 +1591,16 @@
   color: #5a4020;
 }
 
-.campanadas-intro {
-  margin: 0;
-  font-size: 17px;
-}
-
+/* torre, deseo y uva en una sola escena: nada queda fuera de la pantalla */
 .campanadas-plaza {
   position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  height: min(64dvh, 540px);
+  min-height: 390px;
   border-radius: 24px;
-  background: linear-gradient(180deg, #0d1238, #2f2458 70%, #573258);
-  scroll-margin-top: 14px;
-}
-
-.campanadas-plaza > svg {
-  position: relative;
-  display: block;
-  width: 100%;
-  max-height: 340px;
+  background: linear-gradient(180deg, #0d1238, #2f2458 52%, #573258);
 }
 
 .campanadas-cielo {
@@ -1586,35 +1610,67 @@
   height: 100%;
 }
 
+.campanadas-plaza > svg {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .campanadas-numero {
   position: absolute;
   right: 18px;
   top: 10px;
   font-family: var(--serif);
-  font-size: 56px;
+  font-size: 52px;
   font-weight: 600;
   line-height: 1;
   color: var(--gold);
 }
 
-.campanadas-uvas {
+.campanadas-suelo {
   position: relative;
-  width: min(100%, 340px);
-  aspect-ratio: 320 / 240;
-  margin: 0 auto;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 226px;
+  padding: 14px 16px 14px;
+  background: linear-gradient(180deg, #5b3547, #2a1533 34%);
+  text-align: center;
 }
 
-.campanadas-rama {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
+.campanadas-deseo {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(22px, 6.6vw, 27px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.campanadas-deseo > span {
+  grid-area: 1 / 1;
+}
+
+.campanadas-deseo [data-deseo] {
+  color: var(--gold);
+}
+
+.campanadas-centro {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
 }
 
 .uva {
-  position: absolute;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
+  grid-area: 1 / 1;
+  width: 88px;
+  height: 88px;
   padding: 0;
   border: 0;
   background: none;
@@ -1622,51 +1678,60 @@
   touch-action: manipulation;
 }
 
-.uva span {
+.uva > span,
+.campanadas-fila i {
   display: block;
-  width: 100%;
-  height: 100%;
   border-radius: 50%;
   background:
     radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.92) 0 6%, transparent 13%),
     radial-gradient(circle at 38% 34%, #dff09a, #a3c451 48%, #5f8b30 100%);
-  box-shadow: inset -4px -6px 10px rgba(40, 70, 16, 0.45), 0 5px 9px rgba(0, 0, 0, 0.35);
-  transition: transform 0.25s, opacity 0.25s, filter 0.3s;
 }
 
-.campanadas-uvas[data-activo] .uva:not([data-toca]):not([data-comida]) span {
-  filter: brightness(0.55) saturate(0.7);
-}
-
-.uva[data-toca] span {
+.uva > span {
+  width: 100%;
+  height: 100%;
+  box-shadow: inset -5px -8px 14px rgba(40, 70, 16, 0.45);
   animation: uva 0.75s ease-in-out infinite alternate;
 }
 
 @keyframes uva {
-  from { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 230, 140, 0.75); }
-  to { transform: scale(1.13); box-shadow: 0 0 0 9px rgba(255, 230, 140, 0); }
+  from { transform: scale(0.96); filter: drop-shadow(0 0 0 rgba(255, 230, 140, 0)); }
+  to { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(255, 230, 140, 0.75)); }
 }
 
-.uva[data-comida] span {
-  opacity: 0;
-  transform: scale(0.1) translateY(60px);
+.campanadas-gota {
+  position: absolute;
+  left: calc(50% - 6px);
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c8e574;
+  pointer-events: none;
 }
 
-.campanadas-deseo {
-  min-height: 40px;
+.campanadas-fila {
+  display: flex;
+  gap: 5px;
+}
+
+.campanadas-fila i {
+  width: 17px;
+  height: 17px;
+  opacity: 0.22;
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 1.9, 0.4, 1);
+}
+
+.campanadas-fila i[data-si] {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.campanadas-suelo p.campanadas-intro {
   margin: 0;
-  text-align: center;
-  font-family: var(--serif);
-  font-size: 24px;
-  line-height: 1.25;
-}
-
-.campanadas-deseo span {
-  display: inline-block;
-}
-
-.campanadas-fin {
-  text-align: center;
+  font-size: 17px;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 
 .campanadas-fin ol {
@@ -1676,7 +1741,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
 }
 
 .campanadas-fin li {
@@ -1821,7 +1885,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .silbato *, .var-rebobina, .var-rep::before, .planeta *, .moviola *, .dedo-pista span, .uva span, .temporada-pista {
+  .silbato *, .var-rebobina, .var-rep::before, .planeta *, .moviola *, .uva span, .temporada-pista {
     animation: none !important;
   }
 }
