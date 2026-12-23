@@ -8,7 +8,6 @@ import { Markdown } from '../lib/markdown';
 import { useStored } from '../lib/storage';
 import { EscenaJardin, FINAL, type Estado } from './jardin/EscenaJardin';
 import { colorDia } from './jardin/Flor';
-import Ramo from './Ramo';
 
 type Fase = 'helado' | 'despierto' | 'final' | 'carta';
 
@@ -202,7 +201,7 @@ function Jardinero({ onClose, onFin }: { onClose: () => void; onFin: () => void 
   );
 }
 
-/** Día 24: las flores de las 24 puertas, el ramo y la carta. */
+/** Día 24: solo la entrada al jardín. La carta y la foto se leen dentro, al final. */
 export default function Jardin() {
   const [abierto, setAbierto] = useState(false);
   const [visto, setVisto] = useStored('jardin-visto', false);
@@ -220,19 +219,6 @@ export default function Jardin() {
           <span className="btn btn-gold">{visto ? 'Volver al jardín' : 'Entrar en el jardín'}</span>
         </span>
       </button>
-      {visto ? (
-        <>
-          <div className="block-text">
-            <Markdown md={carta} />
-          </div>
-          <PhotoBlock {...fotoFinal} />
-          <Ramo day={24} />
-        </>
-      ) : (
-        <button type="button" className="jardin-atajo" onClick={fin}>
-          Ir directa a la carta
-        </button>
-      )}
       {abierto && createPortal(<Jardinero onClose={cerrar} onFin={fin} />, document.body)}
     </div>
   );

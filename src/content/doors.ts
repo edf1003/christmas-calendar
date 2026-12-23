@@ -450,10 +450,6 @@ export const doors: Door[] = [
     day: 24,
     size: 'xl',
     blocks: [
-      {
-        type: 'text',
-        md: 'El día 1 te dije que cada puerta dejaría una flor. **Hoy toca ver para qué.**',
-      },
       // Recuerdos, carta y foto: src/content/jardin.ts
       { type: 'experience', name: 'jardin' },
     ],
