@@ -9,6 +9,8 @@ import type { Door } from './types';
 
 /** Destino del viaje. `lat` y `lon` son el punto donde aterriza el avión del día 26. */
 export const destino = { nombre: 'Australia', codigo: 'AUS', lat: -33.9, lon: 151.2 };
+/** Parada a medio camino. */
+export const escala = { nombre: 'Pekín', lat: 40.1, lon: 116.6 };
 export const origen = { nombre: 'Madrid', codigo: 'MAD', lat: 40.4, lon: -3.7 };
 
 // ─── El silbato y el árbitro ───
@@ -73,6 +75,8 @@ export const embarque = {
     ['Vuelta', 'Obligatoria'],
   ] as [string, string][],
   pista: 'Arrastra para cortar',
+  /** Sale mientras el avión está parado en la escala. */
+  escala: { titulo: 'Escala en Pekín', texto: 'Se cambia de avión. De novio, no.' },
   final: {
     titulo: 'La otra punta del mundo',
     texto: 'Más lejos no te podías ir: a partir de ahí ya se empieza a volver.',

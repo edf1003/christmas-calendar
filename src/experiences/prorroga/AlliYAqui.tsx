@@ -6,7 +6,7 @@ import { enZona, nowMs, zonaMovil, type MadridNow } from '../../lib/clock';
 
 const R = 84;
 const DORMIDA = (h: number) => h < 8 || h >= 23.5;
-const ciudades: Record<string, string> = { Sydney: 'Sídney', Adelaide: 'Adelaida', Hobart: 'Hobart', Singapore: 'Singapur', Dubai: 'Dubái', Doha: 'Doha', Hong_Kong: 'Hong Kong' };
+const ciudades: Record<string, string> = { Sydney: 'Sídney', Shanghai: 'Pekín', Adelaide: 'Adelaida', Hobart: 'Hobart', Singapore: 'Singapur', Dubai: 'Dubái', Doha: 'Doha', Hong_Kong: 'Hong Kong' };
 const ciudad = (z: string) => {
   const s = z.split('/').pop()!;
   return ciudades[s] ?? s.replace(/_/g, ' ');
