@@ -6,10 +6,11 @@ import { grandFinale } from '../../../lib/celebrate';
 import { Markdown } from '../../../lib/markdown';
 import { acorde, despertar, golpe, setMudo, silbatazo, useMudo } from '../../../lib/sonido';
 import { Fuegos, type MandoFuegos } from '../Fuegos';
-import { Bahia, Cielo } from './Cielo';
+import { Bahia, Cielo, HORIZONTE, type Destello } from './Cielo';
+import { Drones, DURA_FLORECER } from './Drones';
 import { Luces, type ModoLuces } from './Luces';
 
-type Acto = 'noche' | 'faroles' | 'carta' | 'sol' | 'fin';
+type Acto = 'noche' | 'drones' | 'faroles' | 'carta' | 'sol' | 'fin';
 
 /** Sitio de cada farolillo en pantalla, en %. */
 const SITIOS = [[18, 31], [50, 28], [82, 33], [20, 54], [51, 50], [81, 57]];
@@ -23,7 +24,7 @@ function trozos(md: string) {
 
 /**
  * 1 de enero, a pantalla completa. De la medianoche al primer amanecer del año:
- * fuegos → una luz por puerta, con fotos → la carta mientras clarea → sale el sol → el infinito.
+ * fuegos → el ramo de lirios hecho con drones → una luz por puerta, con fotos → la carta mientras clarea → sale el sol → el infinito.
  */
 export function Amanecer({ onClose, onVisto }: { onClose: () => void; onVisto: () => void }) {
   const [acto, setActo] = useState<Acto>('noche');
@@ -35,12 +36,14 @@ export function Amanecer({ onClose, onVisto }: { onClose: () => void; onVisto: (
   const mudo = useMudo();
   const fuegos = useRef<MandoFuegos>(null);
   const caja = useRef<HTMLDivElement>(null);
+  const destello = useRef<Destello>({ x: 0, y: 0, fuerza: 0, color: [1, 1, 1] });
+  const [irse, setIrse] = useState(false);
   const cerrar = useRef<HTMLButtonElement>(null);
   const carta = useMemo(() => trozos(temporada.carta), []);
 
   // cuánta luz hay: la carta trae el amanecer, párrafo a párrafo
   const luz = useRef(0);
-  luz.current = acto === 'noche' ? 0 : acto === 'faroles' ? 0.08 : acto === 'carta' ? 0.16 + (0.54 * i) / Math.max(1, carta.length - 1) : 1;
+  luz.current = acto === 'noche' || acto === 'drones' ? 0 : acto === 'faroles' ? 0.08 : acto === 'carta' ? 0.16 + (0.54 * i) / Math.max(1, carta.length - 1) : 1;
 
   useEffect(() => {
     despertar();
@@ -60,16 +63,27 @@ export function Amanecer({ onClose, onVisto }: { onClose: () => void; onVisto: (
   }, [onClose, foto]);
 
   const ir = (a: Acto) => {
-    acorde({ noche: 0, faroles: 1, carta: 2, sol: 3, fin: 0 }[a]);
+    acorde({ noche: 0, drones: 2, faroles: 1, carta: 2, sol: 3, fin: 0 }[a]);
     setActo(a);
   };
 
-  // tras la última palabra, el cielo se queda en calma y suben las luces
+  // tras la traca, el cielo se queda en calma y despegan los drones
   useEffect(() => {
     if (acto !== 'noche' || n < PALABRAS) return;
-    const id = window.setTimeout(() => ir('faroles'), 4300);
+    const id = window.setTimeout(() => ir('drones'), 9200);
     return () => window.clearTimeout(id);
   }, [acto, n]);
+
+  // el ramo florece con su acorde; al despedirlo, los drones suben y se cruzan con las primeras luces
+  useEffect(() => {
+    if (acto !== 'drones') return;
+    const id = window.setTimeout(() => acorde(irse ? 1 : 3), irse ? 0 : quieto ? 0 : (DURA_FLORECER - 2.4) * 1000);
+    const id2 = irse ? window.setTimeout(() => setActo('faroles'), quieto ? 0 : 1900) : 0;
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(id2);
+    };
+  }, [acto, irse, quieto]);
 
   const lanzar = (x: number, y: number) => {
     if (acto !== 'noche' || n >= PALABRAS) return;
@@ -100,14 +114,17 @@ export function Amanecer({ onClose, onVisto }: { onClose: () => void; onVisto: (
     }, 1500);
   };
 
-  const modo: ModoLuces = acto === 'noche' ? 'nada' : acto === 'faroles' ? 'suben' : acto === 'fin' ? 'infinito' : 'lejos';
+  const modo: ModoLuces = acto === 'noche' || (acto === 'drones' && !irse) ? 'nada' : acto === 'faroles' || acto === 'drones' ? 'suben' : acto === 'fin' ? 'infinito' : 'lejos';
   const entra = { initial: quieto ? { opacity: 0 } : { opacity: 0, y: 26 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: quieto ? 0 : -22, transition: { duration: 0.35 } }, transition: { duration: 0.9 } };
 
   return createPortal(
     <motion.div ref={caja} className="amanecer" role="dialog" aria-modal="true" aria-label={amanecer.titulo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
-      <Cielo meta={luz} quieto={quieto} />
+      <Cielo meta={luz} destello={destello} quieto={quieto} />
       <Luces modo={modo} quieto={quieto} />
-      <Fuegos ref={fuegos} className="amanecer-fuegos" />
+      {acto === 'noche' && (
+        <Fuegos ref={fuegos} className="amanecer-fuegos" agua={HORIZONTE} onDestello={(x, y, color, fuerza) => (destello.current = { x, y, color, fuerza: Math.min(1.6, fuerza + destello.current.fuerza * 0.4) })} />
+      )}
+      {acto === 'drones' && <Drones irse={irse} quieto={quieto} />}
       <Bahia />
 
       <AnimatePresence mode="wait">
@@ -125,12 +142,24 @@ export function Amanecer({ onClose, onVisto }: { onClose: () => void; onVisto: (
             }}
           >
             {n < PALABRAS && (
-              <motion.span key={n} className="amanecer-pista" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: n ? 1.2 : 0.8, duration: 0.8 }}>
+              <motion.span key={n} className="amanecer-pista" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: n ? 2.4 : 0.8, duration: 0.8 }}>
                 {n === 0 && <b>{amanecer.fecha}</b>}
-                {n === 0 ? temporada.pista : amanecer.otra}
+                {n === 0 ? temporada.pista : n < PALABRAS - 1 ? amanecer.otra : amanecer.ultima}
               </motion.span>
             )}
           </motion.button>
+        )}
+
+        {acto === 'drones' && (
+          <motion.div key="drones" className="amanecer-acto amanecer-ramo" exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+            <motion.div className="amanecer-pie" initial={{ opacity: 0 }} animate={{ opacity: irse ? 0 : 1 }} transition={{ delay: irse || quieto ? 0 : DURA_FLORECER, duration: irse ? 0.3 : 0.9 }}>
+              <h2>{amanecer.ramo}</h2>
+              <p>{amanecer.gira}</p>
+              <button type="button" className="btn btn-gold" disabled={irse} onClick={() => setIrse(true)}>
+                {amanecer.seguir}
+              </button>
+            </motion.div>
+          </motion.div>
         )}
 
         {acto === 'faroles' && (

@@ -217,7 +217,8 @@ export const campanadas = {
 
 // ─── 1 de enero · 2027 ───
 export const temporada = {
-  cielo: ['2027', 'EMMA', '♥'],
+  /** Lo que sale con cada toque: '2027', 'corazones' o 'traca'. */
+  cielo: ['2027', 'corazones', 'traca'] as ('2027' | 'corazones' | 'traca')[],
   pista: 'Toca el cielo',
   titulo: 'Temporada 2027',
   jornadas: [
@@ -254,6 +255,10 @@ export const amanecer = {
   repetir: 'Volver a verlo',
   fecha: '1 de enero de 2027',
   otra: 'Otra vez',
+  ultima: 'La última, y agárrate',
+  /** El ramo de lirios del calendario, formado por drones. */
+  ramo: 'Te lo hice con letras. Ahora, con drones.',
+  gira: 'Gíralo con el dedo',
   puertas: 'Una luz por cada puerta que has abierto',
   toca: 'Toca un farolillo',
   soltar: 'Dejar que suban',

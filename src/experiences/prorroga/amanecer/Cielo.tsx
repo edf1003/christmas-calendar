@@ -11,7 +11,7 @@ const VERT = 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }';
 // P va de 0 (medianoche) a 1 (sol fuera)
 const FRAG = `
 precision highp float;
-uniform vec2 R; uniform float T, P, SX;
+uniform vec2 R; uniform float T, P, SX; uniform vec3 FP, FC;
 const float H = ${HORIZONTE};
 
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -39,6 +39,9 @@ vec3 cielo(vec2 p, float asp, float disco) {
   float nube = smoothstep(.47, .78, q) * smoothstep(.02, .16, y) * smoothstep(.95, .35, y);
   vec3 luz = mix(vec3(.1, .09, .23), mix(vec3(.9, .4, .42), vec3(1., .7, .5), smoothstep(.5, 1., P)), smoothstep(.1, .6, P) * exp(-r * .9));
   c = mix(c, luz, nube * .55);
+  // fogonazo de los fuegos: ilumina el aire y, sobre todo, las nubes
+  float fd = length((p - FP.xy) * vec2(asp, 1.));
+  c += FC * FP.z * exp(-fd * 4.2) * (.16 + nube * .4);
   c = mix(c, vec3(1., .93, .74), smoothstep(.054, .05, r) * step(.3, P) * disco);
   return c;
 }
@@ -69,7 +72,9 @@ void main() {
 }`;
 
 /** Cielo y mar de la noche al amanecer. `meta` es hasta dónde ha llegado la luz: el cielo va hacia ahí despacio. */
-export function Cielo({ meta, quieto }: { meta: RefObject<number>; quieto: boolean }) {
+export type Destello = { x: number; y: number; fuerza: number; color: [number, number, number] };
+
+export function Cielo({ meta, destello, quieto }: { meta: RefObject<number>; destello: RefObject<Destello>; quieto: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -101,7 +106,7 @@ export function Cielo({ meta, quieto }: { meta: RefObject<number>; quieto: boole
     gl.bindAttribLocation(pr, 0, 'a');
     gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
     const u = (k: string) => gl.getUniformLocation(pr, k);
-    const [uR, uT, uP, uS] = [u('R'), u('T'), u('P'), u('SX')];
+    const [uR, uT, uP, uS, uFP, uFC] = ['R', 'T', 'P', 'SX', 'FP', 'FC'].map(u);
     const medir = () => {
       const k = Math.min(1.25, window.devicePixelRatio || 1);
       c.width = Math.round(c.clientWidth * k);
@@ -124,6 +129,12 @@ export function Cielo({ meta, quieto }: { meta: RefObject<number>; quieto: boole
       p = quieto ? m : p + (m - p) * (1 - Math.exp(-dt * 0.9));
       gl.uniform1f(uT, quieto ? 0 : t / 1000);
       gl.uniform1f(uP, p);
+      const f = destello.current;
+      if (f) {
+        f.fuerza *= Math.exp(-dt * 3.2);
+        gl.uniform3f(uFP, f.x, 1 - f.y, f.fuerza);
+        gl.uniform3f(uFC, ...f.color);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       id = requestAnimationFrame(paso);
     };
@@ -132,7 +143,7 @@ export function Cielo({ meta, quieto }: { meta: RefObject<number>; quieto: boole
       cancelAnimationFrame(id);
       ro.disconnect();
     };
-  }, [meta, quieto]);
+  }, [meta, destello, quieto]);
 
   return <canvas ref={ref} className="amanecer-cielo" aria-hidden />;
 }
