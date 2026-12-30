@@ -198,7 +198,7 @@ export const campanadas = {
     'Ver un amanecer juntos, aunque haya que madrugar',
     'Un concierto cantando a gritos',
     'Una noche de estrellas, manta y chocolate',
-    'Bailar en la cocina sin que suene nada',
+    'Bailar en la cocina escuchando nuestra playlist',
     'Una tarde de lluvia, peli y manta',
     'Reírnos hasta que nos duela la tripa',
     'Más fotos juntos, sobre todo de las que salen mal',
