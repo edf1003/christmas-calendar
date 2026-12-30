@@ -1591,10 +1591,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  height: min(64dvh, 540px);
-  min-height: 390px;
+  height: min(70dvh, 580px);
+  min-height: 410px;
   border-radius: 24px;
-  background: linear-gradient(180deg, #0d1238, #2f2458 52%, #573258);
+  background:
+    radial-gradient(90% 46% at 50% 58%, rgba(255, 176, 112, 0.34), transparent 72%),
+    linear-gradient(180deg, #0a0f30, #251f52 46%, #5d3157 64%);
 }
 
 .campanadas-cielo {
@@ -1609,17 +1611,31 @@
   flex: 1;
   min-height: 0;
   width: 100%;
+  overflow: visible;
 }
 
-.campanadas-numero {
-  position: absolute;
-  right: 18px;
-  top: 10px;
-  font-family: var(--serif);
-  font-size: 52px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--gold);
+.cp-estrellas circle {
+  animation: cp-estrella 3.4s ease-in-out infinite alternate;
+}
+
+.cp-estrellas circle:nth-child(3n) { animation-delay: -1.2s; }
+.cp-estrellas circle:nth-child(3n + 1) { animation-delay: -2.3s; }
+
+@keyframes cp-estrella {
+  from { opacity: 0.25; }
+  to { opacity: 0.95; }
+}
+
+/* la hora que está sonando late en el reloj */
+.cp-marca {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cp-marca 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes cp-marca {
+  from { transform: scale(0.85); }
+  to { transform: scale(1.25); }
 }
 
 .campanadas-suelo {
@@ -1628,29 +1644,36 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: 226px;
-  padding: 14px 16px 14px;
-  background: linear-gradient(180deg, #5b3547, #2a1533 34%);
+  height: 218px;
+  padding: 10px 16px 18px;
+  background: linear-gradient(180deg, #1c0f2b, #2a1533);
   text-align: center;
 }
 
 .campanadas-deseo {
   display: grid;
   place-items: center;
-  height: 64px;
+  width: 100%;
+  height: 72px;
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(22px, 6.6vw, 27px);
-  line-height: 1.15;
+  font-size: clamp(21px, 6vw, 25px);
+  line-height: 1.2;
   text-wrap: balance;
 }
 
 .campanadas-deseo > span {
   grid-area: 1 / 1;
+  max-width: 19em;
 }
 
 .campanadas-deseo [data-deseo] {
   color: var(--gold);
+}
+
+.campanadas-deseo [data-fin] {
+  font-size: 32px;
+  font-weight: 600;
 }
 
 .campanadas-centro {
@@ -1662,35 +1685,51 @@
 }
 
 .uva {
+  position: relative;
   grid-area: 1 / 1;
-  width: 88px;
-  height: 88px;
-  padding: 0;
+  width: 108px;
+  height: 108px;
+  padding: 11px;
   border: 0;
   background: none;
   cursor: pointer;
   touch-action: manipulation;
 }
 
+.uva > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
 .uva > span,
-.campanadas-fila i {
-  display: block;
+.parra-uva {
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.92) 0 6%, transparent 13%),
-    radial-gradient(circle at 38% 34%, #dff09a, #a3c451 48%, #5f8b30 100%);
+    radial-gradient(circle at 31% 24%, rgba(255, 255, 255, 0.9) 0 5%, transparent 13%),
+    radial-gradient(circle at 38% 34%, #dff09a, #a3c451 50%, #6b9836 100%);
+  color: #233a0c;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .uva > span {
   width: 100%;
   height: 100%;
-  box-shadow: inset -5px -8px 14px rgba(40, 70, 16, 0.45);
+  font-size: 36px;
+  line-height: 1;
+  box-shadow: inset -5px -8px 14px rgba(40, 70, 16, 0.4), 0 0 26px rgba(200, 229, 116, 0.35);
   animation: uva 0.75s ease-in-out infinite alternate;
 }
 
 @keyframes uva {
-  from { transform: scale(0.96); filter: drop-shadow(0 0 0 rgba(255, 230, 140, 0)); }
-  to { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(255, 230, 140, 0.75)); }
+  from { transform: scale(0.94); }
+  to { transform: scale(1.02); }
 }
 
 .campanadas-gota {
@@ -1704,64 +1743,109 @@
   pointer-events: none;
 }
 
-.campanadas-fila {
-  display: flex;
-  gap: 5px;
-}
-
-.campanadas-fila i {
-  width: 17px;
-  height: 17px;
-  opacity: 0.22;
-  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 1.9, 0.4, 1);
-}
-
-.campanadas-fila i[data-si] {
-  opacity: 1;
-  transform: scale(1.12);
-}
-
 .campanadas-suelo p.campanadas-intro {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.35;
+  padding-top: 8px;
+  max-width: 28ch;
+  font-size: 18px;
+  line-height: 1.4;
   text-wrap: balance;
 }
 
-.campanadas-fin ol {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 14px;
+/* la foto y, debajo, la parra con los doce deseos */
+.campanadas-fin {
+  padding-top: 18px;
+}
+
+.campanadas-fin .polaroid {
+  margin-bottom: 40px;
+}
+
+.campanadas-fin h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.campanadas-fin > p {
+  margin: 0 auto 20px;
+  max-width: 32ch;
+  font-size: 16px;
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.parra {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.campanadas-fin li {
+.parra li {
   position: relative;
-  padding-left: 22px;
-  font-size: 15px;
-  line-height: 1.35;
+}
+
+/* el tallo une una uva con la siguiente */
+.parra li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 50%;
+  width: 2px;
+  height: 100%;
+  background: #6d7f45;
+}
+
+.parra-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+button.parra-fila {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.parra-uva {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+  transition: transform 0.4s cubic-bezier(0.2, 1.9, 0.4, 1);
+}
+
+.parra-texto {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+button.parra-fila .parra-uva {
+  background: #2c2130;
+  box-shadow: inset 0 0 0 2px #a3c451;
+  color: #c8e574;
+}
+
+button.parra-fila .parra-texto {
   color: var(--muted);
 }
 
-.campanadas-fin li[data-si] {
-  color: var(--text);
-}
-
-.campanadas-fin li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.2em;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: rgba(163, 196, 81, 0.25);
-}
-
-.campanadas-fin li[data-si]::before {
-  background: radial-gradient(circle at 35% 30%, #e8f7ac, #8fb343);
+button.parra-fila:active .parra-uva {
+  transform: scale(0.85);
 }
 
 /* ───────── 1 de enero · Temporada 2027 ───────── */
@@ -1879,7 +1963,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .silbato *, .var-rebobina, .var-rep::before, .planeta *, .moviola *, .uva span, .temporada-pista {
+  .silbato *, .var-rebobina, .var-rep::before, .planeta *, .moviola *, .uva *, .cp-estrellas *, .cp-marca, .temporada-pista {
     animation: none !important;
   }
 }

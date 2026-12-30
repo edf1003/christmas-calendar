@@ -137,6 +137,9 @@ export const latido = () => {
 /** Campana de torre: parciales inarmónicos que se apagan a distinto ritmo. */
 export const campana = () =>
   ([[1, 2.6, 0.22], [2.02, 1.9, 0.12], [2.74, 1.4, 0.1], [4.1, 0.8, 0.05], [5.4, 0.5, 0.03]] as const).forEach(([p, d, v]) => nota(196 * p, d, v));
+/** Los cuartos: dos campanas pequeñas, din-don. */
+export const cuarto = () =>
+  [392, 311].forEach((f, i) => ([[1, 1.1, 0.13], [2.02, 0.7, 0.06], [2.74, 0.5, 0.04]] as const).forEach(([p, d, v]) => nota(f * p, d, v, 'sine', i * 0.34)));
 export const cohete = () => {
   ruido(0.55, 0.1, 420, 0.6);
   nota(110, 0.3, 0.2, 'sine', 0, 40);
