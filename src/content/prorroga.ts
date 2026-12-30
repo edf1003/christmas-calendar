@@ -256,8 +256,8 @@ export const amanecer = {
   fecha: '1 de enero de 2027',
   otra: 'Otra vez',
   ultima: 'La última, y agárrate',
-  /** El ramo de lirios del calendario, formado por drones. */
-  ramo: 'Te lo hice con letras. Ahora, con drones.',
+  /** El ramo de lirios, formado por drones. Ella no ha visto el original de letras. */
+  ramo: 'Flores no te podía mandar. Drones, sí.',
   gira: 'Gíralo con el dedo',
   puertas: 'Una luz por cada puerta que has abierto',
   toca: 'Toca un farolillo',
