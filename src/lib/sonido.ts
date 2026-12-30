@@ -140,6 +140,13 @@ export const campana = () =>
 /** Los cuartos: dos campanas pequeñas, din-don. */
 export const cuarto = () =>
   [392, 311].forEach((f, i) => ([[1, 1.1, 0.13], [2.02, 0.7, 0.06], [2.74, 0.5, 0.04]] as const).forEach(([p, d, v]) => nota(f * p, d, v, 'sine', i * 0.34)));
+/** Caja de música: un acorde desgranado. Los cuatro encajan entre sí en cualquier orden. */
+export const acorde = (k = 0) =>
+  [[0, 4, 7, 11, 16], [-3, 0, 4, 7, 12], [-7, -3, 0, 4, 9], [-5, -1, 2, 7, 14]][k % 4].forEach((s, i) => {
+    const f = 392 * 2 ** (s / 12);
+    nota(f, 3.2, 0.075, 'sine', i * 0.13);
+    nota(f * 2, 1.4, 0.022, 'sine', i * 0.13);
+  });
 export const cohete = () => {
   ruido(0.55, 0.1, 420, 0.6);
   nota(110, 0.3, 0.2, 'sine', 0, 40);

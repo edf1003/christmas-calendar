@@ -246,6 +246,33 @@ Feliz año.
   infinito: 'Revisado por el VAR: no.',
 };
 
+// La versión a pantalla completa. Los fuegos, la carta, las jornadas y el final salen de `temporada`.
+export const amanecer = {
+  titulo: 'El primer amanecer de 2027',
+  aviso: 'Busca un rato tranquilo y sube el sonido.',
+  empezar: 'Empezar el año',
+  repetir: 'Volver a verlo',
+  fecha: '1 de enero de 2027',
+  otra: 'Otra vez',
+  puertas: 'Una luz por cada puerta que has abierto',
+  toca: 'Toca un farolillo',
+  soltar: 'Dejar que suban',
+  /** Seis fotos: una por farolillo. `centro` es lo que se ve en pequeño. */
+  faroles: [
+    { foto: '/media/20-oxford-street.jpg', centro: '50% 45%', pie: 'Aquí empezó todo.' },
+    { foto: '/media/01-nosotros.jpg', centro: '45% 40%', pie: 'Con el sol de cara y sin soltarte.' },
+    { foto: '/media/var-londres.jpg', centro: '62% 70%', pie: 'Nuestra foto más seria.' },
+    { foto: '/media/26-avion.jpg', centro: '50% 40%', pie: 'Mi asiento favorito: el de al lado.' },
+    { foto: '/media/22-burgos.jpg', centro: '60% 60%', pie: 'Había un árbol enorme. Yo miraba a otro lado.' },
+    { foto: '/media/24-nosotros.jpg', centro: '50% 40%', pie: 'De estas, en 2027, muchas más.' },
+  ],
+  seguir: 'Seguir',
+  sol: 'Que salga el sol',
+  solTexto: 'Tú estrenas el sol. A mí me llega luego, un poco usado.',
+  cierre: 'Feliz año, Emma. Nos vemos en el siguiente amanecer.',
+  volver: 'Volver al calendario',
+};
+
 /** Orden en la rejilla: con estos tamaños llena 4 × 4 en móvil y 8 × 2 en ordenador. */
 export const ordenAnadido = [25, 26, 27, 28, 29, 32, 30, 31];
 
