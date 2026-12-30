@@ -39,8 +39,8 @@ const azar = (i: number) => {
   return s - Math.floor(s);
 };
 
-const CP = Math.cos(0.5);
-const SP = Math.sin(0.5);
+const CP = Math.cos(0.42);
+const SP = Math.sin(0.42);
 
 /** Segundos: despegan en cortina, forman el ramo en capullo y después florece. */
 const FORMA = 2.4;
@@ -119,7 +119,7 @@ export function Drones({ irse, quieto }: { irse: boolean; quieto: boolean }) {
       const { W, H } = m;
       const suelo = H * (1 - HORIZONTE);
       const techo = Math.min(110, H * 0.15);
-      const E = Math.min((W * 0.97) / 1.53, (suelo - techo - 40) / 1.32);
+      const E = Math.min((W * 0.97) / 1.56, (suelo - techo - 40) / 1.32);
       const [ox, oy] = [W / 2, techo + 1.28 * E];
       const [cr, sr] = [Math.cos(giro), Math.sin(giro)];
       const tam = Math.max(8.5, Math.min(15, E * 0.028));

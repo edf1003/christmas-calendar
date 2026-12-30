@@ -3,16 +3,37 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../public/ramo/lily_bouquet.html', import.meta.url), 'utf8');
-// menos flores y más grandes que en letras: cada dron es un punto, y así cada lirio se reconoce
+// En letras el ramo es casi plano. Aquí se ve girar, así que los tallos se reparten en cúpula:
+// una flor en el centro y dos coronas, todas a la misma distancia de sus vecinas. Sin calvas por ningún lado.
+const CORONAS = [
+  { n: 1, abre: 0, largo: 1.02 },
+  { n: 6, abre: 0.33, largo: 0.99 },
+  { n: 11, abre: 0.63, largo: 0.92 },
+];
+const tallos = CORONAS.flatMap((c, k) =>
+  Array.from({ length: c.n }, (_, i) => {
+    const vaiven = Math.sin(i * 2.4 + k * 1.7); // un poco de desorden, el justo
+    const a = c.abre + vaiven * 0.025 * k;
+    const L = c.largo + vaiven * 0.018;
+    return {
+      p0: [0.012 * k, 0],
+      p1: [0.012 * k + Math.sin(a) * L * 0.1, -L * 0.33],
+      p2: [Math.sin(a) * L * 0.55, -Math.cos(a) * L * 0.68],
+      p3: [Math.sin(a) * L, -Math.cos(a) * L],
+      len: L, delay: 0, done: 0, amp: 0, freq: 1, phase: 0, seed: 1000 + k * 100 + i, side: false, kz: 0,
+      rumbo: ((i + (k % 2) * 0.5) / c.n) * Math.PI * 2 + vaiven * 0.03,
+    };
+  }),
+);
 const js = html
   .slice(html.indexOf('const SEED'), html.indexOf('const canvas = document'))
-  .replace(/SIDE_FLOWERS = \d+/, 'SIDE_FLOWERS = 0')
-  .replace(/STEMS = \d+/, 'STEMS = 13')
-  .replace(/HALF_OPEN_SHARE = [\d.]+/, 'HALF_OPEN_SHARE = 0.12')
-  .replace(/FLOWER_SIZE = [\d.]+/, 'FLOWER_SIZE = 0.235');
+  .replace('const stems = makeStems();', 'const stems = tallos;')
+  .replace(/HALF_OPEN_SHARE = [\d.]+/, 'HALF_OPEN_SHARE = 0')
+  .replace(/FLOWER_SIZE = [\d.]+/, 'FLOWER_SIZE = 0.215');
 const { stems, bez, bezD, leafShape, petalShape, petalState, petalPoint, build, KIND } = new Function(
+  'tallos',
   `${js.slice(0, js.lastIndexOf('/*'))}; return { stems, bez, bezD, leafShape, petalShape, petalState, petalPoint, build, KIND };`,
-)();
+)(tallos);
 
 const PASO = 0.0205; // separación entre drones, en unidades del ramo (alto ≈ 1)
 const partes = build(PASO);
@@ -21,20 +42,21 @@ partes.flowers.forEach((f) => Object.assign(f, { start: 0, delay: 0 }));
 const estados = [0.7, 2.0, Infinity].map((t) => petalState(partes, t, 0));
 const puntos = []; // [x,y,z]×3, color, orden (0–1), flor (0–1)
 const p3 = [0, 0, 0];
+/** Cada tallo se calcula en su plano y se lleva a su rumbo alrededor del eje. */
+const girar = (st, x, y, z) => [x * Math.cos(st.rumbo) - z * Math.sin(st.rumbo), y, x * Math.sin(st.rumbo) + z * Math.cos(st.rumbo)];
 const fijo = (x, y, z, color, orden) => puntos.push([x, y, z, x, y, z, x, y, z, color, orden, 0]);
 
 stems.forEach((st) => {
   const n = Math.round(st.len / PASO);
   for (let i = 0; i <= n; i++) {
     const [x, y] = bez(st, i / n);
-    fijo(x, y, st.kz * x, 1 + (i % 2), (i / n) * 0.8);
+    fijo(...girar(st, x, y, 0), 1 + (i % 2), (i / n) * 0.8);
   }
 });
 // hojas: solo el contorno, sacado de las partículas del borde
 for (let i = 0; i < partes.n; i++) {
   if (partes.K[i] !== KIND.LEAF || Math.abs(partes.V[i]) < 0.99) continue;
-  const x = partes.X[i];
-  fijo(x, partes.Y[i], stems[partes.S[i]].kz * x, partes.V[i] > 0 ? 3 : 2, partes.T[i] * 0.8);
+  fijo(...girar(stems[partes.S[i]], partes.X[i], partes.Y[i], 0), partes.V[i] > 0 ? 3 : 2, partes.T[i] * 0.8);
 }
 // lazo
 for (let j = -1; j <= 1; j++) for (let k = 0; k < 16; k++) {
@@ -48,7 +70,7 @@ partes.petals.forEach((p, pi) => {
     const fila = [];
     for (const e of estados) {
       petalPoint(partes, e, pi, u, v, p3);
-      fila.push(...p3);
+      fila.push(...girar(stems[f.s], ...p3));
     }
     puntos.push([...fila, color, orden, (p.f * 0.382) % 1]);
   };
